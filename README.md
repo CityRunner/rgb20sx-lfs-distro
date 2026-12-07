@@ -18,11 +18,12 @@ microSD only, so a bad image can't brick it.
 | `scripts/build-kernel.sh` | Kernel Image, the RGB20SX DTB and modules -> `out/kernel/`, with a check that every fragment option survived |
 | `scripts/make-sdcard.sh` | MBR with fixed disk id, U-Boot at sector 64, FAT32 boot + ext4 root |
 | `scripts/install-to-card.sh` | Kernel, DTB, `extlinux.conf`, modules, and optionally the finished LFS tree |
+| `scripts/build-desktop.sh` | padd for the device, patched wvkbd sources, desktop files staged and installed into `$LFS` |
 | `boot/extlinux.conf.in` | Boot menu: normal, previous kernel, rescue shell |
 | `rootfs/etc/` | `fstab`, serial getty line, console, modprobe and udev settings for LFS chapters 9-10 |
 | `docs/requirements.md` | System requirements: decisions, hardware inventory, control map, numbered requirements, risks |
-| `desktop/` | sway desktop: sway and kanshi configs, status bar, bemenu menus, helper scripts |
-| `patches/wvkbd/` | On-screen keyboard patch for d-pad navigation, with a unit test |
+| `desktop/` | sway desktop: sway and kanshi configs, status bar, bemenu menus, helper scripts, padd (gamepad daemon) |
+| `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |
 
 ## Order of work
 
@@ -46,7 +47,17 @@ microSD only, so a bad image can't brick it.
    or keep the one from step 2.
 5. **Firmware:** copy `rtw88/rtw8723d_fw.bin` and `rtl_bt/rtl8723ds_*` from
    linux-firmware into `$LFS/lib/firmware/`.
-6. `sudo scripts/install-to-card.sh /dev/sdX --rootfs $LFS`
+6. **Desktop** (after the BLFS sway stack: Wayland, wlroots, sway, seatd,
+   Pango, cairo, foot, bemenu, kanshi, grim, iwd, BlueZ):
+   ```sh
+   scripts/build-desktop.sh                           # padd + wvkbd sources + desktop files
+   sudo scripts/build-desktop.sh --install $LFS --user NAME
+   # then in the chroot:
+   cd /sources/wvkbd-rgb20sx && make LAYOUT=rgb20sx && make LAYOUT=rgb20sx install
+   usermod -aG input,video NAME
+   ```
+   padd needs only libc, so it can be built and installed before BLFS.
+7. `sudo scripts/install-to-card.sh /dev/sdX --rootfs $LFS`
 
 ## Build host
 

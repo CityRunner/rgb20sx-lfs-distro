@@ -8,7 +8,7 @@
 . "$(dirname "$0")/rgb-lib.sh"
 
 state="$RGB_RUN/osk"
-pid=$(pidof wvkbd-mobintl) || { toast "On-screen keyboard is not running"; exit 1; }
+pid=$(pidof wvkbd-rgb20sx) || { toast "On-screen keyboard is not running"; exit 1; }
 
 action=${1:-toggle}
 if [ "$action" = toggle ]; then

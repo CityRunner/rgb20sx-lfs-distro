@@ -64,8 +64,14 @@ bindcode Shift+195 move up                             # FN+Up
 bindcode Shift+196 move down                           # FN+Down
 bindcode Shift+197 exec $bin/rgb-shot                  # FN+Select
 bindcode Shift+198 exec $menu power                    # Power, long press
+bindcode Shift+199 exec $bin/rgb-osk show --force      # FN+L3   keyboard despite BT keyboard
 
-# Resize mode: padd keeps sending arrows from the left stick; A (Enter) ends.
+# Volume keys reach sway from padd as ordinary media keys.
+bindsym XF86AudioRaiseVolume exec $bin/rgb-volume up
+bindsym XF86AudioLowerVolume exec $bin/rgb-volume down
+bindsym XF86AudioMute exec $bin/rgb-volume mute
+
+# Resize mode (FN+R2): the d-pad resizes; A (click) or Start (Enter) ends.
 mode resize {
     bindsym Left resize shrink width 24px
     bindsym Right resize grow width 24px
@@ -73,6 +79,7 @@ mode resize {
     bindsym Down resize grow height 24px
     bindsym Return mode default
     bindsym Escape mode default
+    bindsym --whole-window button1 mode default
 }
 
 # ---- Hardware keyboard bindings ---------------------------------------------
@@ -121,10 +128,10 @@ bar {
 
 # ---- Session ----------------------------------------------------------------
 # padd needs the user in group "input" and the uinput udev rule in
-# rootfs/etc/udev/rules.d/70-rgb20sx-uinput.rules.
+# rootfs/etc/udev/rules.d/70-rgb20sx-padd.rules.
 exec padd --sway
 exec kanshi
-# Patched wvkbd (patches/wvkbd). mobintl layout until the RGB20SX layout
-# (abc, symbols, F-keys; requirement OSK-2) is written.
-exec wvkbd-mobintl --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl"
+# Patched wvkbd with the RGB20SX layout (patches/wvkbd; make LAYOUT=rgb20sx):
+# letters, programmer symbols, F-keys (requirement OSK-2).
+exec wvkbd-rgb20sx --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl"
 exec $term

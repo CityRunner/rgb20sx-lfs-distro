@@ -1,0 +1,19 @@
+#!/bin/sh
+# rgb-volume -- volume up/down/mute for the volume keys (requirement AU-1).
+# Uses the first ALSA mixer control that has a playback volume, so the
+# RK817's control name doesn't have to be known in advance.
+. "$(dirname "$0")/rgb-lib.sh"
+
+ctl=$(amixer scontents 2>/dev/null | awk -F"'" '
+    /^Simple mixer control/ { name = $2 }
+    /Capabilities:.*pvolume/ { print name; exit }')
+[ -n "$ctl" ] || { toast "No volume control found"; exit 1; }
+
+case $1 in
+    up) amixer -q sset "$ctl" 5%+ unmute ;;
+    down) amixer -q sset "$ctl" 5%- ;;
+    mute) amixer -q sset "$ctl" toggle ;;
+    *) echo "usage: $0 up|down|mute" >&2; exit 2 ;;
+esac
+vol=$(amixer sget "$ctl" | sed -n 's/.*\[\([0-9]*%\)\].*/\1/p' | head -n 1)
+toast "Volume $vol"

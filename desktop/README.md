@@ -2,8 +2,14 @@
 
 Starter configuration for the desktop described in
 [`docs/requirements.md`](../docs/requirements.md). It assumes BLFS builds of
-sway, seatd, foot, bemenu, kanshi, grim, iwd and BlueZ, plus the patched
-wvkbd from [`patches/wvkbd`](../patches/wvkbd).
+sway, seatd, foot, bemenu, kanshi, grim, iwd and BlueZ, plus wvkbd with
+the patches and RGB20SX layout from [`patches/wvkbd`](../patches/wvkbd)
+(`wvkbd-rgb20sx`).
+
+[`scripts/build-desktop.sh`](../scripts/build-desktop.sh) builds padd for the
+device and installs everything below into the LFS tree: system files to
+their places, the per-user files into `/etc/skel` and, with `--user`, into
+that user's home.
 
 | File | Installs to | Role |
 | --- | --- | --- |
@@ -12,18 +18,20 @@ wvkbd from [`patches/wvkbd`](../patches/wvkbd).
 | `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, themed bemenu |
 | `bin/rgbmenu` | `~/.local/bin/` | Root, Apps, Games, WiFi, Bluetooth, Display, Power and window menus |
 | `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON) |
-| `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle wvkbd and tell padd |
+| `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle `wvkbd-rgb20sx` and tell padd |
 | `bin/rgb-shot` | `~/.local/bin/` | Screenshot with grim |
 | `bin/rgb-audio-default` | `~/.local/bin/` | Point ALSA at the built-in codec or HDMI |
-| `../rootfs/etc/udev/rules.d/70-rgb20sx-uinput.rules` | `/etc/udev/rules.d/` | Lets group `input` use uinput |
+| `bin/rgb-volume` | `~/.local/bin/` | Volume keys: first ALSA control with a playback volume |
+| `padd/` | `/usr/bin/padd`, `/etc/padd.conf`, `/etc/padd/games` | The gamepad daemon (`make && make install`) |
+| `../rootfs/etc/udev/rules.d/70-rgb20sx-padd.rules` | `/etc/udev/rules.d/` | uinput for group `input`; brightness and green LED for group `video` |
 
 ## Contract with padd
 
-`padd` (the input daemon, not written yet) and these scripts share two
+`padd` (the input daemon, in `padd/`) and these scripts share two
 channels, both under `$XDG_RUNTIME_DIR`:
 
 - **`padd.ctl`** (FIFO, padd reads). One command per line:
-  `mode menu`, `mode pop`, `osk on`, `osk off`, `lock`.
+  `mode menu`, `mode pop`, `osk on`, `osk off`, `lock`, `unlock`.
 - **`rgb20sx/`** (files, padd writes, `rgbstatus` reads):
   `mode` (PTR, KBD, MENU, GAME, LOCK), `mods` (e.g. `CTRL`),
   `btkbd` (exists while a Bluetooth keyboard is connected), `toast`.
