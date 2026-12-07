@@ -6,8 +6,7 @@
 #
 # Usage:
 #   scripts/build-kernel.sh                 # fetch (first run) + build
-#   KSRC=/path/to/linux scripts/build-kernel.sh   # use an existing tree,
-#                                           # e.g. the LFS book's tarball
+#   KSRC=/path/to/linux scripts/build-kernel.sh   # use an existing tree
 #   STRICT=1 scripts/build-kernel.sh        # stop if any symbol was dropped
 #   EXTRA_FRAGMENT=my.config scripts/build-kernel.sh  # add your own options
 #
@@ -15,8 +14,8 @@
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=../config/rgb20sx-lfs.env
-. "$KIT/config/rgb20sx-lfs.env"
+# shellcheck source=../config/rgb20sx.env
+. "$KIT/config/rgb20sx.env"
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -102,11 +101,4 @@ echo "$krel" > "$DEST/kernelrelease"
 
 log "Done: kernel $krel"
 ls -l "$DEST"
-cat <<EOF
-
-Firmware the kernel will ask for (copy from linux-firmware into
-\$LFS/lib/firmware, keeping the paths):
-  rtw88/rtw8723d_fw.bin
-  rtl_bt/rtl8723ds_fw.bin
-  rtl_bt/rtl8723ds_config.bin
-EOF
+echo "  (WiFi/BT firmware comes from Arch's linux-firmware-realtek in the image)"

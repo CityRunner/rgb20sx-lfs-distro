@@ -41,13 +41,14 @@ built-in controls (evdev) → padd → "padd keyboard" + "padd pointer" (uinput)
 
 ```sh
 make test                                   # on any Linux machine
-make CC=aarch64-lfs-linux-gnu-gcc           # for the device
-make install DESTDIR=$LFS                   # /usr/bin/padd, /etc/padd.conf, /etc/padd/games
+make CC=aarch64-linux-gnu-gcc LDFLAGS=-static   # for the device, from x86
+make install DESTDIR=/path/to/rootfs        # /usr/bin/padd, /etc/padd.conf, /etc/padd/games
 ```
 
-The desktop user must be in groups `input` and `video`, with
-`rootfs/etc/udev/rules.d/70-rgb20sx-padd.rules` installed. sway starts it
-(`exec padd --sway` in the sway config).
+The image build does this for you (`scripts/build-desktop.sh`). The desktop
+user must be in groups `input` and `video`, with
+`system/etc/udev/rules.d/70-rgb20sx-padd.rules` installed; the image has
+both. sway starts it (`exec padd --sway` in the sway config).
 
 ## Options
 
@@ -67,9 +68,9 @@ The desktop user must be in groups `input` and `video`, with
 - `--dry-run` against a fake sway IPC socket: focus events switch game mode
   on and off, a 100 KB event is skipped safely, and every control-FIFO
   command updates the mode and the status files.
-- **Not yet run on the device** or with real input devices: no
-  `/dev/input` or `/dev/uinput` where it was written, and not cross-compiled
-  yet.
+- CI builds it natively on arm64 (static, checked to be AArch64) for every
+  image.
+- **Not yet run on the device** or with real input devices.
 
 ## Known limits
 

@@ -19,8 +19,8 @@
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=../config/rgb20sx-lfs.env
-. "$KIT/config/rgb20sx-lfs.env"
+# shellcheck source=../config/rgb20sx.env
+. "$KIT/config/rgb20sx.env"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 banner() { printf '\n######## %s ########\n' "$*"; }
