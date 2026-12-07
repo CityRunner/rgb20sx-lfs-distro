@@ -1,0 +1,29 @@
+#!/bin/sh
+# rgb-osk -- show, hide or toggle the on-screen keyboard (requirements OSK-*).
+# wvkbd hides on SIGUSR1 and shows on SIGUSR2; padd is told so the gamepad
+# switches between Pointer and Keyboard mode with it.
+#
+# Usage: rgb-osk show|hide|toggle [--force]
+#   --force shows it even while a Bluetooth keyboard is connected (FN+L3).
+. "$(dirname "$0")/rgb-lib.sh"
+
+state="$RGB_RUN/osk"
+pid=$(pidof wvkbd-mobintl) || { toast "On-screen keyboard is not running"; exit 1; }
+
+action=${1:-toggle}
+if [ "$action" = toggle ]; then
+    if [ -e "$state" ]; then action=hide; else action=show; fi
+fi
+
+case $action in
+    show)
+        if [ -e "$RGB_RUN/btkbd" ] && [ "$2" != --force ]; then
+            toast "Bluetooth keyboard connected; FN+L3 shows the keyboard anyway"
+            exit 0
+        fi
+        kill -USR2 $pid && : > "$state" && padd_ctl osk on ;;
+    hide)
+        kill -USR1 $pid && rm -f "$state" && padd_ctl osk off ;;
+    *)
+        echo "usage: $0 show|hide|toggle [--force]" >&2; exit 2 ;;
+esac

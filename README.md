@@ -19,7 +19,10 @@ microSD only, so a bad image can't brick it.
 | `scripts/make-sdcard.sh` | MBR with fixed disk id, U-Boot at sector 64, FAT32 boot + ext4 root |
 | `scripts/install-to-card.sh` | Kernel, DTB, `extlinux.conf`, modules, and optionally the finished LFS tree |
 | `boot/extlinux.conf.in` | Boot menu: normal, previous kernel, rescue shell |
-| `rootfs/etc/` | `fstab`, serial getty line, console and modprobe settings for LFS chapters 9-10 |
+| `rootfs/etc/` | `fstab`, serial getty line, console, modprobe and udev settings for LFS chapters 9-10 |
+| `docs/requirements.md` | System requirements: decisions, hardware inventory, control map, numbered requirements, risks |
+| `desktop/` | sway desktop: sway and kanshi configs, status bar, bemenu menus, helper scripts |
+| `patches/wvkbd/` | On-screen keyboard patch for d-pad navigation, with a unit test |
 
 ## Order of work
 

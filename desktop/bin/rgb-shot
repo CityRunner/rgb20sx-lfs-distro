@@ -1,0 +1,8 @@
+#!/bin/sh
+# rgb-shot -- screenshot of the whole screen to ~/shots (FN+Select).
+. "$(dirname "$0")/rgb-lib.sh"
+
+dir="$HOME/shots"
+mkdir -p "$dir"
+file="$dir/$(date +%Y%m%d-%H%M%S).png"
+if grim "$file"; then toast "Saved shots/$(basename "$file")"; else toast "Screenshot failed"; fi

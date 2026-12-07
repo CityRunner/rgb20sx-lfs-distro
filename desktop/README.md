@@ -1,0 +1,40 @@
+# RGB20SX desktop: sway + gamepad + on-screen keyboard
+
+Starter configuration for the desktop described in
+[`docs/requirements.md`](../docs/requirements.md). It assumes BLFS builds of
+sway, seatd, foot, bemenu, kanshi, grim, iwd and BlueZ, plus the patched
+wvkbd from [`patches/wvkbd`](../patches/wvkbd).
+
+| File | Installs to | Role |
+| --- | --- | --- |
+| `sway/config` | `~/.config/sway/config` | Tabbed layout, colours, `bindcode` table for padd, bar |
+| `kanshi/config` | `~/.config/kanshi/config` | Panel-only and HDMI-only (TV mode) profiles |
+| `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, themed bemenu |
+| `bin/rgbmenu` | `~/.local/bin/` | Root, Apps, Games, WiFi, Bluetooth, Display, Power and window menus |
+| `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON) |
+| `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle wvkbd and tell padd |
+| `bin/rgb-shot` | `~/.local/bin/` | Screenshot with grim |
+| `bin/rgb-audio-default` | `~/.local/bin/` | Point ALSA at the built-in codec or HDMI |
+| `../rootfs/etc/udev/rules.d/70-rgb20sx-uinput.rules` | `/etc/udev/rules.d/` | Lets group `input` use uinput |
+
+## Contract with padd
+
+`padd` (the input daemon, not written yet) and these scripts share two
+channels, both under `$XDG_RUNTIME_DIR`:
+
+- **`padd.ctl`** (FIFO, padd reads). One command per line:
+  `mode menu`, `mode pop`, `osk on`, `osk off`, `lock`.
+- **`rgb20sx/`** (files, padd writes, `rgbstatus` reads):
+  `mode` (PTR, KBD, MENU, GAME, LOCK), `mods` (e.g. `CTRL`),
+  `btkbd` (exists while a Bluetooth keyboard is connected), `toast`.
+
+padd sends window commands to sway as xkb key codes 191–202 (F13–F24),
+alone or with Shift; the table is at the top of `sway/config`. In keyboard
+mode it drives wvkbd's focus cursor through `$XDG_RUNTIME_DIR/wvkbd.ctl`
+(see `patches/wvkbd/README.md`).
+
+## Status
+
+Written against the documentation of each tool; nothing here has run on the
+device yet. The shell scripts pass `dash -n`, and `rgbstatus` was run against
+fake state files to check its JSON output.

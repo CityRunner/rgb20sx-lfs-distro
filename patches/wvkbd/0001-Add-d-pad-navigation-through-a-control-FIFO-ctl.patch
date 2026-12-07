@@ -1,0 +1,446 @@
+From 9d4632d1d1811707b1b2266651764439e0e712ac Mon Sep 17 00:00:00 2001
+From: rgb20sx <rgb20sx@localhost>
+Date: Mon, 7 Dec 2026 13:41:27 +0200
+Subject: [PATCH] Add d-pad navigation through a control FIFO (--ctl)
+
+A controller daemon can move a focus ring over the keys and press the
+focused key, so wvkbd works on devices with buttons but no touchscreen
+or pointer, such as handheld game consoles.
+
+--ctl PATH creates (if needed) and reads a FIFO, one command per line:
+up, down, left, right, press, release, tap, layer next, layer prev,
+mod shift|caps|ctrl|alt, focus on, focus off, show, hide.
+---
+ keyboard.c | 164 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ keyboard.h |  12 ++++
+ main.c     | 124 +++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 298 insertions(+), 2 deletions(-)
+
+diff --git a/keyboard.c b/keyboard.c
+index ea3be7e..799963c 100644
+--- a/keyboard.c
++++ b/keyboard.c
+@@ -5,6 +5,8 @@
+ #include <sys/mman.h>
+ #include <ctype.h>
+ #include <time.h>
++#include <stdint.h>
++#include <stdlib.h>
+ #include "keyboard.h"
+ #include <linux/input-event-codes.h>
+ 
+@@ -23,6 +25,8 @@
+ #endif
+ #include KEYMAP
+ 
++static void kbd_draw_focus_ring(struct kbd *kb, struct key *k);
++
+ void
+ kbd_switch_layout(struct kbd *kb, struct layout *l, size_t layer_index)
+ {
+@@ -43,6 +47,7 @@ kbd_switch_layout(struct kbd *kb, struct layout *l, size_t layer_index)
+         fprintf(stderr, "Switching to keymap %s\n", kb->layout->keymap_name);
+         create_and_upload_keymap(kb, kb->layout->keymap_name, 0);
+     }
++    kbd_focus_reset(kb);
+     kbd_draw_layout(kb);
+ }
+ 
+@@ -678,6 +683,9 @@ kbd_draw_key(struct kbd *kb, struct key *k, enum key_draw_type type)
+                   KBD_KEY_BORDER, label, scheme->font_description);
+     }
+ 
++    if (kb->focus_visible && k == kb->focus)
++        kbd_draw_focus_ring(kb, k);
++
+ 
+     if (kb->show_popup && (type == Press || type == Unpress)) {
+         kbd_clear_last_popup(kb);
+@@ -812,3 +820,159 @@ monotime()
+ 
+     return (spec.tv_sec * 1000 + spec.tv_nsec / 1000000);
+ }
++
++/*
++ * d-pad navigation
++ *
++ * The keyboard keeps one "focus" key per layout. A controller daemon moves
++ * it with up/down/left/right and presses it, so wvkbd can be used without a
++ * touchscreen or pointer. Movement is geometric: left/right stay in the row
++ * and wrap at its ends; up/down go to the nearest row in that direction,
++ * picking the key whose centre is closest horizontally, and wrap from the
++ * top row to the bottom one.
++ */
++
++static bool
++kbd_focusable(const struct key *k)
++{
++    return k->type != Pad && k->type != EndRow && k->type != Last;
++}
++
++/* How a key looks when it is not being pressed (sticky modifiers stay lit). */
++static enum key_draw_type
++kbd_rest_state(struct kbd *kb, struct key *k)
++{
++    if ((k->type == Mod && (kb->mods & k->code)) ||
++        (k->type == Compose && kb->compose))
++        return Press;
++    return None;
++}
++
++static void
++kbd_draw_focus_ring(struct kbd *kb, struct key *k)
++{
++    struct clr_scheme *scheme = &kb->schemes[k->scheme];
++    uint32_t t = KBD_FOCUS_RING;
++
++    if (k->w <= 2 * t || k->h <= 2 * t)
++        return;
++    drw_fill_rectangle(kb->surf, scheme->high, k->x, k->y, k->w, t, 0);
++    drw_fill_rectangle(kb->surf, scheme->high, k->x, k->y + k->h - t, k->w, t, 0);
++    drw_fill_rectangle(kb->surf, scheme->high, k->x, k->y, t, k->h, 0);
++    drw_fill_rectangle(kb->surf, scheme->high, k->x + k->w - t, k->y, t, k->h, 0);
++}
++
++/* After a layout change, keep the focus near where it was. */
++void
++kbd_focus_reset(struct kbd *kb)
++{
++    struct key *old = kb->focus;
++    struct key *k;
++
++    kb->focus = NULL;
++    if (old)
++        kb->focus = kbd_get_key(kb, old->x + old->w / 2, old->y + old->h / 2);
++    if (kb->focus)
++        return;
++    for (k = kb->layout->keys; k->type != Last; k++) {
++        if (kbd_focusable(k)) {
++            kb->focus = k;
++            return;
++        }
++    }
++}
++
++void
++kbd_focus_move(struct kbd *kb, int dx, int dy)
++{
++    struct key *cur, *k, *best = NULL, *wrap = NULL;
++    int64_t cx, cy, best_score = INT64_MAX, wrap_score = INT64_MIN;
++
++    if (!kb->focus)
++        kbd_focus_reset(kb);
++    cur = kb->focus;
++    if (!cur)
++        return;
++    cx = (int64_t)cur->x + cur->w / 2;
++    cy = (int64_t)cur->y + cur->h / 2;
++
++    for (k = kb->layout->keys; k->type != Last; k++) {
++        if (!kbd_focusable(k) || k == cur)
++            continue;
++        int64_t kx = (int64_t)k->x + k->w / 2;
++        int64_t ky = (int64_t)k->y + k->h / 2;
++
++        if (dx) {
++            if (llabs(ky - cy) > (int64_t)cur->h / 2)
++                continue; /* another row */
++            int64_t along = (kx - cx) * dx;
++            if (along > 0 && along < best_score) {
++                best_score = along;
++                best = k;
++            } else if (along < 0 && -along > wrap_score) {
++                wrap_score = -along; /* farthest key behind: wrap target */
++                wrap = k;
++            }
++        } else {
++            int64_t along = (ky - cy) * dy;
++            int64_t across = llabs(kx - cx);
++            if (along > 0) {
++                /* nearest row first, then nearest column */
++                int64_t score = along * 65536 + across;
++                if (score < best_score) {
++                    best_score = score;
++                    best = k;
++                }
++            } else if (along < 0) {
++                /* farthest row first, then nearest column */
++                int64_t score = -along * 65536 - across;
++                if (score > wrap_score) {
++                    wrap_score = score;
++                    wrap = k;
++                }
++            }
++        }
++    }
++    if (!best)
++        best = wrap;
++    if (!best)
++        return;
++
++    kb->focus_visible = true;
++    kb->focus = best;
++    kbd_draw_key(kb, cur, kbd_rest_state(kb, cur));
++    kbd_draw_key(kb, best, kbd_rest_state(kb, best));
++}
++
++void
++kbd_focus_press(struct kbd *kb, uint32_t time)
++{
++    if (!kb->focus)
++        kbd_focus_reset(kb);
++    if (!kb->focus)
++        return;
++    kbd_unpress_key(kb, time);
++    kbd_press_key(kb, kb->focus, time);
++}
++
++void
++kbd_focus_release(struct kbd *kb, uint32_t time)
++{
++    kbd_release_key(kb, time);
++    if (kb->focus_visible && kb->focus)
++        kbd_draw_key(kb, kb->focus, kbd_rest_state(kb, kb->focus));
++}
++
++/* Latch or unlatch a modifier without a key for it on screen, so a
++ * controller can keep Ctrl/Alt/Shift on shoulder buttons. Same effect as
++ * pressing a Mod key. */
++void
++kbd_toggle_mod(struct kbd *kb, uint8_t code, uint32_t time)
++{
++    kb->mods ^= code;
++    zwp_virtual_keyboard_v1_key_mods(kb->vkbd, time, code,
++                                     (kb->mods & code) ? WL_KEYBOARD_KEY_STATE_PRESSED
++                                                       : WL_KEYBOARD_KEY_STATE_RELEASED);
++    zwp_virtual_keyboard_v1_modifiers(kb->vkbd, kb->mods, 0, 0, 0);
++    kbd_draw_layout(kb);
++}
+diff --git a/keyboard.h b/keyboard.h
+index f1cf4c0..637a7ab 100644
+--- a/keyboard.h
++++ b/keyboard.h
+@@ -5,6 +5,9 @@
+ 
+ #define MAX_LAYERS 25
+ 
++/* Width in pixels of the ring drawn around the d-pad focus key */
++#define KBD_FOCUS_RING 3
++
+ enum key_type;
+ enum key_modifier_type;
+ struct clr_scheme;
+@@ -120,6 +123,10 @@ struct kbd {
+ 	size_t last_abc_index; //the layer index of the last alphabetical layout
+ 	int64_t last_press_offset; // Delta between processor and compositor time during `last_press`
+ 
++	/* d-pad navigation (driven through the --ctl FIFO) */
++	struct key *focus;         // key the focus ring is on, in the current layout
++	bool focus_visible;        // draw the focus ring
++
+ 	struct layout *layouts;
+ 	struct Output *output; //only used to keep track of landscape flipping, never dereferenced
+ 	enum layout_id *layers;
+@@ -156,6 +163,11 @@ uint8_t kbd_get_rows(struct layout *l);
+ double kbd_get_row_length(struct key *k);
+ void kbd_next_layer(struct kbd *kb, struct key *k, bool invert);
+ void kbd_switch_layout(struct kbd *kb, struct layout *l, size_t layer_index);
++void kbd_focus_reset(struct kbd *kb);
++void kbd_focus_move(struct kbd *kb, int dx, int dy);
++void kbd_focus_press(struct kbd *kb, uint32_t time);
++void kbd_focus_release(struct kbd *kb, uint32_t time);
++void kbd_toggle_mod(struct kbd *kb, uint8_t code, uint32_t time);
+ void create_and_upload_keymap(struct kbd *kb, const char *name, uint32_t comp_unichr);
+ int64_t monotime();
+ 
+diff --git a/main.c b/main.c
+index 221fecc..48cb022 100644
+--- a/main.c
++++ b/main.c
+@@ -5,6 +5,8 @@
+ #include "proto/viewporter-client-protocol.h"
+ #include "proto/input-method-unstable-v2-protocol.h"
+ #include <errno.h>
++#include <fcntl.h>
++#include <sys/stat.h>
+ #include <linux/input-event-codes.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -70,6 +72,10 @@ static bool run_display = true;
+ static int cur_x = -1, cur_y = -1;
+ static bool cur_press = false;
+ static struct kbd keyboard;
++
++/* d-pad control FIFO (--ctl) */
++static char *ctl_path = NULL;
++static int ctl_fd = -1;
+ static uint32_t height, normal_height, landscape_height;
+ static int rounding = DEFAULT_ROUNDING;
+ static bool hidden = false;
+@@ -685,6 +691,11 @@ usage(char *argv0)
+     fprintf(stderr, "  -R [int]    - Rounding radius in pixels\n");
+     fprintf(stderr, "  --fn [font] - Set font (e.g: DejaVu Sans 20)\n");
+     fprintf(stderr, "  --hidden    - Start hidden (send SIGUSR2 to show)\n");
++    fprintf(stderr, "  --ctl [path]           - Read d-pad commands from a FIFO "
++                    "(created if missing): up, down, left, right, press,\n"
++                    "                           release, tap, layer next, layer prev, "
++                    "mod shift|caps|ctrl|alt,\n"
++                    "                           focus on, focus off, show, hide\n");
+     fprintf(stderr, "  --no-popup             - Disable the key-press popup\n");
+     fprintf(stderr, "  --no-highlight         - Don't highlight a key while pressed\n");
+     fprintf(stderr, "  --no-feedback          - Disable all key-press feedback "
+@@ -899,6 +910,92 @@ refresh_available_dimension()
+     wl_display_roundtrip(display);
+ }
+ 
++/* One command from the --ctl FIFO. */
++static void
++ctl_command(char *cmd)
++{
++    uint32_t time = (uint32_t)(monotime() + keyboard.last_press_offset);
++
++    if (keyboard.debug)
++        fprintf(stderr, "ctl: %s\n", cmd);
++    if (!strcmp(cmd, "show")) {
++        if (hidden)
++            show();
++        return;
++    }
++    if (!strcmp(cmd, "hide")) {
++        if (!hidden)
++            hide();
++        return;
++    }
++    /* Everything else draws on the surface, which only exists while shown. */
++    if (hidden || !layer_surface_configured)
++        return;
++
++    if (!strcmp(cmd, "up"))
++        kbd_focus_move(&keyboard, 0, -1);
++    else if (!strcmp(cmd, "down"))
++        kbd_focus_move(&keyboard, 0, 1);
++    else if (!strcmp(cmd, "left"))
++        kbd_focus_move(&keyboard, -1, 0);
++    else if (!strcmp(cmd, "right"))
++        kbd_focus_move(&keyboard, 1, 0);
++    else if (!strcmp(cmd, "press"))
++        kbd_focus_press(&keyboard, time);
++    else if (!strcmp(cmd, "release"))
++        kbd_focus_release(&keyboard, time);
++    else if (!strcmp(cmd, "tap")) {
++        kbd_focus_press(&keyboard, time);
++        kbd_focus_release(&keyboard, time + 1);
++    } else if (!strcmp(cmd, "layer next"))
++        kbd_next_layer(&keyboard, NULL, false);
++    else if (!strcmp(cmd, "layer prev"))
++        kbd_next_layer(&keyboard, NULL, true);
++    else if (!strcmp(cmd, "mod shift"))
++        kbd_toggle_mod(&keyboard, Shift, time);
++    else if (!strcmp(cmd, "mod caps"))
++        kbd_toggle_mod(&keyboard, CapsLock, time);
++    else if (!strcmp(cmd, "mod ctrl"))
++        kbd_toggle_mod(&keyboard, Ctrl, time);
++    else if (!strcmp(cmd, "mod alt"))
++        kbd_toggle_mod(&keyboard, Alt, time);
++    else if (!strcmp(cmd, "focus on")) {
++        keyboard.focus_visible = true;
++        if (!keyboard.focus)
++            kbd_focus_reset(&keyboard);
++        kbd_draw_layout(&keyboard);
++    } else if (!strcmp(cmd, "focus off")) {
++        keyboard.focus_visible = false;
++        kbd_draw_layout(&keyboard);
++    } else
++        fprintf(stderr, "ctl: unknown command '%s'\n", cmd);
++}
++
++/* Read whatever is in the FIFO and run each complete line. */
++static void
++ctl_read(void)
++{
++    static char buf[256];
++    static size_t len = 0;
++    ssize_t n;
++
++    while ((n = read(ctl_fd, buf + len, sizeof(buf) - 1 - len)) > 0) {
++        len += (size_t)n;
++        buf[len] = '\0';
++        char *start = buf, *nl;
++        while ((nl = strchr(start, '\n'))) {
++            *nl = '\0';
++            if (*start)
++                ctl_command(start);
++            start = nl + 1;
++        }
++        len = strlen(start);
++        memmove(buf, start, len + 1);
++        if (len == sizeof(buf) - 1)
++            len = 0; /* line too long: drop it */
++    }
++}
++
+ int
+ main(int argc, char **argv)
+ {
+@@ -942,6 +1039,12 @@ main(int argc, char **argv)
+         } else if ((!strcmp(argv[i], "-h")) || (!strcmp(argv[i], "--help"))) {
+             usage(argv[0]);
+             exit(0);
++        } else if (!strcmp(argv[i], "--ctl")) {
++            if (i >= argc - 1) {
++                usage(argv[0]);
++                exit(1);
++            }
++            ctl_path = argv[++i];
+         } else if (!strcmp(argv[i], "-l")) {
+             if (i >= argc - 1) {
+                 usage(argv[0]);
+@@ -1276,11 +1379,25 @@ main(int argc, char **argv)
+     if (!hidden)
+         show();
+ 
+-    struct pollfd fds[2];
++    struct pollfd fds[3];
+     int WAYLAND_FD = 0;
+     int SIGNAL_FD = 1;
++    int CTL_FD = 2;
+     fds[WAYLAND_FD].events = POLLIN;
+     fds[SIGNAL_FD].events = POLLIN;
++    fds[CTL_FD].events = POLLIN;
++    fds[CTL_FD].fd = -1; /* poll() ignores negative descriptors */
++
++    if (ctl_path) {
++        if (mkfifo(ctl_path, 0600) == -1 && errno != EEXIST)
++            die("Failed to create control FIFO %s: %d\n", ctl_path, errno);
++        /* O_RDWR keeps the FIFO open when writers come and go, so poll()
++         * never sees an endless end-of-file. */
++        ctl_fd = open(ctl_path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
++        if (ctl_fd == -1)
++            die("Failed to open control FIFO %s: %d\n", ctl_path, errno);
++        fds[CTL_FD].fd = ctl_fd;
++    }
+ 
+     fds[WAYLAND_FD].fd = wl_display_get_fd(display);
+     if (fds[WAYLAND_FD].fd == -1) {
+@@ -1304,7 +1421,7 @@ main(int argc, char **argv)
+ 
+     while (run_display) {
+         wl_display_flush(display);
+-        poll(fds, 2, -1);
++        poll(fds, 3, -1);
+ 
+         if (fds[WAYLAND_FD].revents & POLLIN)
+             wl_display_dispatch(display);
+@@ -1329,6 +1446,9 @@ main(int argc, char **argv)
+             else if (si.ssi_signo == SIGPIPE)
+                 pipewarn();
+         }
++
++        if (fds[CTL_FD].revents & POLLIN)
++            ctl_read();
+     }
+ 
+     if (fc_font_pattern) {
+-- 
+2.43.0
+

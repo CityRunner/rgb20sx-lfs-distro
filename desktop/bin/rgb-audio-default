@@ -1,0 +1,28 @@
+#!/bin/sh
+# rgb-audio-default -- point the ALSA default device at the built-in codec or
+# at HDMI (requirement HDMI-1). Called by kanshi when the display changes.
+#
+# Card ids come from /proc/asound/cards so a renamed card doesn't break this:
+# the RK817 card is the one whose name mentions rk817, HDMI the one with hdmi.
+. "$(dirname "$0")/rgb-lib.sh"
+
+card_id() { # card_id <pattern> -> ALSA card id
+    awk -v pat="$1" 'tolower($0) ~ pat && /^ *[0-9]+ \[/ {
+        id = $2; gsub(/[\[\]]/, "", id); print id; exit }' /proc/asound/cards
+}
+
+case $1 in
+    internal) id=$(card_id rk817) ;;
+    hdmi) id=$(card_id hdmi) ;;
+    *) echo "usage: $0 internal|hdmi" >&2; exit 2 ;;
+esac
+[ -n "$id" ] || { toast "No $1 sound card found"; exit 1; }
+
+# Wired default only. Routing to a connected bluez-alsa device (AU-2) is a
+# later step that will take over this file while a headset is connected.
+cat > "$HOME/.asoundrc" <<EOF
+# Written by rgb-audio-default; changes here are overwritten.
+defaults.pcm.card $id
+defaults.ctl.card $id
+EOF
+toast "Sound: $1"
