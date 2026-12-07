@@ -1,3 +1,0 @@
-# padd runs as the desktop user: let group "input" create virtual devices
-# through uinput (requirement IN-1). The user must be in group "input".
-KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"

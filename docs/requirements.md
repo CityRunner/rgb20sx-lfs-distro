@@ -123,7 +123,7 @@ FN layer (hold FN; works in Pointer, Keyboard and Menu modes):
 | --- | --- |
 | FN + A / B | Toggle tabbed / split layout; close window |
 | FN + X / Y | Send window to the scratchpad (hide), show it again; toggle full screen |
-| FN + L2 / R2 | Toggle floating; resize mode (left stick resizes, A finishes) |
+| FN + L2 / R2 | Toggle floating; resize mode (d-pad resizes, A finishes) |
 | FN + L1 / R1 | Previous / next workspace |
 | FN + D-pad | Move window in that direction (split layouts) |
 | FN + Volume + / − | Brightness up / down |
@@ -152,7 +152,7 @@ Each requirement has an ID so issues and commits can refer to it.
 
 **Input daemon (`padd`)**
 
-- **IN-1** Reads all gpio-keys, adc-keys and adc-joystick devices with libevdev; outputs through one uinput mouse and one uinput keyboard.
+- **IN-1** Reads all gpio-keys, adc-keys and adc-joystick devices through the kernel evdev interface (no libevdev needed); outputs through one uinput mouse and one uinput keyboard.
 - **IN-2** Implements the control map exactly, including the R2 terminal layer and the FN layer.
 - **IN-3** Stick dead zone, acceleration curve and precise-pointer factor configurable in `/etc/padd.conf`.
 - **IN-4** Mode changes update the mode badge within 100 ms.
@@ -256,7 +256,7 @@ These requirements add the following.
 - `install-to-card.sh`: never writes partition 3; refuses `--rootfs` trees that contain `/home` content.
 - `rootfs/etc/fstab`: add `PARTUUID=52474253-03 /home`.
 - Bootscripts for D-Bus, seatd, iwd, bluetoothd, bluealsa and `padd`, and the USB gadget setup with a getty on `ttyGS0`.
-- New components: `padd` (C, libevdev, sway IPC), `rgbstatus` (POSIX shell), the sway config, a kanshi config, the wvkbd d-pad patch, and bemenu scripts for the root, Apps, WiFi, Bluetooth, Display and Power menus.
+- New components: `padd` (C, evdev + uinput, sway IPC), `rgbstatus` (POSIX shell), the sway config, a kanshi config, the wvkbd d-pad patch, and bemenu scripts for the root, Apps, WiFi, Bluetooth, Display and Power menus.
 
 ## Risks and items to verify on hardware
 
