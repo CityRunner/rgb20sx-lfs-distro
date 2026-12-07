@@ -2,8 +2,14 @@
 
 Starter configuration for the desktop described in
 [`docs/requirements.md`](../docs/requirements.md). It assumes BLFS builds of
-sway, seatd, foot, bemenu, kanshi, grim, iwd and BlueZ, plus the patched
-wvkbd from [`patches/wvkbd`](../patches/wvkbd).
+sway, seatd, foot, bemenu, kanshi, grim, iwd and BlueZ, plus wvkbd with
+the patches and RGB20SX layout from [`patches/wvkbd`](../patches/wvkbd)
+(`wvkbd-rgb20sx`).
+
+[`scripts/build-desktop.sh`](../scripts/build-desktop.sh) builds padd for the
+device and installs everything below into the LFS tree: system files to
+their places, the per-user files into `/etc/skel` and, with `--user`, into
+that user's home.
 
 | File | Installs to | Role |
 | --- | --- | --- |
@@ -12,7 +18,7 @@ wvkbd from [`patches/wvkbd`](../patches/wvkbd).
 | `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, themed bemenu |
 | `bin/rgbmenu` | `~/.local/bin/` | Root, Apps, Games, WiFi, Bluetooth, Display, Power and window menus |
 | `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON) |
-| `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle wvkbd and tell padd |
+| `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle `wvkbd-rgb20sx` and tell padd |
 | `bin/rgb-shot` | `~/.local/bin/` | Screenshot with grim |
 | `bin/rgb-audio-default` | `~/.local/bin/` | Point ALSA at the built-in codec or HDMI |
 | `bin/rgb-volume` | `~/.local/bin/` | Volume keys: first ALSA control with a playback volume |

@@ -6,7 +6,8 @@
 
 CC ?= cc
 CFLAGS ?= -O2 -pipe
-CFLAGS += -std=c11 -Wall -Wextra
+# override: keep these when CFLAGS is given on the command line
+override CFLAGS += -std=c11 -Wall -Wextra
 LDLIBS = -lm
 PREFIX ?= /usr
 

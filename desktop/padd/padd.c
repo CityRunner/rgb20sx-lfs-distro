@@ -12,7 +12,7 @@
  * - with --sway, follows window focus over sway IPC for automatic game mode
  *
  * Needs read access to /dev/input/event* and write access to /dev/uinput
- * (group "input", see rootfs/etc/udev/rules.d/70-rgb20sx-uinput.rules), and
+ * (group "input", see rootfs/etc/udev/rules.d/70-rgb20sx-padd.rules), and
  * for brightness and the LED, write access to their sysfs files (same rules).
  */
 #define _GNU_SOURCE
