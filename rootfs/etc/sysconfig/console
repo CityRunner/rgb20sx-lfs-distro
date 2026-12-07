@@ -1,0 +1,6 @@
+# /etc/sysconfig/console (LFS chapter 9.6.5)
+# The kernel already starts the screen console with the built-in 16x32
+# Terminus font (fbcon=font:TER16x32 in extlinux.conf): 45 columns x 22 rows
+# on the 720x720 panel. Leave FONT unset to keep it; set FONT to a kbd font
+# only if you want something else after boot.
+UNICODE="1"
