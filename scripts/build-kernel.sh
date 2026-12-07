@@ -59,7 +59,18 @@ log "Checking requested options against the final .config"
 missing=0
 for f in "${frags[@]}"; do
     while IFS= read -r line; do
-        case "$line" in CONFIG_*=*) ;; *) continue ;; esac
+        case "$line" in
+            "# CONFIG_"*" is not set")
+                # A switched-off option that something else turned back on
+                sym=${line#\# }; sym=${sym%% *}
+                if grep -qE "^${sym}=[ym]" "$KO/.config"; then
+                    printf '  %-40s wanted off  got: %s\n' "$sym" "$(grep -E "^${sym}=" "$KO/.config")"
+                    missing=$((missing + 1))
+                fi
+                continue ;;
+            CONFIG_*=*) ;;
+            *) continue ;;
+        esac
         sym=${line%%=*}
         if ! grep -qxF "$line" "$KO/.config"; then
             got=$(grep -E "^(# )?${sym}[= ]" "$KO/.config" || echo 'absent (unknown symbol?)')

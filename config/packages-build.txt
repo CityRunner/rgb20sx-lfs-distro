@@ -1,0 +1,5 @@
+# Needed only to compile the patched wvkbd inside the image. Installed as
+# dependencies and removed again afterwards (kept in the dev flavour,
+# which has base-devel anyway).
+base-devel
+scdoc

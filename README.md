@@ -17,9 +17,20 @@ image can't brick it.
 
 ## Getting the image
 
-**From CI:** every push to `main` builds the image on GitHub's arm64 runner
-(Actions › Build image › artifact `rgb20sx-image`); tags `v*` also publish it
-as a Release.
+There are two flavours:
+
+| Flavour | What's in it |
+| --- | --- |
+| **minimal** (default) | The desktop and what it needs: sway, foot, menus, WiFi, Bluetooth, PipeWire, nano, htop |
+| **dev** | Adds compilers (`base-devel`), git, vim, man pages and SSH |
+
+Anything from the dev list can be added to minimal later:
+`sudo pacman -S base-devel git vim man-db man-pages openssh`. Each build
+writes `size-report-FLAVOUR.txt` with the largest packages and folders.
+
+**From CI:** every push to `main` builds both on GitHub's arm64 runner
+(Actions › Build image › artifacts `rgb20sx-image-minimal` and
+`rgb20sx-image-dev`); tags `v*` also publish them as a Release.
 
 **Build it yourself** on an arm64 Linux machine (Raspberry Pi 5, arm64 VM or
 cloud box; x86 works too with `aarch64-linux-gnu-gcc` and `qemu-user-static`):
@@ -27,15 +38,16 @@ cloud box; x86 works too with `aarch64-linux-gnu-gcc` and `qemu-user-static`):
 ```sh
 sudo apt install build-essential bc bison flex cpio kmod libssl-dev libgnutls28-dev \
   uuid-dev swig python3-dev python3-pyelftools python3-setuptools device-tree-compiler \
-  libarchive-tools gnupg curl git unzip dosfstools mtools fdisk e2fsprogs xz-utils
-sudo -E scripts/build-image.sh          # about 1 h on 4 arm64 cores
+  libarchive-tools gnupg curl git unzip zstd dosfstools mtools fdisk e2fsprogs xz-utils
+sudo -E scripts/build-image.sh                     # minimal; about 30 min on 4 arm64 cores
+sudo -E RGB_FLAVOUR=dev scripts/build-image.sh     # dev
 ```
 
 **Write it** with balenaEtcher or Raspberry Pi Imager (they take the
 `.img.xz` directly), or:
 
 ```sh
-xz -dc out/rgb20sx-arch-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+xz -dc out/rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
 ## First boot
@@ -48,7 +60,7 @@ xz -dc out/rgb20sx-arch-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
 - Updates: `sudo pacman -Syu` for the system. The kernel is ours, not a
   package: new kernels come with new images (copy `Image` and the DTB to
   `/boot`, or reflash).
-- SSH is installed but off: `sudo systemctl enable --now sshd`.
+- SSH (dev flavour) is installed but off: `sudo systemctl enable --now sshd`.
 
 Defaults (user, password, host name, time zone, locale) are in
 [`config/rgb20sx-lfs.env`](config/rgb20sx-lfs.env); override any of them
@@ -73,8 +85,8 @@ every partition, tests the first-boot resize, and uploads the result.
 | Path | What it is |
 | --- | --- |
 | `config/rgb20sx-lfs.env` | Versions, URLs, image defaults. Every script sources it; export a value to override it. |
-| `config/rgb20sx.config` | Kernel config fragment applied on top of `defconfig` |
-| `config/packages.txt` | Arch packages added to the base rootfs |
+| `config/rgb20sx.config` | Kernel config fragment on top of `defconfig`: adds what the device needs, switches off other SoC families, PCI, ACPI, hypervisors and other hardware it lacks |
+| `config/packages.txt` | Arch packages in every image; `packages-dev.txt` adds the dev flavour's, `packages-build.txt` lists build-only tools removed again |
 | `system/` | Arch integration: fstab, autologin into sway, first-boot `/home` resize, iwd, zram |
 | `desktop/` | sway, kanshi and foot configs, status bar, bemenu menus, helper scripts, padd (gamepad daemon), fontconfig |
 | `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |

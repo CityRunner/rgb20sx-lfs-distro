@@ -29,11 +29,13 @@ root() {
 }
 
 apps() {
-    c=$(printf '%s\n' "Terminal" "Editor (vi)" "Files (mc)" "Media (browse with mc)" "‹ Back" |
+    # vim in the dev image, nano in minimal
+    editor=$(command -v vim || command -v vi || command -v nano || echo vi)
+    c=$(printf '%s\n' "Terminal" "Editor (${editor##*/})" "Files (mc)" "Media (browse with mc)" "‹ Back" |
         menu "rgb20sx › Apps ›") || { root; exit 0; }
     case $c in
         Terminal) exec $TERM_CMD ;;
-        "Editor (vi)") exec $TERM_CMD -e vi ;;
+        "Editor ("*) exec $TERM_CMD -e "$editor" ;;
         "Files (mc)") exec $TERM_CMD -e mc ;;
         "Media (browse with mc)") exec $TERM_CMD -e mc "$HOME/media" ;;
         *) root ;;
@@ -136,15 +138,11 @@ power() {
     esac
 }
 
-# Window list from the sway tree (FN+R3). Python 3 is part of LFS, so it
-# parses the JSON instead of adding jq to the image.
+# Window list from the sway tree (FN+R3): every node with a process and a
+# title, tiled or floating, as "id<TAB>title".
 windows() {
-    list=$(swaymsg -t get_tree -r | python3 -c '
-import json, sys
-def walk(n):
-    if n.get("pid") and n.get("name"): print(str(n["id"]) + "\t" + n["name"])
-    for c in n.get("nodes", []) + n.get("floating_nodes", []): walk(c)
-walk(json.load(sys.stdin))')
+    list=$(swaymsg -t get_tree -r |
+        jq -r '.. | objects | select(.pid != null and .name != null) | "\(.id)\t\(.name)"')
     c=$(printf '%s\n' "$list" | cut -f2 | menu "Windows ›") || exit 0
     id=$(printf '%s\n' "$list" | awk -F'\t' -v t="$c" '$2 == t {print $1; exit}')
     [ -n "$id" ] && swaymsg "[con_id=$id] focus" >/dev/null

@@ -2,7 +2,7 @@
 # make-image.sh -- assemble the flashable card image from the build outputs.
 #
 # Usage:
-#   sudo scripts/make-image.sh            # -> $OUT/rgb20sx-arch-YYYYMMDD.img(.xz)
+#   sudo scripts/make-image.sh            # -> $OUT/rgb20sx-arch-FLAVOUR-YYYYMMDD.img(.xz)
 #   sudo scripts/make-image.sh --check    # also fsck every partition (loop device)
 #   NO_XZ=1 ...                           # skip compression
 #
@@ -40,7 +40,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 : "${NO_XZ:=0}"
-: "${IMAGE_NAME:=rgb20sx-arch-$(date -u +%Y%m%d)}"
+: "${IMAGE_NAME:=rgb20sx-arch-$RGB_FLAVOUR-$(date -u +%Y%m%d)}"
 
 R="$OUT/rootfs"; H="$OUT/home"; K="$OUT/kernel"
 UBOOT_BIN=${UBOOT_BIN:-$OUT/u-boot-rockchip.bin}
@@ -108,14 +108,16 @@ mcopy -i "$tmp/boot.img" "$K/config-$krel" "::/config-$krel"
 dd if="$tmp/boot.img" of="$img" bs=1M seek="$p1" conv=notrunc status=none
 
 # ---- p2, p3: ext4 written in place at their offsets ---------------------------
-ext4() { # ext4 <label> <dir> <start MiB> <size MiB>
-    mke2fs -q -F -t ext4 -L "$1" -d "$2" -E "offset=$(( $3 * 1024 * 1024 )),nodiscard" \
+ext4() { # ext4 <label> <dir> <start MiB> <size MiB> <reserved %>
+    # Reserved blocks: 1% on / (enough for root to log in on a full card),
+    # none on /home; ext4's 5% default wastes hundreds of MB on a big card.
+    mke2fs -q -F -t ext4 -m "$5" -L "$1" -d "$2" -E "offset=$(( $3 * 1024 * 1024 )),nodiscard" \
         "$img" "$4M" || die "mke2fs for $1 failed (too small? raise ROOT_FREE_MIB)"
 }
 log "Root partition"
-ext4 root "$R" "$p2" "$root_mib"
+ext4 root "$R" "$p2" "$root_mib" 1
 log "Home partition"
-ext4 home "$H" "$p3" "$home_mib"
+ext4 home "$H" "$p3" "$home_mib" 0
 
 # ---- Optional: check every partition through a loop device ------------------
 if [ "$check" = 1 ]; then

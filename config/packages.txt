@@ -1,6 +1,7 @@
-# Arch Linux ARM packages added to the base rootfs by scripts/build-rootfs.sh.
+# Arch Linux ARM packages for every image (RGB_FLAVOUR=minimal and dev).
 # One per line; text after # is ignored. Firmware is added separately
-# (linux-firmware-realtek, or linux-firmware where the split doesn't exist).
+# (linux-firmware-realtek only). Build-only tools are in
+# packages-build.txt, the dev extras in packages-dev.txt.
 
 # Desktop: sway on Wayland, Mesa's panfrost driver for the Mali-G52
 mesa
@@ -12,7 +13,15 @@ bemenu-wayland
 kanshi
 grim
 jq
+mc                       # file manager in the Apps menu
 polkit                   # lets the logged-in user power off and reboot
+
+# Libraries the patched wvkbd links against (it is built in the image, so
+# pacman doesn't know it needs them)
+wayland
+libxkbcommon
+pango
+cairo
 
 # Fonts: IBM Plex Mono is installed from its release; DejaVu fills in symbols
 fontconfig
@@ -38,22 +47,6 @@ e2fsprogs
 dosfstools
 util-linux
 sudo
-
-# Terminal and development (the device's main purpose)
-base-devel
-git
-vim
 nano
 htop
 less
-man-db
-man-pages
-bash-completion
-openssh                  # installed, not enabled: `sudo systemctl enable --now sshd`
-
-# Build dependencies for the patched wvkbd (compiled in the image)
-wayland
-libxkbcommon
-pango
-cairo
-scdoc
