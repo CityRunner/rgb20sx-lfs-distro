@@ -34,7 +34,11 @@ command -v "${CROSS_COMPILE}gcc" >/dev/null \
 if [ ! -f "$KSRC/Makefile" ]; then
     log "Cloning $LINUX_GIT @ $LINUX_REF (shallow)"
     mkdir -p "$(dirname "$KSRC")"
-    git clone --depth 1 --branch "$LINUX_REF" "$LINUX_GIT" "$KSRC"
+    # git.kernel.org first; if it can't be reached, the same stable branches
+    # from the GitHub mirror.
+    git clone --depth 1 --branch "$LINUX_REF" "$LINUX_GIT" "$KSRC" \
+        || { rm -rf "$KSRC"; log "Retrying from $LINUX_GIT_MIRROR"
+             git clone --depth 1 --branch "$LINUX_REF" "$LINUX_GIT_MIRROR" "$KSRC"; }
 fi
 
 dts="$KSRC/arch/arm64/boot/dts/${DTB_PATH%.dtb}.dts"

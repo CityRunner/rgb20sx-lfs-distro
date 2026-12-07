@@ -1,0 +1,5 @@
+# Log @USER@ in on tty1 without a password; profile.d/rgb20sx-sway.sh then
+# starts sway. The password is still needed for sudo.
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty -o '-p -f -- \\u' --noclear --autologin @USER@ %I $TERM

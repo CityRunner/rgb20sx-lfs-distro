@@ -1,0 +1,17 @@
+[Unit]
+Description=Grow /home to fill the microSD card (first boot)
+Documentation=file:///usr/lib/rgb20sx/grow-home
+DefaultDependencies=no
+Wants=dev-disk-by\x2dlabel-home.device
+After=dev-disk-by\x2dlabel-home.device systemd-remount-fs.service
+Before=home.mount local-fs.target shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=!/var/lib/rgb20sx/home-grown
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/rgb20sx/grow-home
+
+[Install]
+WantedBy=local-fs.target

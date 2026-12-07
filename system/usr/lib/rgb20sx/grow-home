@@ -1,0 +1,25 @@
+#!/bin/sh
+# grow-home -- first boot: stretch partition 3 (/home) to the end of the
+# card, then the ext4 file system inside it. Runs before /home is mounted.
+# Leaves /var/lib/rgb20sx/home-grown so it never runs again.
+set -eu
+mark=/var/lib/rgb20sx/home-grown
+done_() { mkdir -p "${mark%/*}"; : > "$mark"; }
+
+part=$(findfs LABEL=home 2>/dev/null || true)
+[ -n "$part" ] || { echo "grow-home: no partition labelled home" >&2; done_; exit 0; }
+disk=/dev/$(lsblk -no PKNAME "$part")
+num=$(cat "/sys/class/block/${part##*/}/partition")
+
+if mountpoint -q /home; then
+    echo "grow-home: /home is already mounted; skipping" >&2
+    exit 0
+fi
+
+echo "grow-home: growing $part (partition $num of $disk)"
+# ", +" keeps the start and takes all free space after the partition.
+echo ", +" | sfdisk --no-reread --no-tell-kernel -N "$num" "$disk"
+partx -u -n "$num" "$disk"
+e2fsck -f -p "$part" || [ $? -le 1 ]
+resize2fs "$part"
+done_
