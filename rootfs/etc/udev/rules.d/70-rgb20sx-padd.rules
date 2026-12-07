@@ -1,0 +1,13 @@
+# Permissions padd needs, so it can run as the desktop user (not root).
+# The user must be in groups "input" and "video".
+
+# Create the virtual keyboard and pointer (requirement IN-1).
+KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"
+
+# Brightness from FN+Volume (UI-4).
+SUBSYSTEM=="backlight", RUN+="/bin/chgrp video /sys%p/brightness", RUN+="/bin/chmod g+w /sys%p/brightness"
+
+# Green LED blinks while locked (PWR-1). The timer trigger's delay files are
+# created later by the kernel and stay root-only, so the blink uses the
+# kernel's default rate.
+SUBSYSTEM=="leds", KERNEL=="*green*", RUN+="/bin/chgrp video /sys%p/brightness /sys%p/trigger", RUN+="/bin/chmod g+w /sys%p/brightness /sys%p/trigger"
