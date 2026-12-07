@@ -2,7 +2,7 @@
 
 Copied over the Arch rootfs by `scripts/build-rootfs.sh`, at the same paths.
 Files ending in `.in` are templates; the script fills `@NAME@` placeholders
-from `config/rgb20sx-lfs.env` and drops the suffix.
+from `config/rgb20sx.env` and drops the suffix.
 
 | File | Role |
 | --- | --- |
@@ -16,3 +16,5 @@ from `config/rgb20sx-lfs.env` and drops the suffix.
 | `etc/systemd/journald.conf.d/rgb20sx.conf` | Journal capped at 32 MB on disk, 8 MB in RAM |
 | `etc/systemd/zram-generator.conf` | Compressed swap in RAM: half of the 1 GB, zstd |
 | `etc/sysctl.d/90-rgb20sx.conf` | Swap settings that suit zram |
+| `etc/udev/rules.d/70-rgb20sx-padd.rules` | padd as the desktop user: `/dev/uinput` for group `input`; brightness and green LED for group `video` |
+| `etc/modprobe.d/rgb20sx.conf` | WiFi power-save switch to try if the RTL8723DS drops off after idling (commented out) |

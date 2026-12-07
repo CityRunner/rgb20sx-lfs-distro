@@ -5,7 +5,7 @@
 #   BootROM -> TPL (Rockchip DDR blob, closed) -> U-Boot SPL -> TF-A BL31
 #           -> U-Boot proper -> extlinux.conf -> Linux
 #
-# Needs on the build PC: git, make, gcc, an aarch64 cross gcc (see env),
+# Needs on the build machine: git, make, gcc, an aarch64 cross gcc on x86,
 # bison, flex, swig, python3 with pyelftools + setuptools, libssl-dev,
 # libgnutls28-dev (Debian names; adjust for your distro).
 #
@@ -14,8 +14,8 @@
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=../config/rgb20sx-lfs.env
-. "$KIT/config/rgb20sx-lfs.env"
+# shellcheck source=../config/rgb20sx.env
+. "$KIT/config/rgb20sx.env"
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -96,5 +96,4 @@ cp "$img" "$OUT/u-boot-rockchip.bin"
 } > "$OUT/u-boot-rockchip.txt"
 
 log "Done: $OUT/u-boot-rockchip.bin ($(stat -c %s "$OUT/u-boot-rockchip.bin") bytes)"
-echo "Write it with scripts/make-sdcard.sh, or by hand:"
-echo "  dd if=$OUT/u-boot-rockchip.bin of=/dev/sdX bs=512 seek=64 conv=fsync"
+echo "  scripts/make-image.sh writes it at sector 64 of the image"

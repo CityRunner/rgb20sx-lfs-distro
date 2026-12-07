@@ -131,7 +131,7 @@ bar {
 
 # ---- Session ----------------------------------------------------------------
 # padd needs the user in group "input" and the uinput udev rule in
-# rootfs/etc/udev/rules.d/70-rgb20sx-padd.rules.
+# system/etc/udev/rules.d/70-rgb20sx-padd.rules.
 exec padd --sway
 exec kanshi
 # Patched wvkbd with the RGB20SX layout (patches/wvkbd; make LAYOUT=rgb20sx):

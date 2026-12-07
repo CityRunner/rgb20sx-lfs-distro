@@ -1,8 +1,8 @@
 # padd -- gamepad daemon for the RGB20SX desktop.
 #   make                 build for this machine
-#   make CC=aarch64-lfs-linux-gnu-gcc   cross-build for the device
+#   make CC=aarch64-linux-gnu-gcc   cross-build for the device
 #   make test            run the control-map unit tests
-#   make install DESTDIR=$LFS
+#   make install DESTDIR=/path/to/rootfs
 
 CC ?= cc
 CFLAGS ?= -O2 -pipe
