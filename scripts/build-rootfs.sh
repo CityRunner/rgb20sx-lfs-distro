@@ -180,9 +180,10 @@ if [ "$RGB_MESA" = panfrost ]; then
         chown -R mesabuild $B
         cd $B
         runuser -u mesabuild -- env HOME=$B makepkg --nodeps --noconfirm --clean
-        sha256sum mesa-*.tar.xz | sed 's/^/  source /'
+        sha256sum mesa-$MESA_VERSION.tar.xz | sed 's/^/  source /'
         pacman -Rdd --noconfirm mesa
-        pacman -U --noconfirm mesa-panfrost-*.pkg.tar.zst
+        # PKGEXT differs: .pkg.tar.xz on Arch Linux ARM, .zst on Arch
+        pacman -U --noconfirm mesa-panfrost-*.pkg.tar.*
         cd /
         userdel mesabuild
         rm -rf $B
