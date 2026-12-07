@@ -80,7 +80,7 @@ so the other components carry over.
 
 | Role | Component | Notes |
 | --- | --- | --- |
-| Compositor | sway 1.12 on wlroots | `workspace_layout tabbed`, Terminus 16 for tab titles, no gaps |
+| Compositor | sway 1.12 on wlroots | `workspace_layout tabbed`, IBM Plex Mono SemiBold 12 pt for tab titles, no gaps |
 | Seat | seatd | Gives sway the display and input without systemd or elogind |
 | Bindings | `bindcode` 191–202 (F13–F24 sent by `padd`) | Key codes, not keysyms, so xkb can't remap them |
 | Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Mode badge, WiFi, Bluetooth, battery, clock, short toasts |
@@ -147,7 +147,7 @@ Each requirement has an ID so issues and commits can refer to it.
 
 - **UI-1** sway 1.12 on wlroots with seatd; GLES2 renderer on Panfrost; Xwayland only on demand.
 - **UI-2** sway configured as in the compositor section; swaybar at the top fed by `rgbstatus`.
-- **UI-3** Fonts: Terminus 16x32 for titles and menus, 12x24 in foot (60 x 26 characters); 48 px cursor.
+- **UI-3** Fonts: IBM Plex Mono is the system default (fontconfig maps monospace, sans-serif and serif to it): SemiBold for the bar, tab titles, menus and the on-screen keyboard; 20 px in foot (12 x 26 px cells, 60 x 25 characters); 48 px cursor. The kernel console keeps the Terminus 16x32 bitmap font, as the console cannot use TrueType.
 - **UI-4** Brightness adjustable in at least 10 steps and restored after reboot.
 
 **Input daemon (`padd`)**

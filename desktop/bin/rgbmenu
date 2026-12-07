@@ -103,7 +103,7 @@ pair() {
     d=$(bluetoothctl devices | cut -d' ' -f3- | menu "Pick the $kind ›") || exit 0
     mac=$(bluetoothctl devices | grep -F " $d" | head -n 1 | cut -d' ' -f2)
     [ -n "$mac" ] || exit 0
-    exec $TERM_CMD --app-id rgb-dialog -f 'Terminus (TTF):size=20' sh -c "
+    exec $TERM_CMD --app-id rgb-dialog -f 'IBM Plex Mono:pixelsize=24' sh -c "
         echo 'Pairing $d'; echo
         echo 'If a code appears, type it on the keyboard, then Enter.'; echo
         bluetoothctl --agent KeyboardDisplay pair $mac &&

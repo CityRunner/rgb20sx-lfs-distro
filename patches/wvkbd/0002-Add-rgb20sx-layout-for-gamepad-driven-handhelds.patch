@@ -1,4 +1,4 @@
-From a32d1cbba3b5d7adad489a59c2b4ac8c7efbd236 Mon Sep 17 00:00:00 2001
+From 6521d024980c302f6db31387ecbb353ecbd60418 Mon Sep 17 00:00:00 2001
 From: rgb20sx <rgb20sx@localhost>
 Date: Mon, 7 Dec 2026 14:13:37 +0200
 Subject: [PATCH 2/2] Add rgb20sx layout for gamepad-driven handhelds
@@ -27,7 +27,7 @@ Build with: make LAYOUT=rgb20sx
 
 diff --git a/config.rgb20sx.h b/config.rgb20sx.h
 new file mode 100644
-index 0000000..e058d8f
+index 0000000..7f726c5
 --- /dev/null
 +++ b/config.rgb20sx.h
 @@ -0,0 +1,55 @@
@@ -37,7 +37,7 @@ index 0000000..e058d8f
 +/* Colours follow the RGB20SX sway theme (desktop/sway/config): dark slate
 + * keys, amber focus ring and pressed key. bgra = blue, green, red, alpha;
 + * .color is 0xAARRGGBB. */
-+#define DEFAULT_FONT "Terminus (TTF) Bold 16"
++#define DEFAULT_FONT "IBM Plex Mono Semi-Bold 16"
 +#define DEFAULT_ROUNDING 4
 +static const int transparency = 255;
 +

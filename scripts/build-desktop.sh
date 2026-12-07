@@ -18,10 +18,15 @@
 #   3. wvkbd at $WVKBD_REF with patches/wvkbd applied and tested, ready to be
 #      built inside the LFS chroot once BLFS has Wayland, Pango and cairo:
 #        cd /sources/wvkbd-rgb20sx && make LAYOUT=rgb20sx && make LAYOUT=rgb20sx install
-#   4. staging tree $OUT/desktop/root:
+#   4. IBM Plex Mono, the system font: the release zip at $PLEX_MONO_URL,
+#      checked against $PLEX_MONO_SHA256 (downloaded once into $WORK).
+#   5. staging tree $OUT/desktop/root:
 #        /usr/bin/padd, /etc/padd.conf, /etc/padd/games,
 #        /etc/udev/rules.d/70-rgb20sx-padd.rules,
-#        /etc/skel/.config/{sway,kanshi}/config, /etc/skel/.local/bin/rgb*
+#        /usr/share/fonts/ibm-plex-mono/*.ttf + LICENSE.txt,
+#        /etc/fonts/local.conf (Plex Mono as monospace, sans-serif, serif),
+#        /etc/skel/.config/{sway,kanshi}/config, /etc/skel/.config/foot/foot.ini,
+#        /etc/skel/.local/bin/rgb*
 #
 # Install (root, because the LFS tree is root-owned after chapter 7):
 #   copies the staging tree over DIR, leaving an existing /etc/padd.conf and
@@ -50,7 +55,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --install) install_dir=${2:?--install needs a directory}; shift 2 ;;
         --user) user=${2:?--user needs a name}; shift 2 ;;
-        -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
+        -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
     esac
 done
@@ -105,14 +110,37 @@ build() {
         "$KIT/patches/wvkbd/run-layout-test.sh" "$WVKBD_SRC" | tail -n 1
     fi
 
+    log "IBM Plex Mono"
+    local zip="$WORK/sources/$(basename "${PLEX_MONO_URL%%\?*}")"
+    if [ ! -f "$zip" ] || ! echo "$PLEX_MONO_SHA256  $zip" | sha256sum -c --status; then
+        mkdir -p "$(dirname "$zip")"
+        command -v curl >/dev/null || die "curl not found (or put the zip at $zip yourself)"
+        curl -fsSL -o "$zip.part" "$PLEX_MONO_URL" || die "could not download $PLEX_MONO_URL"
+        mv "$zip.part" "$zip"
+    fi
+    echo "$PLEX_MONO_SHA256  $zip" | sha256sum -c --status \
+        || die "$zip does not match PLEX_MONO_SHA256 (new release? update both in config/rgb20sx-lfs.env)"
+    command -v unzip >/dev/null || die "unzip not found"
+    rm -rf "$D/build/plex"; mkdir -p "$D/build/plex"
+    unzip -q "$zip" 'ibm-plex-mono/fonts/complete/ttf/*.ttf' 'ibm-plex-mono/LICENSE.txt' -d "$D/build/plex"
+    echo "  $(basename "$zip"): checksum ok"
+
     log "Staging $STAGE"
     rm -rf "$STAGE"
     make -s -C "$B" install DESTDIR="$STAGE" PREFIX=/usr
+    # Upright and italic in the weights the desktop uses.
+    local fdir="$STAGE/usr/share/fonts/ibm-plex-mono" w
+    for w in Regular Italic Medium MediumItalic SemiBold SemiBoldItalic Bold BoldItalic; do
+        install -Dm644 "$D/build/plex/ibm-plex-mono/fonts/complete/ttf/IBMPlexMono-$w.ttf" "$fdir/IBMPlexMono-$w.ttf"
+    done
+    install -m644 "$D/build/plex/ibm-plex-mono/LICENSE.txt" "$fdir/LICENSE.txt"
+    install -Dm644 "$KIT/desktop/fontconfig/local.conf" "$STAGE/etc/fonts/local.conf"
     install -Dm644 "$KIT/rootfs/etc/udev/rules.d/70-rgb20sx-padd.rules" \
         "$STAGE/etc/udev/rules.d/70-rgb20sx-padd.rules"
     local skel="$STAGE/etc/skel"
     install -Dm644 "$KIT/desktop/sway/config" "$skel/.config/sway/config"
     install -Dm644 "$KIT/desktop/kanshi/config" "$skel/.config/kanshi/config"
+    install -Dm644 "$KIT/desktop/foot/foot.ini" "$skel/.config/foot/foot.ini"
     mkdir -p "$skel/.local/bin"
     for f in "$KIT"/desktop/bin/*; do
         case $f in
@@ -144,6 +172,7 @@ install_into() {
     cp -a "$WVKBD_SRC" "$dir/sources/wvkbd-rgb20sx"
     chown -R 0:0 "$dir/sources/wvkbd-rgb20sx"
     echo "  sources /sources/wvkbd-rgb20sx (build in the chroot: make LAYOUT=rgb20sx install)"
+    echo "  fonts   run fc-cache -f in the chroot once BLFS fontconfig is installed"
 
     [ -n "$user" ] || return 0
     local pw uid gid home

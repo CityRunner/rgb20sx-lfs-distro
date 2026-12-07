@@ -50,11 +50,12 @@ microSD only, so a bad image can't brick it.
 6. **Desktop** (after the BLFS sway stack: Wayland, wlroots, sway, seatd,
    Pango, cairo, foot, bemenu, kanshi, grim, iwd, BlueZ):
    ```sh
-   scripts/build-desktop.sh                           # padd + wvkbd sources + desktop files
+   scripts/build-desktop.sh                           # padd, wvkbd sources, IBM Plex Mono, desktop files
    sudo scripts/build-desktop.sh --install $LFS --user NAME
    # then in the chroot:
    cd /sources/wvkbd-rgb20sx && make LAYOUT=rgb20sx && make LAYOUT=rgb20sx install
    usermod -aG input,video NAME
+   fc-cache -f
    ```
    padd needs only libc, so it can be built and installed before BLFS.
 7. `sudo scripts/install-to-card.sh /dev/sdX --rootfs $LFS`
