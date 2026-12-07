@@ -7,7 +7,9 @@
 #   sudo -E scripts/build-image.sh rootfs     # start at a step, reuse earlier outputs
 #
 # Steps, in order: uboot kernel desktop rootfs image
-# Output: $OUT/rgb20sx-arch-YYYYMMDD.img.xz and .sha256
+# Output: $OUT/rgb20sx-arch-$RGB_FLAVOUR-YYYYMMDD.img.xz and .sha256, plus
+# $OUT/size-report-$RGB_FLAVOUR.txt. RGB_FLAVOUR=dev adds compilers, git,
+# vim, man pages and SSH (default: minimal).
 # CLEAN=1 removes the kernel and U-Boot build trees once they are staged
 # (saves ~4 GB; the next run clones the kernel again).
 #

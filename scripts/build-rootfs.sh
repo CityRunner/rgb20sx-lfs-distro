@@ -20,13 +20,17 @@
 #      that the signature is by $ALARM_KEY, the Arch Linux ARM Build System key
 #   2. unpack into $OUT/rootfs, chroot in, init the pacman keyring, drop the
 #      generic linux-aarch64 kernel (ours replaces it), update everything and
-#      install config/packages.txt plus the Realtek firmware
+#      install config/packages.txt (+ packages-dev.txt for RGB_FLAVOUR=dev)
+#      plus the Realtek firmware; pacman is set never to unpack docs,
+#      translations or (minimal) man pages
 #   3. copy system/ (fstab, autologin, first-boot /home resize, iwd, zram),
 #      the desktop staging tree and our kernel modules; build the patched
 #      wvkbd inside; create $RGB_USER (groups wheel, input, video, audio)
 #   4. host name, time zone, locale; enable iwd, bluetooth, resolved,
 #      timesyncd; reset machine-id and SSH host keys so each card gets its own
-#   5. move /home out to $OUT/home (it becomes partition 3) and leave /boot
+#   5. remove the build tools and every orphaned package, write
+#      $OUT/size-report.txt (largest packages and folders)
+#   6. move /home out to $OUT/home (it becomes partition 3) and leave /boot
 #      empty (the FAT partition is filled by make-image.sh)
 set -euo pipefail
 
@@ -45,6 +49,7 @@ STAGE="$OUT/desktop/root"
 WVKBD_SRC="$OUT/desktop/src/wvkbd-rgb20sx"
 
 [ "$(id -u)" -eq 0 ] || die "run as root (unpacking a root file system and chroot need it)"
+case $RGB_FLAVOUR in minimal|dev) ;; *) die "RGB_FLAVOUR must be minimal or dev (got '$RGB_FLAVOUR')" ;; esac
 for t in curl gpg bsdtar chroot mount; do
     command -v "$t" >/dev/null || die "$t not found (Debian/Ubuntu: curl gnupg libarchive-tools)"
 done
@@ -112,12 +117,23 @@ in_root() {
         PATH=/usr/local/sbin:/usr/local/bin:/usr/bin "$@"
 }
 
-# pacman's free-space check can't see the chroot's mounts, and its download
-# sandbox doesn't work everywhere under emulation; both only for the build.
+# Kept for good: never unpack documentation or translations (English stays);
+# the minimal flavour also leaves out man pages.
+noextract='NoExtract = usr/share/doc/* usr/share/gtk-doc/* usr/share/help/* usr/share/info/*
+NoExtract = usr/share/locale/* !usr/share/locale/locale.alias !usr/share/locale/en*'
+[ "$RGB_FLAVOUR" = minimal ] && noextract="$noextract
+NoExtract = usr/share/man/*"
+awk -v add="$noextract" '{ print } /^\[options\]/ { print add }' "$R/etc/pacman.conf" > "$R/etc/pacman.conf.new"
+mv "$R/etc/pacman.conf.new" "$R/etc/pacman.conf"
+# Only for the build: pacman's free-space check can't see the chroot's
+# mounts, and its download sandbox doesn't work everywhere under emulation.
 cp "$R/etc/pacman.conf" "$R/etc/pacman.conf.orig"
 sed -i -e 's/^CheckSpace/#CheckSpace/' -e '/^\[options\]/a DisableSandbox' "$R/etc/pacman.conf"
 
-pkgs=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/config/packages.txt" | tr -s ' \n' ' ')
+list() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/config/$1" | tr -s ' \n' ' '; }
+pkgs=$(list packages.txt)
+[ "$RGB_FLAVOUR" = dev ] && pkgs="$pkgs $(list packages-dev.txt)"
+build_pkgs=$(list packages-build.txt)
 
 log "Packages"
 in_root /bin/bash -euo pipefail -c "
@@ -127,6 +143,9 @@ in_root /bin/bash -euo pipefail -c "
     if pacman -Q linux-aarch64 >/dev/null 2>&1; then pacman -Rdd --noconfirm linux-aarch64; fi
     pacman -Syu --noconfirm
     pacman -S --noconfirm --needed $pkgs
+    # Build tools as dependencies: nothing needs them afterwards, so the
+    # orphan sweep removes them (unless the dev flavour installed them).
+    pacman -S --noconfirm --needed --asdeps $build_pkgs
     if pacman -Si linux-firmware-realtek >/dev/null 2>&1; then
         pacman -S --noconfirm --needed linux-firmware-realtek
         # The tarball ships every vendor's firmware (over 1 GB); the RGB20SX
@@ -138,6 +157,10 @@ in_root /bin/bash -euo pipefail -c "
     fi
 "
 rm -rf "${R:?}"/boot/*
+# What the tarball had unpacked before NoExtract was set
+rm -rf "$R"/usr/share/doc/* "$R"/usr/share/gtk-doc "$R"/usr/share/help/* "$R"/usr/share/info/*
+find "$R/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alias -exec rm -rf {} +
+[ "$RGB_FLAVOUR" = minimal ] && rm -rf "$R"/usr/share/man/*
 
 # ---------------------------------------------------------------------------
 log "RGB20SX files"
@@ -196,9 +219,30 @@ in_root /bin/bash -euo pipefail -c "
     systemctl enable iwd bluetooth systemd-resolved systemd-timesyncd rgb20sx-grow-home.service
     systemctl disable systemd-networkd sshd 2>/dev/null || true
 
+    # Build tools and whatever else nothing needs any more (mkinitcpio and
+    # friends came with the generic kernel), until no orphans are left.
+    while orphans=\$(pacman -Qdtq); [ -n \"\$orphans\" ]; do
+        pacman -Rns --noconfirm \$orphans >/dev/null
+    done
     pacman -Scc --noconfirm >/dev/null
 "
 [ -x "$R/usr/bin/wvkbd-rgb20sx" ] || die "wvkbd-rgb20sx was not installed"
+
+log "Size report ($RGB_FLAVOUR)"
+{
+    echo "RGB20SX $RGB_FLAVOUR rootfs: $(du -sh "$R" | cut -f1), $(in_root pacman -Qq | wc -l) packages"
+    echo
+    echo "Largest packages (installed size):"
+    in_root /bin/bash -c "LC_ALL=C pacman -Qi" | awk -F': ' '
+        /^Name/ { n = $2 }
+        /^Installed Size/ { split($2, a, " "); m = a[1]
+            if (a[2] == "KiB") m /= 1024; else if (a[2] == "GiB") m *= 1024; else if (a[2] == "B") m /= 1048576
+            printf "%8.1f MiB  %s\n", m, n }' | sort -rn | head -n 25
+    echo
+    echo "Largest folders:"
+    du -xsm "$R"/usr/lib/* "$R"/usr/share/* "$R"/usr/bin "$R"/var 2>/dev/null \
+        | sort -rn | head -n 20 | sed "s|$R||; s/^/  /"
+} | tee "$OUT/size-report-$RGB_FLAVOUR.txt"
 
 # Each card makes its own identity on first boot.
 : > "$R/etc/machine-id"

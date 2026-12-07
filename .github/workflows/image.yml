@@ -17,6 +17,11 @@ concurrency:
 
 jobs:
   image:
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: [minimal, dev]
+    name: image (${{ matrix.flavour }})
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 300
     permissions:
@@ -28,6 +33,7 @@ jobs:
       # git.kernel.org timed out from the runner; GitHub's stable mirror is
       # next door. build-kernel.sh falls back to it anyway.
       LINUX_GIT: https://github.com/gregkh/linux.git
+      RGB_FLAVOUR: ${{ matrix.flavour }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +43,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends \
             build-essential bc bison flex cpio kmod libssl-dev libgnutls28-dev \
             uuid-dev swig python3-dev python3-pyelftools python3-setuptools \
-            device-tree-compiler libarchive-tools gnupg curl git unzip \
+            device-tree-compiler libarchive-tools gnupg curl git unzip zstd \
             dosfstools mtools fdisk e2fsprogs xz-utils
 
       - name: Free disk space (kernel tree + rootfs + image need ~12 GB)
@@ -82,10 +88,11 @@ jobs:
       - name: Upload image
         uses: actions/upload-artifact@v4
         with:
-          name: rgb20sx-image
+          name: rgb20sx-image-${{ matrix.flavour }}
           path: |
             ${{ env.OUT }}/*.img.xz
             ${{ env.OUT }}/*.img.xz.sha256
+            ${{ env.OUT }}/size-report-*.txt
           compression-level: 0
           retention-days: 14
 
@@ -95,13 +102,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > /tmp/notes.md <<'NOTES'
-          Flash to a microSD card (8 GB or larger), put it in the TF1 slot, power on.
+          Two images: **minimal** (desktop only) and **dev** (adds compilers, git,
+          vim, man pages, SSH). Flash one to a microSD card (8 GB or larger), put it
+          in the TF1 slot, power on.
 
           Write with balenaEtcher or Raspberry Pi Imager (they take the .img.xz),
-          or: `xz -dc rgb20sx-arch-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`
+          or: `xz -dc rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`
 
           Logs in as `rgb` on its own and starts sway. Password `rgb20sx` (needed for
           sudo): change it with `passwd`. /home grows to fill the card on first boot.
           NOTES
-          gh release create "$GITHUB_REF_NAME" "$OUT"/*.img.xz "$OUT"/*.img.xz.sha256 \
-            --title "RGB20SX $GITHUB_REF_NAME" --notes-file /tmp/notes.md
+          files=("$OUT"/*.img.xz "$OUT"/*.img.xz.sha256)
+          # Both flavours publish to the same release; whichever job is
+          # second adds its files to the one the first created.
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" \
+              --title "RGB20SX $GITHUB_REF_NAME" --notes-file /tmp/notes.md \
+            || { sleep 20; gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber; }
