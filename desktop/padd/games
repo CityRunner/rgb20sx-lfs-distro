@@ -1,0 +1,5 @@
+# /etc/padd/games -- one Wayland app_id or X11 class per line.
+# When sway focuses one of these windows, padd switches to game mode: the
+# pad goes straight to the game (SDL sees a normal gamepad) until focus
+# moves away or you press FN+Start. Find a window's ids with:
+#   swaymsg -t get_tree | grep -E '"(app_id|class)"'
