@@ -1,0 +1,64 @@
+#!/bin/sh
+# rgbstatus -- swaybar status line for the RGB20SX (requirements UI-2, NET-3,
+# PWR-3). Speaks the i3bar JSON protocol on stdout, one update per second.
+#
+# Reads state that other parts of the desktop leave in $XDG_RUNTIME_DIR/rgb20sx:
+#   mode     padd's mode badge: PTR, KBD, MENU, GAME or LOCK
+#   mods     sticky modifiers shown on the keyboard, e.g. "CTRL" (optional)
+#   btkbd    present while a Bluetooth keyboard is connected
+#   toast    a short message, shown for 4 s after the file changes
+. "$(dirname "$0")/rgb-lib.sh"
+
+ACCENT='#f0b429'; TEAL='#4fb3a9'; INK='#161616'; WARN='#e07a5f'
+
+# One JSON block. Text must not contain double quotes or backslashes.
+block() { # block <name> <text> [colour] [background]
+    printf '{"name":"%s","full_text":" %s ","separator":false,"separator_block_width":6' "$1" "$2"
+    [ -n "$3" ] && printf ',"color":"%s"' "$3"
+    [ -n "$4" ] && printf ',"background":"%s"' "$4"
+    printf '}'
+}
+
+clean() { tr -d '"\\' | tr '\n' ' ' | sed 's/ *$//' | cut -c1-40; }
+
+battery() {
+    for b in /sys/class/power_supply/*; do
+        [ "$(cat "$b/type" 2>/dev/null)" = Battery ] || continue
+        cap=$(cat "$b/capacity" 2>/dev/null) || continue
+        st=$(cat "$b/status" 2>/dev/null)
+        case $st in Charging) echo "chg $cap%" ;; *) echo "bat $cap%" ;; esac
+        echo "$cap" > "$RGB_RUN/battery"
+        return
+    done
+}
+
+wifi() {
+    # /proc/net/wireless: link quality out of 70 for rtw88.
+    q=$(awk '$1 == "wlan0:" {gsub(/\./, "", $3); print int($3 * 100 / 70)}' /proc/net/wireless 2>/dev/null)
+    if [ -n "$q" ]; then echo "wifi $q%"; else echo "wifi off"; fi
+}
+
+printf '{"version":1}\n[\n'
+while :; do
+    now=$(date +%s)
+    mode=$(cat "$RGB_RUN/mode" 2>/dev/null || echo PTR)
+    case $mode in
+        KBD) mode_bg=$TEAL ;; MENU) mode_bg='#e6e1d3' ;; GAME|LOCK) mode_bg=$WARN ;; *) mode_bg=$ACCENT ;;
+    esac
+    line=$(block mode "$mode" "$INK" "$mode_bg")
+    if [ -s "$RGB_RUN/mods" ]; then
+        line="$line,$(block mods "$(clean < "$RGB_RUN/mods")" "$TEAL")"
+    fi
+    if [ -e "$RGB_RUN/btkbd" ]; then
+        line="$line,$(block btkbd 'BT KBD' "$INK" "$TEAL")"
+    fi
+    if [ -s "$RGB_RUN/toast" ] && [ $((now - $(stat -c %Y "$RGB_RUN/toast"))) -lt 4 ]; then
+        line="$line,$(block toast "$(clean < "$RGB_RUN/toast")" "$TEAL")"
+    fi
+    bat=$(battery)
+    cap=$(cat "$RGB_RUN/battery" 2>/dev/null || echo 100)
+    if [ "$cap" -le 10 ]; then batc=$WARN; else batc=''; fi
+    line="$line,$(block wifi "$(wifi)"),$(block battery "${bat:-bat ?}" "$batc"),$(block clock "$(date +%H:%M)")"
+    printf '[%s],\n' "$line"
+    sleep 1
+done

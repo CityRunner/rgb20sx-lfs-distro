@@ -1,0 +1,156 @@
+#!/bin/sh
+# rgbmenu -- the RGB20SX menu system on bemenu (requirements NET-2, BT-2,
+# PWR-2). R3 opens the root menu; padd switches the gamepad to menu mode while
+# a menu is open: Up/Down move, A or Right opens, B or Left goes back.
+#
+# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|power|windows]
+. "$(dirname "$0")/rgb-lib.sh"
+
+TERM_CMD=${TERMINAL:-foot}
+GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/games   # "Name|command" per line
+BACKLIGHT=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n 1)
+
+root() {
+    c=$(printf '%s\n' "Apps ›" "Terminal" "Files (mc)" "Games ›" "WiFi ›" \
+        "Bluetooth ›" "Display ›" "Screenshot" "Reload sway" "Power ›" |
+        menu "rgb20sx ›") || exit 0
+    case $c in
+        "Apps ›") apps ;;
+        Terminal) exec $TERM_CMD ;;
+        "Files (mc)") exec $TERM_CMD -e mc ;;
+        "Games ›") games ;;
+        "WiFi ›") wifi ;;
+        "Bluetooth ›") bluetooth ;;
+        "Display ›") display ;;
+        Screenshot) exec "$(dirname "$0")/rgb-shot" ;;
+        "Reload sway") exec swaymsg reload ;;
+        "Power ›") power ;;
+    esac
+}
+
+apps() {
+    c=$(printf '%s\n' "Terminal" "Editor (vi)" "Files (mc)" "Media (browse with mc)" "‹ Back" |
+        menu "rgb20sx › Apps ›") || { root; exit 0; }
+    case $c in
+        Terminal) exec $TERM_CMD ;;
+        "Editor (vi)") exec $TERM_CMD -e vi ;;
+        "Files (mc)") exec $TERM_CMD -e mc ;;
+        "Media (browse with mc)") exec $TERM_CMD -e mc "$HOME/media" ;;
+        *) root ;;
+    esac
+}
+
+games() {
+    if [ ! -s "$GAMES_FILE" ]; then
+        toast "No games yet: add 'Name|command' lines to $GAMES_FILE"
+        exit 0
+    fi
+    c=$( { cut -d'|' -f1 "$GAMES_FILE"; echo "‹ Back"; } | menu "rgb20sx › Games ›") || { root; exit 0; }
+    [ "$c" = "‹ Back" ] && root
+    cmd=$(grep -m1 "^$c|" "$GAMES_FILE" | cut -d'|' -f2-)
+    [ -n "$cmd" ] && exec sh -c "$cmd"
+}
+
+# iwctl prints colour codes and column padding; strip both.
+iw_clean() { sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^[[:space:]>]*//' -e 's/[[:space:]]*$//'; }
+
+wifi() {
+    toast "Scanning…"
+    iwctl station wlan0 scan >/dev/null 2>&1; sleep 3
+    nets=$(iwctl station wlan0 get-networks 2>/dev/null | iw_clean |
+        sed -n '5,$p' | awk 'NF>=3 {sig=$NF; sec=$(NF-1); $NF=""; $(NF-1)=""; sub(/[[:space:]]+$/, ""); print $0 "  (" sec ", " sig ")"}')
+    c=$(printf '%s\n' "$nets" "Disconnect" "‹ Back" | menu "rgb20sx › WiFi ›") || { root; exit 0; }
+    case $c in
+        "‹ Back") root ;;
+        Disconnect) iwctl station wlan0 disconnect; toast "WiFi disconnected" ;;
+        *)
+            ssid=${c%  (*}
+            sec=$(printf '%s' "$c" | sed 's/.*(\([^,]*\),.*/\1/')
+            if [ "$sec" = open ] || iwctl known-networks list 2>/dev/null | iw_clean | grep -qx "$ssid.*"; then
+                iwctl station wlan0 connect "$ssid" >/dev/null 2>&1
+            else
+                "$(dirname "$0")/rgb-osk" show
+                pass=$(: | menu "Passphrase for $ssid:" -x indicator) || exit 0
+                "$(dirname "$0")/rgb-osk" hide
+                iwctl --passphrase "$pass" station wlan0 connect "$ssid" >/dev/null 2>&1
+            fi && toast "Connected to $ssid" || toast "Could not connect to $ssid"
+            ;;
+    esac
+}
+
+bluetooth() {
+    c=$(printf '%s\n' "Pair a keyboard" "Pair headphones / speaker" "Connected devices" \
+        "Turn Bluetooth off" "Turn Bluetooth on" "‹ Back" | menu "rgb20sx › Bluetooth ›") || { root; exit 0; }
+    case $c in
+        "Pair a keyboard") pair keyboard ;;
+        "Pair headphones / speaker") pair audio ;;
+        "Connected devices")
+            d=$(bluetoothctl devices Connected 2>/dev/null | cut -d' ' -f3- | menu "Connected (A disconnects) ›") || exit 0
+            mac=$(bluetoothctl devices | grep -F " $d" | cut -d' ' -f2)
+            [ -n "$mac" ] && bluetoothctl disconnect "$mac" >/dev/null && toast "Disconnected $d" ;;
+        "Turn Bluetooth off") bluetoothctl power off >/dev/null; toast "Bluetooth off" ;;
+        "Turn Bluetooth on") bluetoothctl power on >/dev/null; toast "Bluetooth on" ;;
+        *) root ;;
+    esac
+}
+
+# Scan, let the user pick, then pair in a dialog terminal so a keyboard
+# passkey is shown large (requirement BT-2).
+pair() {
+    kind=$1
+    toast "Scanning for 8 s…"
+    bluetoothctl --timeout 8 scan on >/dev/null 2>&1
+    d=$(bluetoothctl devices | cut -d' ' -f3- | menu "Pick the $kind ›") || exit 0
+    mac=$(bluetoothctl devices | grep -F " $d" | head -n 1 | cut -d' ' -f2)
+    [ -n "$mac" ] || exit 0
+    exec $TERM_CMD --app-id rgb-dialog -f 'Terminus (TTF):size=20' sh -c "
+        echo 'Pairing $d'; echo
+        echo 'If a code appears, type it on the keyboard, then Enter.'; echo
+        bluetoothctl --agent KeyboardDisplay pair $mac &&
+        bluetoothctl trust $mac && bluetoothctl connect $mac &&
+        echo && echo 'Paired and trusted. It reconnects by itself from now on.'
+        sleep 4"
+}
+
+display() {
+    c=$(printf '%s\n' "Brighter" "Dimmer" "‹ Back" | menu "rgb20sx › Display ›") || { root; exit 0; }
+    [ -n "$BACKLIGHT" ] || { toast "No backlight found"; exit 0; }
+    max=$(cat "$BACKLIGHT/max_brightness"); cur=$(cat "$BACKLIGHT/brightness")
+    step=$((max / 10)); [ "$step" -gt 0 ] || step=1
+    case $c in
+        Brighter) new=$((cur + step)); [ "$new" -le "$max" ] || new=$max ;;
+        Dimmer) new=$((cur - step)); [ "$new" -ge "$step" ] || new=$step ;;
+        *) root ;;
+    esac
+    echo "$new" > "$BACKLIGHT/brightness" && display
+}
+
+power() {
+    c=$(printf '%s\n' "Lock (screen off)" "Reboot" "Shut down" "‹ Back" |
+        menu "rgb20sx › Power ›") || exit 0
+    case $c in
+        "Lock (screen off)") padd_ctl lock ;;
+        Reboot) exec sudo /sbin/reboot ;;
+        "Shut down") exec sudo /sbin/poweroff ;;
+        *) root ;;
+    esac
+}
+
+# Window list from the sway tree (FN+R3). Python 3 is part of LFS, so it
+# parses the JSON instead of adding jq to the image.
+windows() {
+    list=$(swaymsg -t get_tree -r | python3 -c '
+import json, sys
+def walk(n):
+    if n.get("pid") and n.get("name"): print(str(n["id"]) + "\t" + n["name"])
+    for c in n.get("nodes", []) + n.get("floating_nodes", []): walk(c)
+walk(json.load(sys.stdin))')
+    c=$(printf '%s\n' "$list" | cut -f2 | menu "Windows ›") || exit 0
+    id=$(printf '%s\n' "$list" | awk -F'\t' -v t="$c" '$2 == t {print $1; exit}')
+    [ -n "$id" ] && swaymsg "[con_id=$id] focus" >/dev/null
+}
+
+case ${1:-root} in
+    root|apps|games|wifi|bluetooth|display|power|windows) "${1:-root}" ;;
+    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|power|windows]" >&2; exit 2 ;;
+esac

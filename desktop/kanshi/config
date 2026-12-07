@@ -1,0 +1,16 @@
+# kanshi profiles for the RGB20SX (requirement HDMI-1: TV mode).
+# Installed as ~/.config/kanshi/config. kanshi picks the profile whose output
+# list matches what is connected right now.
+
+# Nothing plugged in: the built-in panel, audio on the speaker/headphones.
+profile panel {
+    output DSI-1 enable
+    exec ~/.local/bin/rgb-audio-default internal
+}
+
+# HDMI connected: panel and backlight off, everything on the TV.
+profile tv {
+    output DSI-1 disable
+    output HDMI-A-1 enable position 0,0
+    exec ~/.local/bin/rgb-audio-default hdmi
+}
