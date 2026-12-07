@@ -13,6 +13,7 @@ bemenu-wayland
 kanshi
 grim
 jq
+mc                       # file manager in the Apps menu
 polkit                   # lets the logged-in user power off and reboot
 
 # Libraries the patched wvkbd links against (it is built in the image, so

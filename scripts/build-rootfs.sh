@@ -219,12 +219,19 @@ in_root /bin/bash -euo pipefail -c "
     systemctl enable iwd bluetooth systemd-resolved systemd-timesyncd rgb20sx-grow-home.service
     systemctl disable systemd-networkd sshd 2>/dev/null || true
 
-    # Build tools and whatever else nothing needs any more (mkinitcpio and
-    # friends came with the generic kernel), until no orphans are left.
+    # Keep exactly: base, the keyrings, the Realtek firmware and our lists.
+    # The tarball installs base-devel, gdb, vim and more as top-level
+    # packages; marking everything else as a dependency lets the sweep
+    # below remove them along with the build tools and what came with the
+    # generic kernel (mkinitcpio and friends).
+    pacman -D --asdeps \$(pacman -Qqe) >/dev/null
+    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware $pkgs 2>/dev/null || true)
+    pacman -D --asexplicit \$keep >/dev/null
     while orphans=\$(pacman -Qdtq); [ -n \"\$orphans\" ]; do
         pacman -Rns --noconfirm \$orphans >/dev/null
     done
-    pacman -Scc --noconfirm >/dev/null
+    # (pacman -Scc --noconfirm answers its own question with No)
+    rm -rf /var/cache/pacman/pkg/*
 "
 [ -x "$R/usr/bin/wvkbd-rgb20sx" ] || die "wvkbd-rgb20sx was not installed"
 
@@ -237,11 +244,11 @@ log "Size report ($RGB_FLAVOUR)"
         /^Name/ { n = $2 }
         /^Installed Size/ { split($2, a, " "); m = a[1]
             if (a[2] == "KiB") m /= 1024; else if (a[2] == "GiB") m *= 1024; else if (a[2] == "B") m /= 1048576
-            printf "%8.1f MiB  %s\n", m, n }' | sort -rn | head -n 25
+            printf "%8.1f MiB  %s\n", m, n }' | sort -rn | awk 'NR <= 25'
     echo
     echo "Largest folders:"
     du -xsm "$R"/usr/lib/* "$R"/usr/share/* "$R"/usr/bin "$R"/var 2>/dev/null \
-        | sort -rn | head -n 20 | sed "s|$R||; s/^/  /"
+        | sort -rn | awk 'NR <= 20' | sed "s|$R||; s/^/  /"
 } | tee "$OUT/size-report-$RGB_FLAVOUR.txt"
 
 # Each card makes its own identity on first boot.

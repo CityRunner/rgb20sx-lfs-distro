@@ -2,6 +2,7 @@
 # pages and SSH. In the minimal image, install any of them later with
 #   sudo pacman -S base-devel git vim man-db man-pages openssh
 base-devel
+gdb
 git
 vim
 man-db
