@@ -1,0 +1,60 @@
+# mesa-panfrost -- Mesa with only the Mali (Panfrost) driver, for the RGB20SX.
+# Filled in and built by scripts/build-rootfs.sh inside the image.
+#
+# Arch's mesa builds every driver and needs llvm-libs (~165 MB) at run time.
+# This one builds the Panfrost Gallium driver (OpenGL / GLES / EGL / GBM on
+# Wayland through libglvnd) and nothing else. LLVM, clang and libclc are
+# needed only while building: Panfrost's internal shaders are precompiled
+# with mesa_clc. With draw-use-llvm off, nothing installed links to LLVM;
+# package() checks that.
+pkgname=mesa-panfrost
+pkgver=@MESA_VERSION@
+pkgrel=1
+epoch=1
+pkgdesc="Mesa with only the Panfrost (Mali) driver, without LLVM at run time"
+arch=(aarch64)
+url="https://www.mesa3d.org/"
+license=(MIT)
+depends=(glibc gcc-libs expat libdrm libglvnd wayland zlib zstd)
+provides=("mesa=1:$pkgver" "mesa-libgl=1:$pkgver" opengl-driver)
+conflicts=(mesa mesa-libgl)
+options=(!debug !lto)
+source=("https://archive.mesa3d.org/mesa-$pkgver.tar.xz")
+sha256sums=('@MESA_SHA256@')
+
+build() {
+  meson setup build "mesa-$pkgver" \
+    --prefix=/usr --libexecdir=lib --sbindir=bin \
+    --buildtype=release -Db_ndebug=true \
+    -Dplatforms=wayland \
+    -Dgallium-drivers=panfrost \
+    -Dvulkan-drivers= \
+    -Dllvm=enabled -Dshared-llvm=enabled -Ddraw-use-llvm=false \
+    -Dspirv-tools=enabled \
+    -Dglx=disabled -Dxlib-lease=disabled \
+    -Dglvnd=enabled -Degl=enabled -Dgbm=enabled \
+    -Dlibgbm-external=@LIBGBM_EXTERNAL@ \
+    -Dgles1=disabled -Dgles2=enabled -Dopengl=true \
+    -Dgallium-va=disabled -Dvideo-codecs= \
+    -Dgallium-rusticl=false -Dmicrosoft-clc=disabled -Dspirv-to-dxil=false \
+    -Dteflon=false -Dperfetto=false \
+    -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
+    -Dandroid-libbacktrace=disabled \
+    -Dbuild-tests=false -Dhtml-docs=disabled \
+    -Dzstd=enabled -Dexpat=enabled -Dxmlconfig=enabled
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir" --no-rebuild
+  install -Dm644 "mesa-$pkgver/docs/license.rst" "$pkgdir/usr/share/licenses/$pkgname/license.rst"
+
+  # The point of this package: nothing installed may need LLVM at run time.
+  local f bad=0
+  while IFS= read -r f; do
+    if objdump -p "$f" 2>/dev/null | grep -qE 'NEEDED +libLLVM'; then
+      echo "ERROR: ${f#$pkgdir} links to LLVM" >&2; bad=1
+    fi
+  done < <(find "$pkgdir" -type f -name '*.so*')
+  [ "$bad" = 0 ]
+}
