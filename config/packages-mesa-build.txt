@@ -1,0 +1,17 @@
+# Needed only to build pkg/mesa-panfrost (RGB_MESA=panfrost). Installed as
+# dependencies and swept out after the build, LLVM included.
+base-devel
+meson
+cmake                    # meson finds Clang's libraries through CMake
+llvm
+clang
+libclc
+spirv-llvm-translator
+spirv-tools
+glslang
+python-mako
+python-yaml
+python-packaging
+python-ply
+wayland-protocols
+libglvnd

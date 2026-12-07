@@ -12,8 +12,8 @@ set $menu rgbmenu
 set $bin ~/.local/bin
 
 # ---- Look -------------------------------------------------------------------
-font pango:Terminus (TTF) Bold 12
-output * bg #101719 solid_color
+font pango:IBM Plex Mono Semi-Bold 12
+output * bg #0c1014 solid_color
 output DSI-1 scale 1
 seat seat0 xcursor_theme default 48
 
@@ -26,11 +26,14 @@ gaps inner 0
 focus_follows_mouse no
 mouse_warping none
 
+# Gotham (github.com/whatyouhide/vim-gotham): base0 #0c1014 .. base7 #d3ebe9,
+# blue #195466, cyan #33859e, yellow #edb443, orange #d26937, red #c23127.
+# Tabs follow Gotham's own menu style: selected = base7 on blue.
 #                       border   background text     indicator child_border
-client.focused          #f0b429  #f0b429    #161616  #f0b429   #f0b429
-client.focused_inactive #2b3a3f  #2b3a3f    #c9d1d3  #2b3a3f   #2b3a3f
-client.unfocused        #2b3a3f  #2b3a3f    #c9d1d3  #2b3a3f   #2b3a3f
-client.urgent           #e07a5f  #e07a5f    #161616  #e07a5f   #e07a5f
+client.focused          #33859e  #195466    #d3ebe9  #2aa889   #33859e
+client.focused_inactive #0a3749  #0a3749    #99d1ce  #0a3749   #0a3749
+client.unfocused        #091f2e  #091f2e    #599cab  #091f2e   #091f2e
+client.urgent           #c23127  #c23127    #d3ebe9  #c23127   #c23127
 
 # ---- Input ------------------------------------------------------------------
 input type:keyboard {
@@ -109,20 +112,20 @@ for_window [app_id="^rgb-dialog$"] floating enable, resize set 680 520, move pos
 bar {
     position top
     height 32
-    font pango:Terminus (TTF) Bold 12
+    font pango:IBM Plex Mono Semi-Bold 12
     status_command $bin/rgbstatus
     workspace_buttons yes
     binding_mode_indicator yes
     tray_output none
     colors {
-        background #0b1214
-        statusline #e6e1d3
-        separator  #2b3a3f
-        focused_workspace  #f0b429 #f0b429 #161616
-        active_workspace   #2b3a3f #2b3a3f #e6e1d3
-        inactive_workspace #0b1214 #0b1214 #a9b4b6
-        urgent_workspace   #e07a5f #e07a5f #161616
-        binding_mode       #e6e1d3 #e6e1d3 #0b1214
+        background #0c1014
+        statusline #99d1ce
+        separator  #0a3749
+        focused_workspace  #33859e #195466 #d3ebe9
+        active_workspace   #0a3749 #0a3749 #99d1ce
+        inactive_workspace #0c1014 #0c1014 #599cab
+        urgent_workspace   #c23127 #c23127 #d3ebe9
+        binding_mode       #edb443 #edb443 #0c1014
     }
 }
 

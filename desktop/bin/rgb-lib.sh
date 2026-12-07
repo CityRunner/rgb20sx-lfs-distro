@@ -18,16 +18,17 @@ toast() {
     printf '%s\n' "$*" > "$RGB_RUN/toast"
 }
 
-# bemenu with the device theme: 44 px rows, Terminus, amber highlight.
+# bemenu in Gotham colours (its popup-menu style: base6 on base2, selection
+# base7 on blue, prompt in yellow): 44 px rows, IBM Plex Mono.
 # Usage: printf 'a\nb\n' | menu "Prompt ›" [extra bemenu args]
 menu() {
     prompt=$1; shift
     padd_ctl mode menu
     choice=$(bemenu -i -l 12 -p "$prompt" -H 44 \
-        --fn 'Terminus (TTF) Bold 14' \
-        --tb '#0b1214' --tf '#f0b429' --fb '#0b1214' --ff '#e6e1d3' \
-        --nb '#1a2427' --nf '#e6e1d3' --ab '#1a2427' --af '#e6e1d3' \
-        --hb '#f0b429' --hf '#161616' "$@")
+        --fn 'IBM Plex Mono Semi-Bold 14' \
+        --tb '#0c1014' --tf '#edb443' --fb '#0c1014' --ff '#d3ebe9' \
+        --nb '#091f2e' --nf '#99d1ce' --ab '#091f2e' --af '#99d1ce' \
+        --hb '#195466' --hf '#d3ebe9' "$@")
     status=$?
     padd_ctl mode pop
     [ $status -eq 0 ] || return 1

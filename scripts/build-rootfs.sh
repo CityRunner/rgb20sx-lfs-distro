@@ -23,6 +23,8 @@
 #      install config/packages.txt (+ packages-dev.txt for RGB_FLAVOUR=dev)
 #      plus the Realtek firmware; pacman is set never to unpack docs,
 #      translations or (minimal) man pages
+#   2b. RGB_MESA=panfrost: build pkg/mesa-panfrost in the image and swap it
+#      in for Arch's mesa (the sweep below then removes llvm-libs)
 #   3. copy system/ (fstab, autologin, first-boot /home resize, iwd, zram),
 #      the desktop staging tree and our kernel modules; build the patched
 #      wvkbd inside; create $RGB_USER (groups wheel, input, video, audio)
@@ -50,6 +52,7 @@ WVKBD_SRC="$OUT/desktop/src/wvkbd-rgb20sx"
 
 [ "$(id -u)" -eq 0 ] || die "run as root (unpacking a root file system and chroot need it)"
 case $RGB_FLAVOUR in minimal|dev) ;; *) die "RGB_FLAVOUR must be minimal or dev (got '$RGB_FLAVOUR')" ;; esac
+case $RGB_MESA in panfrost|arch) ;; *) die "RGB_MESA must be panfrost or arch (got '$RGB_MESA')" ;; esac
 for t in curl gpg bsdtar chroot mount; do
     command -v "$t" >/dev/null || die "$t not found (Debian/Ubuntu: curl gnupg libarchive-tools)"
 done
@@ -157,6 +160,35 @@ in_root /bin/bash -euo pipefail -c "
     fi
 "
 rm -rf "${R:?}"/boot/*
+
+# ---------------------------------------------------------------------------
+if [ "$RGB_MESA" = panfrost ]; then
+    log "Mesa $MESA_VERSION with only the Panfrost driver"
+    B=/var/tmp/mesa-build
+    mkdir -p "$R$B"
+    sed -e "s|@MESA_VERSION@|$MESA_VERSION|g" -e "s|@MESA_SHA256@|${MESA_SHA256:-SKIP}|g" \
+        "$KIT/pkg/mesa-panfrost/PKGBUILD.in" > "$R$B/PKGBUILD"
+    [ -n "$MESA_SHA256" ] || echo "  note: MESA_SHA256 is empty; the tarball is not checked (its hash is printed below)"
+    mesa_build=$(list packages-mesa-build.txt)
+    in_root /bin/bash -euo pipefail -c "
+        pacman -S --noconfirm --needed --asdeps $mesa_build
+        # Should Arch ever split libgbm out of mesa, keep theirs.
+        if pacman -Q libgbm >/dev/null 2>&1; then ext=true; else ext=false; fi
+        sed -i \"s|@LIBGBM_EXTERNAL@|\$ext|\" $B/PKGBUILD
+        # makepkg refuses to run as root.
+        useradd -r -M -d $B mesabuild
+        chown -R mesabuild $B
+        cd $B
+        runuser -u mesabuild -- env HOME=$B makepkg --nodeps --noconfirm --clean
+        sha256sum mesa-$MESA_VERSION.tar.xz | sed 's/^/  source /'
+        pacman -Rdd --noconfirm mesa
+        # PKGEXT differs: .pkg.tar.xz on Arch Linux ARM, .zst on Arch
+        pacman -U --noconfirm mesa-panfrost-*.pkg.tar.*
+        cd /
+        userdel mesabuild
+        rm -rf $B
+    "
+fi
 # What the tarball had unpacked before NoExtract was set
 rm -rf "$R"/usr/share/doc/* "$R"/usr/share/gtk-doc "$R"/usr/share/help/* "$R"/usr/share/info/*
 find "$R/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alias -exec rm -rf {} +
@@ -225,7 +257,7 @@ in_root /bin/bash -euo pipefail -c "
     # below remove them along with the build tools and what came with the
     # generic kernel (mkinitcpio and friends).
     pacman -D --asdeps \$(pacman -Qqe) >/dev/null
-    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware $pkgs 2>/dev/null || true)
+    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost $pkgs 2>/dev/null || true)
     pacman -D --asexplicit \$keep >/dev/null
     # -tt: also packages that something lists only as an *optional*
     # dependency (compilers, Python, gdb are optdeps of half the system).
@@ -247,6 +279,17 @@ log "Size report ($RGB_FLAVOUR)"
         /^Installed Size/ { split($2, a, " "); m = a[1]
             if (a[2] == "KiB") m /= 1024; else if (a[2] == "GiB") m *= 1024; else if (a[2] == "B") m /= 1048576
             printf "%8.1f MiB  %s\n", m, n }' | sort -rn | awk 'NR <= 25'
+    echo
+    echo "Why the 15 largest are installed (what requires them):"
+    for n in $(in_root /bin/bash -c "LC_ALL=C pacman -Qi" | awk -F': ' '
+            /^Name/ { n = $2 }
+            /^Installed Size/ { split($2, a, " "); m = a[1]
+                if (a[2] == "KiB") m /= 1024; else if (a[2] == "GiB") m *= 1024; else if (a[2] == "B") m /= 1048576
+                printf "%f %s\n", m, n }' | sort -rn | awk 'NR <= 15 { print $2 }'); do
+        printf '  %-24s %s\n' "$n" "$(in_root /bin/bash -c "LC_ALL=C pacman -Qi $n" | awk -F': ' '
+            /^Install Reason/ { r = ($2 ~ /Explicitly/) ? "(explicit)" : "" }
+            /^Required By/ { q = $2 } END { print r, "required by:", q }')"
+    done
     echo
     echo "Largest folders:"
     du -xsm "$R"/usr/lib/* "$R"/usr/share/* "$R"/usr/bin "$R"/var 2>/dev/null \

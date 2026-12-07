@@ -62,8 +62,8 @@ Function
 ```
 
 On Full, Shift gives the usual US characters (`!@#…`, `_+:"<>?|`).
-Colours follow the sway theme: slate keys, amber focus ring and pressed key,
-Terminus Bold 16. The keymap is the US one from upstream's `deskintl` layout.
+Colours follow the sway theme (Gotham): dark-blue keys, yellow focus ring and pressed key,
+IBM Plex Mono SemiBold 16. The keymap is the US one from upstream's `deskintl` layout.
 
 ## Build
 
