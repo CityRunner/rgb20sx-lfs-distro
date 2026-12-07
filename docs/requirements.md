@@ -1,8 +1,8 @@
-# RGB20SX LFS system requirements
+# RGB20SX system requirements
 
 The system is a pocket terminal, dev box and native-games machine: sway on
-Wayland, SysVinit, ALSA + bluez-alsa, iwd, updated by reflashing with `/home`
-kept. Every physical button has a job. In the "Set by" column, *Owner* marks
+Wayland on Arch Linux ARM with systemd, PipeWire, iwd; packages update with
+pacman and the kernel and boot files with a new image, `/home` kept. Every physical button has a job. In the "Set by" column, *Owner* marks
 decisions the project owner made and *Proposed* marks defaults picked during
 design that are open to change.
 
@@ -12,8 +12,9 @@ design that are open to change.
 | --- | --- | --- |
 | Purpose | Terminal / dev box, native Linux games, media; stays open for experiments | Owner |
 | Compositor | sway 1.12 (Wayland, tiling), tabbed layout by default; replaces ctwm | Owner |
-| Session | seatd, no X server; Xwayland only for X11-only programs | Proposed |
-| Init | SysVinit (LFS default) + D-Bus system bus for iwd and BlueZ | Proposed |
+| Session | libseat on systemd-logind, no X server; Xwayland only for X11-only programs | Proposed |
+| Base system | Arch Linux ARM (aarch64) with our kernel and U-Boot; LFS kept as a later track | Owner |
+| Init | systemd (Arch default); autologin on tty1 starts sway | Proposed |
 | Boot time | Under 100 s from power button to usable desktop | Owner |
 | L3 / R3 (stick clicks) | L3 = on-screen keyboard, R3 = root menu | Owner |
 | Select / Start | Esc / Enter | Owner |
@@ -24,18 +25,18 @@ design that are open to change.
 | Status bar | swaybar fed by a small `rgbstatus` script | Proposed |
 | Game mode | Automatic from sway focus events, FN+Start overrides | Owner |
 | Bluetooth | Keyboard and headphones/speakers (A2DP) | Owner |
-| Audio | ALSA + bluez-alsa, no sound server | Owner |
+| Audio | PipeWire + WirePlumber (bluez-alsa, the original choice, is not in Arch's official repositories); ALSA tools for the codec | Proposed |
 | WiFi | iwd with an SSID picker in bemenu | Owner |
 | Power, short press | Lock session and screen off; any button wakes, no secret | Owner |
 | Power, long press | Power menu (reboot, shut down) | Proposed |
 | Device-mode USB-C | Serial console gadget | Owner |
 | HDMI | TV mode: HDMI only while connected, panel off (kanshi profiles) | Owner (kanshi: Proposed) |
-| Updates | Reflash the whole image | Owner |
+| Updates | `pacman -Syu` for packages; kernel and boot files by a new image (reflash keeps `/home`) | Proposed |
 | User data | Separate `/home` partition the flash script never touches | Owner |
-| Extra runtimes | None beyond LFS (C, C++, Perl, Python 3) | Owner |
+| Extra runtimes | None added on purpose; what Arch's packages bring (C, C++, Perl, Python 3) | Owner |
 | Battery | At least 2 h of mixed terminal use and light gaming | Owner |
 | LEDs | Red = charging (kernel trigger); green = on, slow blink while locked | Proposed |
-| Media | mpv + FFmpeg, software decode, ALSA output | Proposed |
+| Media | mpv + FFmpeg, software decode, PipeWire output | Proposed |
 
 ## Hardware inventory
 
@@ -81,7 +82,7 @@ so the other components carry over.
 | Role | Component | Notes |
 | --- | --- | --- |
 | Compositor | sway 1.12 on wlroots | `workspace_layout tabbed`, Terminus 16 for tab titles, no gaps |
-| Seat | seatd | Gives sway the display and input without systemd or elogind |
+| Seat | libseat via systemd-logind | Gives sway the display and input; no separate seat daemon |
 | Bindings | `bindcode` 191–202 (F13–F24 sent by `padd`) | Key codes, not keysyms, so xkb can't remap them |
 | Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Mode badge, WiFi, Bluetooth, battery, clock, short toasts |
 | Menus | bemenu, vertical list, 44 px rows | Root, Apps, WiFi, Bluetooth, Display, Power menus as shell scripts |
@@ -138,14 +139,14 @@ Each requirement has an ID so issues and commits can refer to it.
 
 **System and boot**
 
-- **SYS-1** LFS on arm64 with SysVinit bootscripts; D-Bus system bus starts before iwd and BlueZ.
+- **SYS-1** Arch Linux ARM (aarch64) with systemd; our mainline kernel replaces `linux-aarch64`; iwd, BlueZ, systemd-resolved and timesyncd enabled. The rootfs tarball is accepted only if signed by the Arch Linux ARM Build System key.
 - **SYS-2** Boots from microSD via mainline U-Boot and `extlinux.conf`; no initramfs.
 - **SYS-3** Auto-login of the single user on tty1 starts sway from the login shell; no display manager.
 - **SYS-4** Serial console on UART2 (1500000 baud) and on the USB serial gadget at all times.
 
 **Display and desktop**
 
-- **UI-1** sway 1.12 on wlroots with seatd; GLES2 renderer on Panfrost; Xwayland only on demand.
+- **UI-1** sway on wlroots with libseat (systemd-logind); GLES2 renderer on Panfrost; Xwayland only on demand.
 - **UI-2** sway configured as in the compositor section; swaybar at the top fed by `rgbstatus`.
 - **UI-3** Fonts: Terminus 16x32 for titles and menus, 12x24 in foot (60 x 26 characters); 48 px cursor.
 - **UI-4** Brightness adjustable in at least 10 steps and restored after reboot.
@@ -173,8 +174,8 @@ Each requirement has an ID so issues and commits can refer to it.
 
 **Audio**
 
-- **AU-1** ALSA with dmix as the default device; volume keys change the master control.
-- **AU-2** bluez-alsa routes playback to a connected A2DP device; the default device follows the connection and falls back to the speaker on disconnect.
+- **AU-1** PipeWire's default output; volume keys change it with `wpctl` (plain ALSA as the fallback).
+- **AU-2** PipeWire's BlueZ support routes playback to a connected A2DP device; the default output follows the connection and falls back to the speaker on disconnect.
 - **AU-3** Output-only system: no capture path required.
 - **AU-4** Media playback with mpv (audio and video, software decode, up to 720p).
 
@@ -201,17 +202,17 @@ Each requirement has an ID so issues and commits can refer to it.
 
 - **USB-1** Device-mode port presents a CDC-ACM serial gadget with a login getty.
 - **USB-2** Host port accepts USB keyboards, mice and storage (HID and mass storage drivers).
-- **HDMI-1** When HDMI is connected: switch output to HDMI only, panel and backlight off; route audio to HDMI. Revert on unplug. Implemented as kanshi profiles whose exec step switches the ALSA default.
+- **HDMI-1** When HDMI is connected: switch output to HDMI only, panel and backlight off; route audio to HDMI. Revert on unplug. Implemented as kanshi profiles whose exec step switches the PipeWire default output.
 
 **Storage and updates**
 
 - **ST-1** Card layout: U-Boot, FAT boot, ext4 root, ext4 `/home` (rest of the card).
-- **ST-2** Updates reflash boot and root only; the flash script refuses to touch `/home`.
+- **ST-2** A new image reflashes boot and root; `/home` is its own partition, grown to fill the card on first boot.
 - **ST-3** The second microSD slot mounts on insert under `/media`.
 
 **Software set**
 
-- **SW-1** LFS base plus the BLFS packages these requirements need; no extra language runtimes beyond C, C++, Perl and Python 3.
+- **SW-1** Arch Linux ARM base plus `config/packages.txt`; the kernel, U-Boot, padd and the patched wvkbd are built by this repo.
 - **SW-2** Image builds reproducibly from the repo's scripts and a pinned package list.
 
 ## Non-functional targets
@@ -220,43 +221,29 @@ Each requirement has an ID so issues and commits can refer to it.
 | --- | --- | --- |
 | Power button to usable desktop | Under 100 s (aim for under 30 s) | Stopwatch from press to swaybar drawn |
 | Battery life | At least 2 h of mixed terminal use and light gaming at 50 % brightness, WiFi on | Full charge to 3 % shutdown |
-| Idle RAM with desktop, iwd, BlueZ, bluez-alsa | Under 250 MB of the 1 GB | `free -m` after 5 min idle |
+| Idle RAM with desktop, iwd, BlueZ, PipeWire | Under 300 MB of the 1 GB (zram swap on top) | `free -m` after 5 min idle |
 | Pointer latency | Stick sampled every 10 ms; pointer moves within 20 ms of stick input | High-speed phone video |
 | Legibility | Smallest UI text 24 px tall (about 2.4 mm on the 4" panel) | Visual check |
 | Recoverability | A failed kernel or config never blocks booting: previous kernel and rescue entries stay in the boot menu | Boot each entry once per release |
 | Image size | Root filesystem under 4 GB so it fits an 8 GB card with `/home` | `du -sh` on the built tree |
 
-## Changes the current kit still needs
+## Still to do
 
-The `initial-kit` branch boots the display, SD cards, WiFi and the controls.
-These requirements add the following.
+Done in the image build: partition 3 for `/home` (grown on first boot), the
+kernel options for padd (uinput), Bluetooth keyboards, iwd's crypto, the USB
+host port, HDMI with audio, LED triggers, zram and systemd; autologin into
+sway; padd, the wvkbd patches and layout, IBM Plex Mono.
 
-**Kernel config fragment**
+Still open:
 
-| Requirement | Options to add |
-| --- | --- |
-| IN-1 `padd` output | `INPUT_UINPUT=y` |
-| USB-1 serial gadget | `USB_GADGET=y`, `USB_CONFIGFS=y`, `USB_CONFIGFS_ACM=y`, dwc3 gadget or dual-role mode |
-| USB-2 host port | `USB_XHCI_HCD=y`, `PHY_ROCKCHIP_NANENG_COMBO_PHY=y`, `USB_HID=y`, `USB_STORAGE=m`, `EXFAT_FS=m` |
-| HDMI-1 TV mode | `ROCKCHIP_DW_HDMI=y`, `DRM_DW_HDMI_I2S_AUDIO=m`, `SND_SOC_HDMI_CODEC=m` |
-| BT-2 keyboards | `UHID=y`, `BT_HIDP=m`, `HID_GENERIC=y` |
-| NET-1 iwd | The crypto options on BLFS's iwd page (`CRYPTO_USER_API_HASH`, `_SKCIPHER`, `KEY_DH_OPERATIONS` and others) |
-| PWR-1, PWR-4 LEDs | `LEDS_TRIGGERS=y`, `LEDS_TRIGGER_TIMER=y` |
-
-**Device tree**
-
-- Stick sampling 60 ms → 10 ms as an overlay, `rgb20sx-joy10ms.dtbo`, setting
-  `poll-interval = <10>` on `adc-joystick`. U-Boot applies it from an
-  `fdtoverlays` line in `extlinux.conf`, so the kernel tree stays unpatched.
-  The base DTB must be built with `DTC_FLAGS=-@`.
-
-**Scripts and rootfs**
-
-- `make-sdcard.sh`: add partition 3, ext4 `/home`, filling the rest of the card; root gets a fixed 4 GB.
-- `install-to-card.sh`: never writes partition 3; refuses `--rootfs` trees that contain `/home` content.
-- `rootfs/etc/fstab`: add `PARTUUID=52474253-03 /home`.
-- Bootscripts for D-Bus, seatd, iwd, bluetoothd, bluealsa and `padd`, and the USB gadget setup with a getty on `ttyGS0`.
-- New components: `padd` (C, evdev + uinput, sway IPC), `rgbstatus` (POSIX shell), the sway config, a kanshi config, the wvkbd d-pad patch, and bemenu scripts for the root, Apps, WiFi, Bluetooth, Display and Power menus.
+- **USB-1 serial gadget:** kernel options (`USB_GADGET`, `USB_CONFIGFS_ACM`,
+  dwc3 dual-role) plus a systemd unit that sets up the ACM function and a
+  getty on `ttyGS0`.
+- **Stick sampling** 60 ms → 10 ms as a DT overlay, `rgb20sx-joy10ms.dtbo`,
+  setting `poll-interval = <10>` on `adc-joystick`, applied by an
+  `fdtoverlays` line in `extlinux.conf` (base DTB built with `DTC_FLAGS=-@`).
+- **Kernel updates without reflashing:** package our kernel for pacman.
+- Brightness kept across reboots; LED blink settings writable without root.
 
 ## Risks and items to verify on hardware
 
@@ -266,7 +253,7 @@ These requirements add the following.
 | `padd` must know when a bemenu menu is open | Menu mode changes what A, B and the d-pad send | Launch every menu through a `padd` wrapper that sets the mode | Treat the menu as plain keyboard input (arrows + Enter) |
 | wlroots + Panfrost buffer formats on VOP2 | Others have seen display corruption with compressed (AFBC) buffers on Rockchip | Run sway, foot and an SDL game for an hour | Start sway with `WLR_DRM_NO_MODIFIERS=1` |
 | 10 ms stick sampling costs battery | 2 h battery target | Measure current at 60 ms vs 10 ms | Sample at 10 ms only outside Game and Lock modes, if the driver allows changing it at runtime |
-| bluez-alsa A2DP stutters while WiFi is busy | RTL8723DS shares one antenna between WiFi and BT | Stream audio during a large download | Prefer 5 GHz WiFi; lower A2DP bitrate |
+| Bluetooth audio stutters while WiFi is busy | RTL8723DS shares one antenna between WiFi and BT | Stream audio during a large download | Prefer 5 GHz WiFi; lower A2DP bitrate |
 | HDMI hot-plug | HDMI-1 needs a clean switch both ways | Plug and unplug 10 times | `udev` rule calling `swaymsg output` directly |
 | No password on unlock | Anyone holding the device gets the session | Accepted by the owner | Add a button-combo PIN later |
 | 100 s boot budget hides slow services | The limit is loose | Log each bootscript's time | Keep the 30 s aim as the real target |

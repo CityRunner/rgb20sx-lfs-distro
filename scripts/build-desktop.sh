@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # build-desktop.sh -- cross-build padd, prepare patched wvkbd sources and
-# stage the sway desktop files, then (optionally) put them into the LFS tree.
+# stage the sway desktop files, then (optionally) put them into a root tree:
+# the Arch image (scripts/build-rootfs.sh does this) or an LFS system.
 #
 # Usage:
 #   scripts/build-desktop.sh                        # test + build + stage

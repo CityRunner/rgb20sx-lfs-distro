@@ -1,0 +1,59 @@
+# Arch Linux ARM packages added to the base rootfs by scripts/build-rootfs.sh.
+# One per line; text after # is ignored. Firmware is added separately
+# (linux-firmware-realtek, or linux-firmware where the split doesn't exist).
+
+# Desktop: sway on Wayland, Mesa's panfrost driver for the Mali-G52
+mesa
+sway
+swaybg
+foot
+bemenu
+bemenu-wayland
+kanshi
+grim
+jq
+polkit                   # lets the logged-in user power off and reboot
+
+# Fonts: IBM Plex Mono is installed from its release; DejaVu fills in symbols
+fontconfig
+ttf-dejavu
+
+# Network and Bluetooth
+iwd
+bluez
+bluez-utils
+
+# Audio: PipeWire (also carries Bluetooth headphones), ALSA tools
+pipewire
+wireplumber
+pipewire-alsa
+pipewire-pulse
+alsa-utils
+
+# Memory: compressed swap in RAM
+zram-generator
+
+# System tools used by the desktop scripts and first-boot resize
+e2fsprogs
+dosfstools
+util-linux
+sudo
+
+# Terminal and development (the device's main purpose)
+base-devel
+git
+vim
+nano
+htop
+less
+man-db
+man-pages
+bash-completion
+openssh                  # installed, not enabled: `sudo systemctl enable --now sshd`
+
+# Build dependencies for the patched wvkbd (compiled in the image)
+wayland
+libxkbcommon
+pango
+cairo
+scdoc

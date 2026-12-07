@@ -1,77 +1,103 @@
 # rgb20sx-lfs-distro
 
-Linux From Scratch for the **Powkiddy RGB20SX** handheld (Rockchip RK3566,
-1 GB LPDDR4, 4" 720x720 MIPI-DSI panel, RTL8723DS WiFi/BT, RK817 PMIC).
+A pocket Linux workstation for the **Powkiddy RGB20SX** handheld (Rockchip
+RK3566, 1 GB LPDDR4, 4" 720x720 MIPI-DSI panel, RTL8723DS WiFi/BT, RK817
+PMIC): sway with tabbed windows, everything driven from the gamepad, an
+on-screen keyboard, and Bluetooth keyboards when you want one.
 
-Everything runs on mainline software: Linux 6.13+ (which carries
-`rk3566-powkiddy-rgb20sx.dts`), mainline U-Boot and upstream TF-A. The one
-closed piece is Rockchip's DDR init blob from `rkbin`. The device boots from
-microSD only, so a bad image can't brick it.
+The system is **Arch Linux ARM** with our own mainline kernel, mainline
+U-Boot and the desktop from this repo. The build produces one image file:
+write it to a microSD card, put the card in the TF1 slot, power on, and it
+logs straight into the desktop. The device boots from microSD only, so a bad
+image can't brick it.
+
+> **Status:** the build scripts and CI are written; nothing has run on the
+> device yet. The first images are for bring-up: please report what you see
+> (photos, or a serial log).
+
+## Getting the image
+
+**From CI:** every push to `main` builds the image on GitHub's arm64 runner
+(Actions › Build image › artifact `rgb20sx-image`); tags `v*` also publish it
+as a Release.
+
+**Build it yourself** on an arm64 Linux machine (Raspberry Pi 5, arm64 VM or
+cloud box; x86 works too with `aarch64-linux-gnu-gcc` and `qemu-user-static`):
+
+```sh
+sudo apt install build-essential bc bison flex cpio kmod libssl-dev libgnutls28-dev \
+  uuid-dev swig python3-dev python3-pyelftools python3-setuptools device-tree-compiler \
+  libarchive-tools gnupg curl git unzip dosfstools mtools fdisk e2fsprogs xz-utils
+sudo -E scripts/build-image.sh          # about 1 h on 4 arm64 cores
+```
+
+**Write it** with balenaEtcher or Raspberry Pi Imager (they take the
+`.img.xz` directly), or:
+
+```sh
+xz -dc out/rgb20sx-arch-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+## First boot
+
+- It logs in as **`rgb`** on its own and starts sway. The password is
+  **`rgb20sx`** (needed for `sudo`); change it with `passwd`.
+- `/home` grows to fill the card on the first boot.
+- WiFi: R3 › WiFi. Bluetooth: R3 › Bluetooth. Controls: see
+  [`docs/requirements.md`](docs/requirements.md) (control map) or the design canvas.
+- Updates: `sudo pacman -Syu` for the system. The kernel is ours, not a
+  package: new kernels come with new images (copy `Image` and the DTB to
+  `/boot`, or reflash).
+- SSH is installed but off: `sudo systemctl enable --now sshd`.
+
+Defaults (user, password, host name, time zone, locale) are in
+[`config/rgb20sx-lfs.env`](config/rgb20sx-lfs.env); override any of them
+when building, e.g. `sudo -E RGB_USER=alex scripts/build-image.sh`.
+
+## How the image is built
+
+| Step | Script | Output |
+| --- | --- | --- |
+| 1 | `scripts/build-uboot.sh` | TF-A BL31 + U-Boot (`anbernic-rgxx3-rk3566_defconfig`) -> `out/u-boot-rockchip.bin` |
+| 2 | `scripts/build-kernel.sh` | Mainline kernel + `config/rgb20sx.config` -> `out/kernel/` (Image, RGB20SX DTB, modules) |
+| 3 | `scripts/build-desktop.sh` | padd, patched wvkbd sources, IBM Plex Mono, desktop files -> `out/desktop/` |
+| 4 | `scripts/build-rootfs.sh` | Official Arch Linux ARM rootfs (signature checked) + `config/packages.txt` + `system/` + steps 2-3 -> `out/rootfs`, `out/home` |
+| 5 | `scripts/make-image.sh` | MBR image: U-Boot at sector 64, FAT `/boot`, ext4 `/`, ext4 `/home` -> `out/rgb20sx-arch-*.img.xz` |
+
+`scripts/build-image.sh` runs them in order (or from a given step).
+[`.github/workflows/image.yml`](.github/workflows/image.yml) runs that, checks
+every partition, tests the first-boot resize, and uploads the result.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `config/rgb20sx-lfs.env` | Versions, paths, triplet, CFLAGS. Every script sources it; override any value by exporting it. |
+| `config/rgb20sx-lfs.env` | Versions, URLs, image defaults. Every script sources it; export a value to override it. |
 | `config/rgb20sx.config` | Kernel config fragment applied on top of `defconfig` |
-| `scripts/build-uboot.sh` | TF-A BL31 + U-Boot (`anbernic-rgxx3-rk3566_defconfig`) -> `out/u-boot-rockchip.bin` |
-| `scripts/build-kernel.sh` | Kernel Image, the RGB20SX DTB and modules -> `out/kernel/`, with a check that every fragment option survived |
-| `scripts/make-sdcard.sh` | MBR with fixed disk id, U-Boot at sector 64, FAT32 boot + ext4 root |
-| `scripts/install-to-card.sh` | Kernel, DTB, `extlinux.conf`, modules, and optionally the finished LFS tree |
-| `scripts/build-desktop.sh` | padd for the device, patched wvkbd sources, desktop files staged and installed into `$LFS` |
-| `boot/extlinux.conf.in` | Boot menu: normal, previous kernel, rescue shell |
-| `rootfs/etc/` | `fstab`, serial getty line, console, modprobe and udev settings for LFS chapters 9-10 |
-| `docs/requirements.md` | System requirements: decisions, hardware inventory, control map, numbered requirements, risks |
-| `desktop/` | sway desktop: sway and kanshi configs, status bar, bemenu menus, helper scripts, padd (gamepad daemon) |
+| `config/packages.txt` | Arch packages added to the base rootfs |
+| `system/` | Arch integration: fstab, autologin into sway, first-boot `/home` resize, iwd, zram |
+| `desktop/` | sway, kanshi and foot configs, status bar, bemenu menus, helper scripts, padd (gamepad daemon), fontconfig |
 | `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |
+| `boot/extlinux.conf.in` | Boot menu: normal, previous kernel, rescue shell |
+| `docs/requirements.md` | System requirements: decisions, hardware inventory, control map, numbered requirements, risks |
+| `scripts/` | The build steps above, plus the LFS track's `make-sdcard.sh` and `install-to-card.sh` |
+| `rootfs/etc/` | LFS track only: SysVinit-era fstab, serial getty, console settings |
 
-## Order of work
+## Bring-up tips
 
-1. **Serial first.** Solder a 3.3 V USB-UART to the UART2 pads and open it
-   at 1500000 8N1 (`picocom -b 1500000 /dev/ttyUSB0`).
-2. **Boot pieces on the PC** (distro cross gcc, `aarch64-linux-gnu-`):
-   ```sh
-   scripts/build-uboot.sh
-   scripts/build-kernel.sh
-   sudo scripts/make-sdcard.sh /dev/sdX
-   sudo scripts/install-to-card.sh /dev/sdX
-   ```
-   Boot it. With an empty root the kernel should light the panel and stop
-   at "No working init found" or "unable to mount root fs". That proves the
-   bootloader, DTB, display and SD driver before any LFS work.
-3. **LFS chapters 2-8** on an arm64 build host (see below) into `$LFS`.
-   In chapter 4.4 set `LFS_TGT=aarch64-lfs-linux-gnu` explicitly.
-4. **Chapter 9-10 differences:** use `rootfs/etc/fstab`; add the line from
-   `rootfs/etc/inittab.serial`; skip GRUB (chapter 8 package and 10.4);
-   build the kernel with `KSRC=$LFS/sources/linux-x.y scripts/build-kernel.sh`
-   or keep the one from step 2.
-5. **Firmware:** copy `rtw88/rtw8723d_fw.bin` and `rtl_bt/rtl8723ds_*` from
-   linux-firmware into `$LFS/lib/firmware/`.
-6. **Desktop** (after the BLFS sway stack: Wayland, wlroots, sway, seatd,
-   Pango, cairo, foot, bemenu, kanshi, grim, iwd, BlueZ):
-   ```sh
-   scripts/build-desktop.sh                           # padd + wvkbd sources + desktop files
-   sudo scripts/build-desktop.sh --install $LFS --user NAME
-   # then in the chroot:
-   cd /sources/wvkbd-rgb20sx && make LAYOUT=rgb20sx && make LAYOUT=rgb20sx install
-   usermod -aG input,video NAME
-   ```
-   padd needs only libc, so it can be built and installed before BLFS.
-7. `sudo scripts/install-to-card.sh /dev/sdX --rootfs $LFS`
+- A 3.3 V USB-serial adapter on the UART2 pads (1500000 8N1,
+  `picocom -b 1500000 /dev/ttyUSB0`) shows U-Boot, the boot menu and the
+  kernel log. It's the only way to see why if the screen stays black.
+- The boot menu has the previous kernel and a rescue shell
+  (`init=/bin/bash`), picked over serial during the 3 s countdown.
+- `journalctl -b` and `$XDG_RUNTIME_DIR/sway.log` hold the logs for a
+  desktop that doesn't come up; tty2 (Ctrl+Alt+F2 on a keyboard) has a login.
 
-## Build host
+## The LFS track
 
-The arm64 edition of the LFS book is written for a machine that already runs
-arm64 Linux. Pick one:
-
-* a real arm64 machine (Raspberry Pi 5, an arm64 VPS, an Apple Silicon VM);
-* `qemu-system-aarch64` running an arm64 distro on your x86 PC;
-* an arm64 distro chroot on x86 through `qemu-user-static` + binfmt.
-
-Emulation is several times slower than native but needs no extra hardware.
-Building on the RGB20SX itself works with a swap file, but 1 GB of RAM and
-in-order A55 cores make GCC alone take most of a day.
-
-## Status
-
-Scripts written, not yet run on hardware. Report what breaks.
+The project started as Linux From Scratch, and that path is still here for
+later: the kernel, U-Boot and desktop layers are shared, and
+`scripts/make-sdcard.sh`, `scripts/install-to-card.sh`, `rootfs/etc/` and
+`build-desktop.sh --install $LFS` cover an LFS system built by hand from the
+arm64 edition of the book (`LFS_TGT=aarch64-lfs-linux-gnu`, no GRUB, serial
+getty from `rootfs/etc/inittab.serial`).

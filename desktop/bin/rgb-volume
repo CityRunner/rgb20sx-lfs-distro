@@ -1,8 +1,23 @@
 #!/bin/sh
 # rgb-volume -- volume up/down/mute for the volume keys (requirement AU-1).
-# Uses the first ALSA mixer control that has a playback volume, so the
-# RK817's control name doesn't have to be known in advance.
+# With PipeWire (the Arch image) it changes the default output, which follows
+# Bluetooth headphones and HDMI. Without it, the first ALSA mixer control that
+# has a playback volume, so the RK817's control name needn't be known.
 . "$(dirname "$0")/rgb-lib.sh"
+
+if command -v wpctl >/dev/null 2>&1; then
+    sink=@DEFAULT_AUDIO_SINK@
+    case $1 in
+        up) wpctl set-mute "$sink" 0; wpctl set-volume -l 1.0 "$sink" 5%+ ;;
+        down) wpctl set-volume "$sink" 5%- ;;
+        mute) wpctl set-mute "$sink" toggle ;;
+        *) echo "usage: $0 up|down|mute" >&2; exit 2 ;;
+    esac
+    # "Volume: 0.45" or "Volume: 0.45 [MUTED]"
+    vol=$(wpctl get-volume "$sink" | awk '{ printf "%d%%", $2 * 100 + 0.5; if ($3) printf " (muted)" }')
+    toast "Volume $vol"
+    exit 0
+fi
 
 ctl=$(amixer scontents 2>/dev/null | awk -F"'" '
     /^Simple mixer control/ { name = $2 }

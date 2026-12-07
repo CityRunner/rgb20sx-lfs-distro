@@ -1,15 +1,15 @@
 # RGB20SX desktop: sway + gamepad + on-screen keyboard
 
-Starter configuration for the desktop described in
-[`docs/requirements.md`](../docs/requirements.md). It assumes BLFS builds of
-sway, seatd, foot, bemenu, kanshi, grim, iwd and BlueZ, plus wvkbd with
-the patches and RGB20SX layout from [`patches/wvkbd`](../patches/wvkbd)
-(`wvkbd-rgb20sx`).
+The desktop described in [`docs/requirements.md`](../docs/requirements.md):
+sway, foot, bemenu, kanshi, grim, iwd, BlueZ and PipeWire from Arch Linux ARM
+(`config/packages.txt`), plus wvkbd with the patches and RGB20SX layout from
+[`patches/wvkbd`](../patches/wvkbd) (`wvkbd-rgb20sx`, compiled in the image).
 
 [`scripts/build-desktop.sh`](../scripts/build-desktop.sh) builds padd for the
-device and installs everything below into the LFS tree: system files to
-their places, the per-user files into `/etc/skel` and, with `--user`, into
-that user's home.
+device, downloads IBM Plex Mono (the system font, SIL OFL; pinned release,
+checked by SHA-256) and stages everything below; `build-rootfs.sh` installs
+it into the image: system files to their places, the per-user files into
+`/etc/skel`, from where the image's user gets them.
 
 | File | Installs to | Role |
 | --- | --- | --- |

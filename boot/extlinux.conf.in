@@ -1,5 +1,5 @@
 # extlinux.conf for the Powkiddy RGB20SX -- generated from boot/extlinux.conf.in
-# by scripts/install-to-card.sh. Lives at /extlinux/extlinux.conf on the FAT
+# by scripts/make-image.sh (and scripts/install-to-card.sh for the LFS track). Lives at /extlinux/extlinux.conf on the FAT
 # boot partition; paths below are relative to that partition.
 #
 # The `fdt` lines matter: U-Boot's RGxx3 board code identifies the RGB20SX
@@ -12,18 +12,18 @@
 # The last console= becomes /dev/console (boot script output, rescue shell).
 # Serial is last for bring-up; swap the two once the screen works for you.
 
-menu title RGB20SX LFS
+menu title RGB20SX
 timeout 30
-default lfs
+default rgb20sx
 
-label lfs
-    menu label LFS (kernel @KREL@)
+label rgb20sx
+    menu label RGB20SX (kernel @KREL@)
     linux /Image
     fdt /@DTB_NAME@
     append root=PARTUUID=@ROOT_PARTUUID@ rootfstype=ext4 rootwait rw console=tty0 console=@SERIAL_CONSOLE@ fbcon=font:TER16x32 loglevel=6
 
-label lfs-prev
-    menu label LFS (previous kernel)
+label rgb20sx-prev
+    menu label RGB20SX (previous kernel)
     linux /Image.prev
     fdt /@DTB_NAME@.prev
     append root=PARTUUID=@ROOT_PARTUUID@ rootfstype=ext4 rootwait rw console=tty0 console=@SERIAL_CONSOLE@ fbcon=font:TER16x32 loglevel=6

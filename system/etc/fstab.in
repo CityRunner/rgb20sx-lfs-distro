@@ -1,0 +1,7 @@
+# /etc/fstab for the RGB20SX (Arch Linux ARM). Partitions are found by
+# PARTUUID: scripts/make-image.sh writes the fixed disk id @DISK_ID@.
+#
+# <file system>            <dir>  <type> <options>                                  <dump> <pass>
+PARTUUID=@DISK_ID_HEX@-02  /      ext4   rw,noatime                                 0      1
+PARTUUID=@DISK_ID_HEX@-01  /boot  vfat   rw,noatime,umask=0022,fmask=0133,noauto,x-systemd.automount  0  2
+PARTUUID=@DISK_ID_HEX@-03  /home  ext4   rw,noatime                                 0      2
