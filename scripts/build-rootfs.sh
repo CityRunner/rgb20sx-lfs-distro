@@ -129,6 +129,10 @@ in_root /bin/bash -euo pipefail -c "
     pacman -S --noconfirm --needed $pkgs
     if pacman -Si linux-firmware-realtek >/dev/null 2>&1; then
         pacman -S --noconfirm --needed linux-firmware-realtek
+        # The tarball ships every vendor's firmware (over 1 GB); the RGB20SX
+        # needs only Realtek's (WiFi and Bluetooth).
+        extra=\$(pacman -Qq | grep -E '^linux-firmware(-|\$)' | grep -vxE 'linux-firmware-(realtek|whence)' || true)
+        [ -z \"\$extra\" ] || pacman -Rdd --noconfirm \$extra
     else
         pacman -S --noconfirm --needed linux-firmware
     fi

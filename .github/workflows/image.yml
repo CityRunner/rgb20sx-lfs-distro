@@ -22,8 +22,9 @@ jobs:
     permissions:
       contents: write
     env:
-      WORK: ${{ github.workspace }}/../work
-      OUT: ${{ github.workspace }}/../work/out
+      # Inside the workspace: upload-artifact refuses paths with "..".
+      WORK: ${{ github.workspace }}/.work
+      OUT: ${{ github.workspace }}/.work/out
       # git.kernel.org timed out from the runner; GitHub's stable mirror is
       # next door. build-kernel.sh falls back to it anyway.
       LINUX_GIT: https://github.com/gregkh/linux.git
