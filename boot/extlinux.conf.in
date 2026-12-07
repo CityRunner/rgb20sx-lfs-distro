@@ -1,0 +1,35 @@
+# extlinux.conf for the Powkiddy RGB20SX -- generated from boot/extlinux.conf.in
+# by scripts/install-to-card.sh. Lives at /extlinux/extlinux.conf on the FAT
+# boot partition; paths below are relative to that partition.
+#
+# The `fdt` lines matter: U-Boot's RGxx3 board code identifies the RGB20SX
+# by an ADC value it shares with the RGB30, so without them U-Boot would hand
+# the kernel the RGB30 device tree (no FN key, wrong battery size, no BT node).
+#
+# The menu is shown on the serial console (UART2, 1500000 baud); pick an
+# entry there during the 3 s countdown. Without serial, `default` boots.
+#
+# The last console= becomes /dev/console (boot script output, rescue shell).
+# Serial is last for bring-up; swap the two once the screen works for you.
+
+menu title RGB20SX LFS
+timeout 30
+default lfs
+
+label lfs
+    menu label LFS (kernel @KREL@)
+    linux /Image
+    fdt /@DTB_NAME@
+    append root=PARTUUID=@ROOT_PARTUUID@ rootfstype=ext4 rootwait rw console=tty0 console=@SERIAL_CONSOLE@ fbcon=font:TER16x32 loglevel=6
+
+label lfs-prev
+    menu label LFS (previous kernel)
+    linux /Image.prev
+    fdt /@DTB_NAME@.prev
+    append root=PARTUUID=@ROOT_PARTUUID@ rootfstype=ext4 rootwait rw console=tty0 console=@SERIAL_CONSOLE@ fbcon=font:TER16x32 loglevel=6
+
+label rescue
+    menu label Rescue shell (init=/bin/bash, root read-only)
+    linux /Image
+    fdt /@DTB_NAME@
+    append root=PARTUUID=@ROOT_PARTUUID@ rootfstype=ext4 rootwait ro console=tty0 console=@SERIAL_CONSOLE@ fbcon=font:TER16x32 init=/bin/bash

@@ -1,0 +1,9 @@
+# Add this line to the LFS /etc/inittab (chapter 9.6.2), below the tty1-tty6
+# getty lines. It gives a login prompt on the UART2 pads at 1500000 baud,
+# the same rate U-Boot and the kernel use, so one terminal session covers
+# the whole boot.
+S2:2345:respawn:/sbin/agetty --local-line --noclear 1500000 ttyS2 vt100
+
+# The device has no keyboard. Until you attach a USB keyboard to the USB-C
+# port (OTG adapter), you can let tty1 log in automatically, e.g.:
+# 1:2345:respawn:/sbin/agetty --noclear --autologin root tty1 9600
