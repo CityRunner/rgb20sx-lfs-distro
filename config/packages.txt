@@ -29,6 +29,7 @@ ttf-dejavu
 
 # Network and Bluetooth
 iwd
+wireless-regdb              # WiFi channel rules (regulatory.db) for cfg80211
 bluez
 bluez-utils
 
