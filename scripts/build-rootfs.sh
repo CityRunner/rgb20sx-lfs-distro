@@ -227,7 +227,9 @@ in_root /bin/bash -euo pipefail -c "
     pacman -D --asdeps \$(pacman -Qqe) >/dev/null
     keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware $pkgs 2>/dev/null || true)
     pacman -D --asexplicit \$keep >/dev/null
-    while orphans=\$(pacman -Qdtq); [ -n \"\$orphans\" ]; do
+    # -tt: also packages that something lists only as an *optional*
+    # dependency (compilers, Python, gdb are optdeps of half the system).
+    while orphans=\$(pacman -Qdttq); [ -n \"\$orphans\" ]; do
         pacman -Rns --noconfirm \$orphans >/dev/null
     done
     # (pacman -Scc --noconfirm answers its own question with No)
