@@ -24,6 +24,7 @@ struct padd_conf {
     double pointer_speed;  /* pixels per second at full tilt */
     double precise_factor; /* pointer speed multiplier while L2 is held */
     double scroll_speed;   /* wheel steps per second at full tilt */
+    bool invert_lx, invert_ly, invert_rx, invert_ry; /* flip an axis's direction */
     int long_press_ms;     /* power key: shorter = lock, longer = power menu */
     int double_tap_ms;     /* Y twice within this = caps lock (keyboard mode) */
     int repeat_delay_ms;   /* d-pad held in keyboard mode: first repeat */

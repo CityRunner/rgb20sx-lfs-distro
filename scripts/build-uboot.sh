@@ -2,7 +2,7 @@
 # build-uboot.sh -- build u-boot-rockchip.bin for the Powkiddy RGB20SX.
 #
 # Boot chain produced:
-#   BootROM -> TPL (Rockchip DDR blob, closed) -> U-Boot SPL -> TF-A BL31
+#   BootROM -> TPL (Rockchip DDR blob, closed) -> U-Boot SPL -> BL31 (Rockchip, closed)
 #           -> U-Boot proper -> extlinux.conf -> Linux
 #
 # Needs on the build machine: git, make, gcc, an aarch64 cross gcc on x86,
@@ -10,7 +10,7 @@
 # libgnutls28-dev (Debian names; adjust for your distro).
 #
 # Usage: scripts/build-uboot.sh            # fetch (first run) + build
-#        BL31_SOURCE=rkbin scripts/build-uboot.sh
+#        BL31_SOURCE=tfa scripts/build-uboot.sh   # upstream TF-A, no SCMI
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,10 +20,21 @@ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-fetch() { # fetch <url> <ref> <dir>
+fetch() { # fetch <url> <ref> <dir>   (ref: a tag, a branch or a full commit id)
     local url=$1 ref=$2 dir=$3
     if [ -d "$dir/.git" ]; then
+        if [[ $ref =~ ^[0-9a-f]{40}$ ]] && [ "$(git -C "$dir" rev-parse HEAD)" != "$ref" ]; then
+            log "Moving $dir to $ref"
+            git -C "$dir" fetch --depth 1 origin "$ref"
+            git -C "$dir" checkout -q --detach FETCH_HEAD
+        fi
         log "Using existing $dir ($(git -C "$dir" describe --always --tags 2>/dev/null || echo '?'))"
+    elif [[ $ref =~ ^[0-9a-f]{40}$ ]]; then
+        log "Cloning $url @ ${ref:0:12}"
+        git init -q "$dir"
+        git -C "$dir" remote add origin "$url"
+        git -C "$dir" fetch --depth 1 origin "$ref"
+        git -C "$dir" checkout -q --detach FETCH_HEAD
     else
         log "Cloning $url @ $ref"
         git clone --depth 1 --branch "$ref" "$url" "$dir"

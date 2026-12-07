@@ -72,7 +72,7 @@ building, e.g. `sudo -E RGB_USER=alex scripts/build-image.sh`.
 
 | Step | Script | Output |
 | --- | --- | --- |
-| 1 | `scripts/build-uboot.sh` | TF-A BL31 + U-Boot (`anbernic-rgxx3-rk3566_defconfig`) -> `out/u-boot-rockchip.bin` |
+| 1 | `scripts/build-uboot.sh` | Rockchip DDR blob and BL31 + U-Boot (`anbernic-rgxx3-rk3566_defconfig`) -> `out/u-boot-rockchip.bin` |
 | 2 | `scripts/build-kernel.sh` | Mainline kernel + `config/rgb20sx.config` -> `out/kernel/` (Image, RGB20SX DTB, modules) |
 | 3 | `scripts/build-desktop.sh` | padd, patched wvkbd sources, IBM Plex Mono, desktop files -> `out/desktop/` |
 | 4 | `scripts/build-rootfs.sh` | Official Arch Linux ARM rootfs (signature checked) + packages + Mali-only Mesa + `system/` + steps 2-3 -> `out/rootfs`, `out/home`, size report |
@@ -108,5 +108,13 @@ uploads the images with their size reports.
   (`init=/bin/bash`), picked over serial during the 3 s countdown.
 - `journalctl -b` and `$XDG_RUNTIME_DIR/sway.log` hold the logs for a
   desktop that doesn't come up; tty2 (Ctrl+Alt+F2 on a keyboard) has a login.
+  If sway fails, tty1 shows the end of its log instead of retrying.
+  The on-screen keyboard logs to `$XDG_RUNTIME_DIR/rgb20sx/wvkbd.log`; if it
+  can't start, the bar says why.
+- If a stick axis runs the wrong way, flip it with `invert_lx`, `invert_ly`,
+  `invert_rx` or `invert_ry` in `/etc/padd.conf`, then `pkill -HUP padd`.
+- `panfrost ... failed to get clock 0: -517` and `arm-scmi ... probe error`
+  mean the BL31 doesn't serve SCMI clocks: build with the default
+  `BL31_SOURCE=rkbin`. Without a GPU, sway falls back to software drawing.
 - If WiFi drops after the device idles, try the switch in
   `/etc/modprobe.d/rgb20sx.conf`.

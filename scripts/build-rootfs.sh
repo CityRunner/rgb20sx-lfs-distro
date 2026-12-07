@@ -215,6 +215,18 @@ disk_hex=$(printf '%08x' "$DISK_ID")
     echo "  ${dest#$R}"
 done
 
+# RTL8723DS Bluetooth firmware: not in linux-firmware, pinned by hash.
+for f in rtl8723ds_fw.bin:BTFW_FW_SHA256 rtl8723ds_config.bin:BTFW_CONFIG_SHA256; do
+    name=${f%%:*} var=${f##*:} sum=${!var}
+    if [ ! -f "$src/$name" ] || ! echo "$sum  $src/$name" | sha256sum -c --status; then
+        curl -fsSL --retry 3 -o "$src/$name" "$BTFW_URL/$name" || die "could not download $name"
+    fi
+    echo "$sum  $src/$name" | sha256sum -c --status \
+        || die "$name does not match ${f##*:} in config/rgb20sx.env"
+    install -D -m 644 "$src/$name" "$R/usr/lib/firmware/rtl_bt/$name"
+    echo "  /usr/lib/firmware/rtl_bt/$name"
+done
+
 # Desktop staging tree (padd, configs, IBM Plex Mono) and the patched wvkbd
 # sources, compiled below.
 "$KIT/scripts/build-desktop.sh" --install "$R"
@@ -298,6 +310,7 @@ log "Size report ($RGB_FLAVOUR)"
 
 # Each card makes its own identity on first boot.
 : > "$R/etc/machine-id"
+rm -rf "$R"/var/log/journal/*
 rm -f "$R"/etc/ssh/ssh_host_*
 rm -f "$R/root/.bash_history"
 ln -sf ../run/systemd/resolve/stub-resolv.conf "$R/etc/resolv.conf"

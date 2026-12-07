@@ -385,8 +385,26 @@ test_sticks(void)
     map_tick(&P, 1210);
     EXPECT("dead zone: no motion", "");
     map_abs(&P, ABS_X, 511);
+    map_abs(&P, ABS_Y, 1023); /* left stick: the device reports up as max */
+    for (int t = 1220; t <= 1310; t += 10)
+        map_tick(&P, (uint64_t)t);
+    {
+        int py = sum_rel(REL_Y);
+        TRUE("left stick up (invert_ly) moves the pointer up", py <= -88 && py >= -90);
+    }
+    P.conf.invert_ly = false;
+    for (int t = 1320; t <= 1410; t += 10)
+        map_tick(&P, (uint64_t)t);
+    {
+        int py = sum_rel(REL_Y);
+        TRUE("invert_ly = 0: same reading moves it down", py >= 88 && py <= 90);
+    }
+    P.conf.invert_ly = true;
+    map_abs(&P, ABS_Y, 511);
+    map_tick(&P, 1420);
+    clear();
     map_abs(&P, ABS_RY, 0); /* right stick full up */
-    for (int t = 1220; t <= 1320; t += 10)
+    for (int t = 1430; t <= 1530; t += 10)
         map_tick(&P, (uint64_t)t);
     EXPECT("right stick up scrolls up ~1.5 steps in 100 ms", "rel 8 1|");
     map_abs(&P, ABS_RY, 511);
