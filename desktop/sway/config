@@ -12,7 +12,7 @@ set $menu rgbmenu
 set $bin ~/.local/bin
 
 # ---- Look -------------------------------------------------------------------
-font pango:Terminus (TTF) Bold 12
+font pango:IBM Plex Mono Semi-Bold 12
 output * bg #101719 solid_color
 output DSI-1 scale 1
 seat seat0 xcursor_theme default 48
@@ -109,7 +109,7 @@ for_window [app_id="^rgb-dialog$"] floating enable, resize set 680 520, move pos
 bar {
     position top
     height 32
-    font pango:Terminus (TTF) Bold 12
+    font pango:IBM Plex Mono Semi-Bold 12
     status_command $bin/rgbstatus
     workspace_buttons yes
     binding_mode_indicator yes

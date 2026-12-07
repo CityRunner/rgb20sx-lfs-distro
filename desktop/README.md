@@ -15,6 +15,8 @@ it into the image: system files to their places, the per-user files into
 | --- | --- | --- |
 | `sway/config` | `~/.config/sway/config` | Tabbed layout, colours, `bindcode` table for padd, bar |
 | `kanshi/config` | `~/.config/kanshi/config` | Panel-only and HDMI-only (TV mode) profiles |
+| `foot/foot.ini` | `~/.config/foot/foot.ini` | Terminal: IBM Plex Mono 20 px, 60 x 25 characters |
+| `fontconfig/local.conf` | `/etc/fonts/local.conf` | IBM Plex Mono as the system default (monospace, sans-serif, serif) |
 | `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, themed bemenu |
 | `bin/rgbmenu` | `~/.local/bin/` | Root, Apps, Games, WiFi, Bluetooth, Display, Power and window menus |
 | `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON) |
