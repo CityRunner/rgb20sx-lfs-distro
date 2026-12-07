@@ -8,7 +8,7 @@
 
 set $mod Mod4
 set $term foot
-set $menu rgbmenu
+set $menu ~/.local/bin/rgbmenu
 set $bin ~/.local/bin
 
 # ---- Look -------------------------------------------------------------------
@@ -45,29 +45,48 @@ input type:keyboard {
 input type:pointer accel_profile flat
 
 # ---- Gamepad bindings (sent by padd) ------------------------------------------
+# sway has no end-of-line comments (a "# ..." after a command becomes part of
+# it), so each binding's button is in the comment line above it.
+#
 # Plain F13-F24
-bindcode 191 exec $menu                                # R3      root menu
-bindcode 192 exec $bin/rgb-osk toggle                  # L3      on-screen keyboard
-bindcode 193 focus prev                                # L1      previous tab
-bindcode 194 focus next                                # R1      next tab
-bindcode 195 layout toggle tabbed split                # FN+A
-bindcode 196 kill                                      # FN+B
-bindcode 197 move scratchpad                           # FN+X    hide
-bindcode 198 scratchpad show                           # FN+X    (when hidden)
-bindcode 199 fullscreen toggle                         # FN+Y
-bindcode 200 floating toggle                           # FN+L2
-bindcode 201 mode resize                               # FN+R2
-bindcode 202 exec $menu windows                        # FN+R3   window list
+# R3: root menu
+bindcode 191 exec $menu
+# L3: on-screen keyboard
+bindcode 192 exec $bin/rgb-osk toggle
+# L1 / R1: previous / next tab
+bindcode 193 focus prev
+bindcode 194 focus next
+# FN+A: tabbed / split layout
+bindcode 195 layout toggle tabbed split
+# FN+B: close window
+bindcode 196 kill
+# FN+X: hide the window in the scratchpad, or show it again
+bindcode 197 move scratchpad
+bindcode 198 scratchpad show
+# FN+Y: full screen
+bindcode 199 fullscreen toggle
+# FN+L2: floating
+bindcode 200 floating toggle
+# FN+R2: resize mode
+bindcode 201 mode resize
+# FN+R3: window list
+bindcode 202 exec $menu windows
+#
 # Shift+F13-F24
-bindcode Shift+191 workspace prev                      # FN+L1
-bindcode Shift+192 workspace next                      # FN+R1
-bindcode Shift+193 move left                           # FN+Left
-bindcode Shift+194 move right                          # FN+Right
-bindcode Shift+195 move up                             # FN+Up
-bindcode Shift+196 move down                           # FN+Down
-bindcode Shift+197 exec $bin/rgb-shot                  # FN+Select
-bindcode Shift+198 exec $menu power                    # Power, long press
-bindcode Shift+199 exec $bin/rgb-osk show --force      # FN+L3   keyboard despite BT keyboard
+# FN+L1 / FN+R1: previous / next workspace
+bindcode Shift+191 workspace prev
+bindcode Shift+192 workspace next
+# FN+d-pad: move the window
+bindcode Shift+193 move left
+bindcode Shift+194 move right
+bindcode Shift+195 move up
+bindcode Shift+196 move down
+# FN+Select: screenshot
+bindcode Shift+197 exec $bin/rgb-shot
+# Power, long press: power menu
+bindcode Shift+198 exec $menu power
+# FN+L3: on-screen keyboard even while a Bluetooth keyboard is connected
+bindcode Shift+199 exec $bin/rgb-osk show --force
 
 # Volume keys reach sway from padd as ordinary media keys.
 bindsym XF86AudioRaiseVolume exec $bin/rgb-volume up
@@ -135,6 +154,7 @@ bar {
 exec padd --sway
 exec kanshi
 # Patched wvkbd with the RGB20SX layout (patches/wvkbd; make LAYOUT=rgb20sx):
-# letters, programmer symbols, F-keys (requirement OSK-2).
-exec wvkbd-rgb20sx --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl"
+# letters, programmer symbols, F-keys (requirement OSK-2). rgb-osk starts it
+# hidden and logs to $XDG_RUNTIME_DIR/rgb20sx/wvkbd.log.
+exec $bin/rgb-osk start
 exec $term

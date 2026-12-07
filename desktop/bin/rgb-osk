@@ -3,14 +3,36 @@
 # wvkbd hides on SIGUSR1 and shows on SIGUSR2; padd is told so the gamepad
 # switches between Pointer and Keyboard mode with it.
 #
-# Usage: rgb-osk show|hide|toggle [--force]
+# Usage: rgb-osk start|show|hide|toggle [--force]
+#   start   runs wvkbd hidden (sway does this at login), logging to
+#           $RGB_RUN/wvkbd.log. show/toggle start it too if it isn't running.
 #   --force shows it even while a Bluetooth keyboard is connected (FN+L3).
 . "$(dirname "$0")/rgb-lib.sh"
 
 state="$RGB_RUN/osk"
-pid=$(pidof wvkbd-rgb20sx) || { toast "On-screen keyboard is not running"; exit 1; }
+log="$RGB_RUN/wvkbd.log"
+
+running() { pgrep -x -u "$(id -u)" wvkbd-rgb20sx; }
+
+start() {
+    rm -f "$state"
+    wvkbd-rgb20sx --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl" \
+        >"$log" 2>&1 </dev/null &
+    sleep 1
+    running >/dev/null && return 0
+    # Died at once: say why in the bar (full text in the log).
+    why=$(grep -v '^[[:space:]]*$' "$log" 2>/dev/null | tail -n 1)
+    toast "On-screen keyboard failed: ${why:-no output} (see $log)"
+    return 1
+}
 
 action=${1:-toggle}
+if [ "$action" = start ]; then
+    running >/dev/null || start
+    exit
+fi
+pid=$(running) || { start || exit 1; pid=$(running); }
+
 if [ "$action" = toggle ]; then
     if [ -e "$state" ]; then action=hide; else action=show; fi
 fi
@@ -25,5 +47,5 @@ case $action in
     hide)
         kill -USR1 $pid && rm -f "$state" && padd_ctl osk off ;;
     *)
-        echo "usage: $0 show|hide|toggle [--force]" >&2; exit 2 ;;
+        echo "usage: $0 start|show|hide|toggle [--force]" >&2; exit 2 ;;
 esac

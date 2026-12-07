@@ -58,6 +58,11 @@ map_conf_defaults(struct padd_conf *c)
     c->pointer_speed = 900.0;
     c->precise_factor = 0.25;
     c->scroll_speed = 15.0;
+    /* The RGB20SX device tree reports the left stick's Y axis upside down. */
+    c->invert_lx = false;
+    c->invert_ly = true;
+    c->invert_rx = false;
+    c->invert_ry = false;
     c->long_press_ms = 800;
     c->double_tap_ms = 400;
     c->repeat_delay_ms = 400;
@@ -114,6 +119,14 @@ map_conf_load(struct padd_conf *c, const char *path)
             c->repeat_delay_ms = atoi(v);
         else if (!strcmp(k, "repeat_ms"))
             c->repeat_ms = atoi(v);
+        else if (!strcmp(k, "invert_lx"))
+            c->invert_lx = atoi(v) != 0;
+        else if (!strcmp(k, "invert_ly"))
+            c->invert_ly = atoi(v) != 0;
+        else if (!strcmp(k, "invert_rx"))
+            c->invert_rx = atoi(v) != 0;
+        else if (!strcmp(k, "invert_ry"))
+            c->invert_ry = atoi(v) != 0;
         else if (!strcmp(k, "games_file"))
             snprintf(c->games_file, sizeof c->games_file, "%s", v);
         else
@@ -746,9 +759,11 @@ norm(const struct axis *a)
 /* Stick deflection with a round dead zone and a squared response curve.
  * Returns 0..1 and the direction in *dx, *dy (unit vector). */
 static double
-stick(const struct padd *p, const struct axis *ax, const struct axis *ay, double *dx, double *dy)
+stick(const struct padd *p, const struct axis *ax, const struct axis *ay,
+      bool inv_x, bool inv_y, double *dx, double *dy)
 {
-    double x = norm(ax), y = norm(ay), mag = hypot(x, y), dz = p->conf.deadzone, s;
+    double x = norm(ax) * (inv_x ? -1 : 1), y = norm(ay) * (inv_y ? -1 : 1);
+    double mag = hypot(x, y), dz = p->conf.deadzone, s;
 
     if (mag <= dz)
         return 0;
@@ -764,7 +779,7 @@ static bool
 sticks_live(const struct padd *p)
 {
     double dx, dy;
-    return stick(p, &p->lx, &p->ly, &dx, &dy) > 0 || stick(p, &p->rx, &p->ry, &dx, &dy) > 0;
+    return stick(p, &p->lx, &p->ly, p->conf.invert_lx, p->conf.invert_ly, &dx, &dy) > 0 || stick(p, &p->rx, &p->ry, p->conf.invert_rx, p->conf.invert_ry, &dx, &dy) > 0;
 }
 
 bool
@@ -814,7 +829,7 @@ map_tick(struct padd *p, uint64_t now)
     if (p->mode != MODE_PTR && p->mode != MODE_KBD && p->mode != MODE_MENU)
         return;
 
-    s = stick(p, &p->lx, &p->ly, &dx, &dy);
+    s = stick(p, &p->lx, &p->ly, p->conf.invert_lx, p->conf.invert_ly, &dx, &dy);
     if (s > 0) {
         double v = s * p->conf.pointer_speed * (p->l2 ? p->conf.precise_factor : 1.0) * dt;
         int mx, my;
@@ -831,7 +846,7 @@ map_tick(struct padd *p, uint64_t now)
         p->acc_x = p->acc_y = 0;
     }
 
-    s = stick(p, &p->rx, &p->ry, &dx, &dy);
+    s = stick(p, &p->rx, &p->ry, p->conf.invert_rx, p->conf.invert_ry, &dx, &dy);
     if (s > 0) {
         double v = s * p->conf.scroll_speed * dt;
         int w, hw;

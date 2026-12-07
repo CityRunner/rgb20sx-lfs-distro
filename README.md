@@ -109,6 +109,10 @@ uploads the images with their size reports.
 - `journalctl -b` and `$XDG_RUNTIME_DIR/sway.log` hold the logs for a
   desktop that doesn't come up; tty2 (Ctrl+Alt+F2 on a keyboard) has a login.
   If sway fails, tty1 shows the end of its log instead of retrying.
+  The on-screen keyboard logs to `$XDG_RUNTIME_DIR/rgb20sx/wvkbd.log`; if it
+  can't start, the bar says why.
+- If a stick axis runs the wrong way, flip it with `invert_lx`, `invert_ly`,
+  `invert_rx` or `invert_ry` in `/etc/padd.conf`, then `pkill -HUP padd`.
 - `panfrost ... failed to get clock 0: -517` and `arm-scmi ... probe error`
   mean the BL31 doesn't serve SCMI clocks: build with the default
   `BL31_SOURCE=rkbin`. Without a GPU, sway falls back to software drawing.
