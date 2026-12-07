@@ -1,0 +1,319 @@
+From a32d1cbba3b5d7adad489a59c2b4ac8c7efbd236 Mon Sep 17 00:00:00 2001
+From: rgb20sx <rgb20sx@localhost>
+Date: Mon, 7 Dec 2026 14:13:37 +0200
+Subject: [PATCH 2/2] Add rgb20sx layout for gamepad-driven handhelds
+
+A layout for the Powkiddy RGB20SX (720x720 panel, no touchscreen), used
+with --ctl and a gamepad daemon that already maps Space, Backspace,
+Shift, Ctrl, Alt, Esc, Enter and layer switching to buttons. Leaving
+those keys off keeps d-pad travel short.
+
+Three layers, each 5 rows of 11 units so the focus stays in place when
+the layer changes:
+
+  full      digits, US letters, punctuation, Tab, arrows
+  symbols   programmer symbols, each typed without Shift
+  function  F1-F12, Esc, Ins/Del, Home/End, PgUp/PgDn
+
+Build with: make LAYOUT=rgb20sx
+---
+ config.rgb20sx.h |  55 ++++++++++++
+ keymap.rgb20sx.h |   3 +
+ layout.rgb20sx.h | 213 +++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 271 insertions(+)
+ create mode 100644 config.rgb20sx.h
+ create mode 100644 keymap.rgb20sx.h
+ create mode 100644 layout.rgb20sx.h
+
+diff --git a/config.rgb20sx.h b/config.rgb20sx.h
+new file mode 100644
+index 0000000..e058d8f
+--- /dev/null
++++ b/config.rgb20sx.h
+@@ -0,0 +1,55 @@
++#ifndef config_h_INCLUDED
++#define config_h_INCLUDED
++
++/* Colours follow the RGB20SX sway theme (desktop/sway/config): dark slate
++ * keys, amber focus ring and pressed key. bgra = blue, green, red, alpha;
++ * .color is 0xAARRGGBB. */
++#define DEFAULT_FONT "Terminus (TTF) Bold 16"
++#define DEFAULT_ROUNDING 4
++static const int transparency = 255;
++
++struct clr_scheme schemes[] = {
++{
++  /* letters, digits, symbols */
++  .bg = {.bgra = {0x14, 0x12, 0x0b, transparency}},   /* #0b1214 */
++  .fg = {.bgra = {0x3f, 0x3a, 0x2b, transparency}},   /* #2b3a3f */
++  .high = {.bgra = {0x29, 0xb4, 0xf0, transparency}}, /* #f0b429 */
++  .swipe = {.bgra = {0x29, 0xb4, 0xf0, 64}},
++  .text = {.color = 0xffe6e1d3},
++  .text_press = {.color = 0xff161616},
++  .text_swipe = {.color = 0xff161616},
++  .font = DEFAULT_FONT,
++  .rounding = DEFAULT_ROUNDING,
++},
++{
++  /* layer, Tab, arrows, F-keys, navigation */
++  .bg = {.bgra = {0x14, 0x12, 0x0b, transparency}},
++  .fg = {.bgra = {0x29, 0x26, 0x1b, transparency}},   /* #1b2629 */
++  .high = {.bgra = {0x29, 0xb4, 0xf0, transparency}},
++  .swipe = {.bgra = {0x29, 0xb4, 0xf0, 64}},
++  .text = {.color = 0xffa9b4b6},
++  .text_press = {.color = 0xff161616},
++  .text_swipe = {.color = 0xff161616},
++  .font = DEFAULT_FONT,
++  .rounding = DEFAULT_ROUNDING,
++}
++};
++
++/* layers is an ordered list of layouts, used to cycle through (L1/R1) */
++static enum layout_id layers[] = {
++  Full, // First layout is the default layout on startup
++  Symbols,
++  Function,
++  NumLayouts // signals the last item, may not be omitted
++};
++
++/* The 720x720 panel minus the bar is wider than tall, so wvkbd treats it
++ * as landscape: same layers. */
++static enum layout_id landscape_layers[] = {
++  Full,
++  Symbols,
++  Function,
++  NumLayouts
++};
++
++#endif // config_h_INCLUDED
+diff --git a/keymap.rgb20sx.h b/keymap.rgb20sx.h
+new file mode 100644
+index 0000000..45cc265
+--- /dev/null
++++ b/keymap.rgb20sx.h
+@@ -0,0 +1,3 @@
++/* The RGB20SX layout only types US English, so it reuses the desktop
++ * layout's "latin" (US) XKB keymap. */
++#include "keymap.deskintl.h"
+diff --git a/layout.rgb20sx.h b/layout.rgb20sx.h
+new file mode 100644
+index 0000000..3ef2aa9
+--- /dev/null
++++ b/layout.rgb20sx.h
+@@ -0,0 +1,213 @@
++/* Powkiddy RGB20SX layout: driven from the d-pad through --ctl (no touch).
++ *
++ * The gamepad already gives Space (X), Backspace (B), Shift (Y, twice for
++ * Caps), Ctrl (L2), Alt (R2), Esc (Select), Enter (Start) and layer
++ * switching (L1/R1), so those keys are left off to keep d-pad travel short.
++ * Every layer is 5 rows of 11 units so the focus ring lands on the same
++ * spot when the layer changes.
++ *
++ *   Full      digits, US letters, punctuation, Tab, arrows
++ *   Symbols   programmer symbols, each one press (no Shift needed)
++ *   Function  F1-F12, Esc, Ins/Del, Home/End, PgUp/PgDn
++ */
++
++/* constants */
++/* how tall the keyboard should be by default (can be overriden) */
++#define KBD_PIXEL_HEIGHT 300
++
++/* how tall the keyboard should be by default (can be overriden) */
++#define KBD_PIXEL_LANDSCAPE_HEIGHT 300
++
++/* spacing around each key */
++#define KBD_KEY_BORDER 2
++
++/* layout declarations: the first three are also the layer order, so a
++ * layout's id equals its layer index */
++enum layout_id {
++	Full = 0,
++	Symbols,
++	Function,
++	Index,
++	NumLayouts,
++};
++
++static struct key keys_full[], keys_symbols[], keys_function[], keys_index[];
++
++static struct layout layouts[NumLayouts] = {
++  [Full] = {keys_full, "latin", "full", true},
++  [Symbols] = {keys_symbols, "latin", "symbols", false},
++  [Function] = {keys_function, "latin", "function", false},
++  [Index] = {keys_index, "latin", "index", false},
++};
++
++/* Shifted symbols on the Symbols layer force Shift (and only Shift), so they
++ * type what they show whatever is latched. */
++#define SHIFTED .code_mod = Shift, .reset_mod = true
++
++/* Bottom row, shared shape: layer key, Tab, Space, arrows (11 units). */
++#define BOTTOM_ROW(label, target)                                      \
++  {label, label, 1.5, Layout, 0, &layouts[target], .scheme = 1},       \
++  {"Tab", "Tab", 1.5, Code, KEY_TAB, .scheme = 1},                     \
++  {"␣", "␣", 4.0, Code, KEY_SPACE},                                    \
++  {"←", "←", 1.0, Code, KEY_LEFT, .scheme = 1},                        \
++  {"↓", "↓", 1.0, Code, KEY_DOWN, .scheme = 1},                        \
++  {"↑", "↑", 1.0, Code, KEY_UP, .scheme = 1},                          \
++  {"→", "→", 1.0, Code, KEY_RIGHT, .scheme = 1}
++
++static struct key keys_full[] = {
++  {"1", "!", 1.0, Code, KEY_1},
++  {"2", "@", 1.0, Code, KEY_2},
++  {"3", "#", 1.0, Code, KEY_3},
++  {"4", "$", 1.0, Code, KEY_4},
++  {"5", "%", 1.0, Code, KEY_5},
++  {"6", "^", 1.0, Code, KEY_6},
++  {"7", "&", 1.0, Code, KEY_7},
++  {"8", "*", 1.0, Code, KEY_8},
++  {"9", "(", 1.0, Code, KEY_9},
++  {"0", ")", 1.0, Code, KEY_0},
++  {"-", "_", 1.0, Code, KEY_MINUS},
++  {"", "", 0.0, EndRow},
++
++  {"q", "Q", 1.0, Code, KEY_Q},
++  {"w", "W", 1.0, Code, KEY_W},
++  {"e", "E", 1.0, Code, KEY_E},
++  {"r", "R", 1.0, Code, KEY_R},
++  {"t", "T", 1.0, Code, KEY_T},
++  {"y", "Y", 1.0, Code, KEY_Y},
++  {"u", "U", 1.0, Code, KEY_U},
++  {"i", "I", 1.0, Code, KEY_I},
++  {"o", "O", 1.0, Code, KEY_O},
++  {"p", "P", 1.0, Code, KEY_P},
++  {"=", "+", 1.0, Code, KEY_EQUAL},
++  {"", "", 0.0, EndRow},
++
++  {"a", "A", 1.0, Code, KEY_A},
++  {"s", "S", 1.0, Code, KEY_S},
++  {"d", "D", 1.0, Code, KEY_D},
++  {"f", "F", 1.0, Code, KEY_F},
++  {"g", "G", 1.0, Code, KEY_G},
++  {"h", "H", 1.0, Code, KEY_H},
++  {"j", "J", 1.0, Code, KEY_J},
++  {"k", "K", 1.0, Code, KEY_K},
++  {"l", "L", 1.0, Code, KEY_L},
++  {";", ":", 1.0, Code, KEY_SEMICOLON},
++  {"'", "\"", 1.0, Code, KEY_APOSTROPHE},
++  {"", "", 0.0, EndRow},
++
++  {"z", "Z", 1.0, Code, KEY_Z},
++  {"x", "X", 1.0, Code, KEY_X},
++  {"c", "C", 1.0, Code, KEY_C},
++  {"v", "V", 1.0, Code, KEY_V},
++  {"b", "B", 1.0, Code, KEY_B},
++  {"n", "N", 1.0, Code, KEY_N},
++  {"m", "M", 1.0, Code, KEY_M},
++  {",", "<", 1.0, Code, KEY_COMMA},
++  {".", ">", 1.0, Code, KEY_DOT},
++  {"/", "?", 1.0, Code, KEY_SLASH},
++  {"\\", "|", 1.0, Code, KEY_BACKSLASH},
++  {"", "", 0.0, EndRow},
++
++  BOTTOM_ROW("Sym", Symbols),
++  {"", "", 0.0, Last},
++};
++
++static struct key keys_symbols[] = {
++  {"{", "{", 1.0, Code, KEY_LEFTBRACE, SHIFTED},
++  {"}", "}", 1.0, Code, KEY_RIGHTBRACE, SHIFTED},
++  {"[", "{", 1.0, Code, KEY_LEFTBRACE},
++  {"]", "}", 1.0, Code, KEY_RIGHTBRACE},
++  {"(", "(", 1.0, Code, KEY_9, SHIFTED},
++  {")", ")", 1.0, Code, KEY_0, SHIFTED},
++  {"<", "<", 1.0, Code, KEY_COMMA, SHIFTED},
++  {">", ">", 1.0, Code, KEY_DOT, SHIFTED},
++  {"|", "|", 1.0, Code, KEY_BACKSLASH, SHIFTED},
++  {"\\", "|", 1.0, Code, KEY_BACKSLASH},
++  {"~", "~", 1.0, Code, KEY_GRAVE, SHIFTED},
++  {"", "", 0.0, EndRow},
++
++  {"`", "~", 1.0, Code, KEY_GRAVE},
++  {"'", "\"", 1.0, Code, KEY_APOSTROPHE},
++  {"\"", "\"", 1.0, Code, KEY_APOSTROPHE, SHIFTED},
++  {":", ":", 1.0, Code, KEY_SEMICOLON, SHIFTED},
++  {";", ":", 1.0, Code, KEY_SEMICOLON},
++  {"=", "+", 1.0, Code, KEY_EQUAL},
++  {"+", "+", 1.0, Code, KEY_EQUAL, SHIFTED},
++  {"-", "_", 1.0, Code, KEY_MINUS},
++  {"*", "*", 1.0, Code, KEY_8, SHIFTED},
++  {"/", "?", 1.0, Code, KEY_SLASH},
++  {"_", "_", 1.0, Code, KEY_MINUS, SHIFTED},
++  {"", "", 0.0, EndRow},
++
++  {"!", "!", 1.0, Code, KEY_1, SHIFTED},
++  {"@", "@", 1.0, Code, KEY_2, SHIFTED},
++  {"#", "#", 1.0, Code, KEY_3, SHIFTED},
++  {"$", "$", 1.0, Code, KEY_4, SHIFTED},
++  {"%", "%", 1.0, Code, KEY_5, SHIFTED},
++  {"^", "^", 1.0, Code, KEY_6, SHIFTED},
++  {"&", "&", 1.0, Code, KEY_7, SHIFTED},
++  {"?", "?", 1.0, Code, KEY_SLASH, SHIFTED},
++  {",", "<", 1.0, Code, KEY_COMMA},
++  {".", ">", 1.0, Code, KEY_DOT},
++  {"Del", "Del", 1.0, Code, KEY_DELETE, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"1", "!", 1.0, Code, KEY_1},
++  {"2", "@", 1.0, Code, KEY_2},
++  {"3", "#", 1.0, Code, KEY_3},
++  {"4", "$", 1.0, Code, KEY_4},
++  {"5", "%", 1.0, Code, KEY_5},
++  {"6", "^", 1.0, Code, KEY_6},
++  {"7", "&", 1.0, Code, KEY_7},
++  {"8", "*", 1.0, Code, KEY_8},
++  {"9", "(", 1.0, Code, KEY_9},
++  {"0", ")", 1.0, Code, KEY_0},
++  {"Esc", "Esc", 1.0, Code, KEY_ESC, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  BOTTOM_ROW("Fn", Function),
++  {"", "", 0.0, Last},
++};
++
++static struct key keys_function[] = {
++  {"F1", "F1", 1.0, Code, KEY_F1, .scheme = 1},
++  {"F2", "F2", 1.0, Code, KEY_F2, .scheme = 1},
++  {"F3", "F3", 1.0, Code, KEY_F3, .scheme = 1},
++  {"F4", "F4", 1.0, Code, KEY_F4, .scheme = 1},
++  {"F5", "F5", 1.0, Code, KEY_F5, .scheme = 1},
++  {"F6", "F6", 1.0, Code, KEY_F6, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"F7", "F7", 1.0, Code, KEY_F7, .scheme = 1},
++  {"F8", "F8", 1.0, Code, KEY_F8, .scheme = 1},
++  {"F9", "F9", 1.0, Code, KEY_F9, .scheme = 1},
++  {"F10", "F10", 1.0, Code, KEY_F10, .scheme = 1},
++  {"F11", "F11", 1.0, Code, KEY_F11, .scheme = 1},
++  {"F12", "F12", 1.0, Code, KEY_F12, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"Esc", "Esc", 1.0, Code, KEY_ESC, .scheme = 1},
++  {"Ins", "Ins", 1.0, Code, KEY_INSERT, .scheme = 1},
++  {"Home", "Home", 1.0, Code, KEY_HOME, .scheme = 1},
++  {"PgUp", "PgUp", 1.0, Code, KEY_PAGEUP, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"Menu", "Menu", 1.0, Code, KEY_COMPOSE, .scheme = 1},
++  {"Del", "Del", 1.0, Code, KEY_DELETE, .scheme = 1},
++  {"End", "End", 1.0, Code, KEY_END, .scheme = 1},
++  {"PgDn", "PgDn", 1.0, Code, KEY_PAGEDOWN, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  BOTTOM_ROW("Abc", Full),
++  {"", "", 0.0, Last},
++};
++
++/* Shown by wvkbd's compose-then-space gesture; lists the layers. */
++static struct key keys_index[] = {
++  {"Abc", "Abc", 1.0, Layout, 0, &layouts[Full], .scheme = 1},
++  {"Sym", "Sym", 1.0, Layout, 0, &layouts[Symbols], .scheme = 1},
++  {"Fn", "Fn", 1.0, Layout, 0, &layouts[Function], .scheme = 1},
++  {"", "", 0.0, Last},
++};
++
++#undef SHIFTED
++#undef BOTTOM_ROW
+-- 
+2.43.0
+

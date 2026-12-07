@@ -128,10 +128,10 @@ bar {
 
 # ---- Session ----------------------------------------------------------------
 # padd needs the user in group "input" and the uinput udev rule in
-# rootfs/etc/udev/rules.d/70-rgb20sx-uinput.rules.
+# rootfs/etc/udev/rules.d/70-rgb20sx-padd.rules.
 exec padd --sway
 exec kanshi
-# Patched wvkbd (patches/wvkbd). mobintl layout until the RGB20SX layout
-# (abc, symbols, F-keys; requirement OSK-2) is written.
-exec wvkbd-mobintl --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl"
+# Patched wvkbd with the RGB20SX layout (patches/wvkbd; make LAYOUT=rgb20sx):
+# letters, programmer symbols, F-keys (requirement OSK-2).
+exec wvkbd-rgb20sx --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl"
 exec $term
