@@ -58,11 +58,11 @@ map_conf_defaults(struct padd_conf *c)
     c->pointer_speed = 900.0;
     c->precise_factor = 0.25;
     c->scroll_speed = 15.0;
-    /* The RGB20SX device tree reports the left stick's Y axis upside down. */
+    /* The RGB20SX device tree reports both sticks' Y axes upside down. */
     c->invert_lx = false;
     c->invert_ly = true;
     c->invert_rx = false;
-    c->invert_ry = false;
+    c->invert_ry = true;
     c->long_press_ms = 800;
     c->double_tap_ms = 400;
     c->repeat_delay_ms = 400;

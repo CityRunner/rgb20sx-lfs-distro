@@ -12,12 +12,21 @@
 state="$RGB_RUN/osk"
 log="$RGB_RUN/wvkbd.log"
 
-running() { pgrep -x -u "$(id -u)" wvkbd-rgb20sx; }
+# Print the pid of our wvkbd (no procps needed).
+running() {
+    for c in /proc/[0-9]*/comm; do
+        [ "$(cat "$c" 2>/dev/null)" = wvkbd-rgb20sx ] || continue
+        d=${c%/comm}; [ -O "$d" ] || continue
+        echo "${d#/proc/}"; return 0
+    done
+    return 1
+}
 
 start() {
     rm -f "$state"
-    wvkbd-rgb20sx --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl" \
-        >"$log" 2>&1 </dev/null &
+    # The subshell adds wvkbd's exit status to the log (139 = crashed).
+    ( wvkbd-rgb20sx --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl" </dev/null
+      echo "wvkbd exited with status $?" ) >"$log" 2>&1 &
     sleep 1
     running >/dev/null && return 0
     # Died at once: say why in the bar (full text in the log).

@@ -13,7 +13,7 @@ it into the image: system files to their places, the per-user files into
 
 | File | Installs to | Role |
 | --- | --- | --- |
-| `sway/config` | `~/.config/sway/config` | Tabbed layout, Gotham colours, `bindcode` table for padd, bar |
+| `sway/config` | `~/.config/sway/config` | Tabbed layout, Gruvbox colours, `bindcode` table for padd, bar |
 | `kanshi/config` | `~/.config/kanshi/config` | Panel-only and HDMI-only (TV mode) profiles |
 | `foot/foot.ini` | `~/.config/foot/foot.ini` | Terminal: IBM Plex Mono 20 px, 60 x 25 characters |
 | `fontconfig/local.conf` | `/etc/fonts/local.conf` | IBM Plex Mono as the system default (monospace, sans-serif, serif) |
@@ -47,11 +47,11 @@ mode it drives wvkbd's focus cursor through `$XDG_RUNTIME_DIR/wvkbd.ctl`
 
 ## Colours
 
-Gotham (github.com/whatyouhide/vim-gotham) throughout: base0 `#0c1014`
-background, base6 `#99d1ce` text; the selected tab or menu item is base7 on
-blue `#195466`, as in Gotham's own menus; focus and the pointer badge are
-yellow `#edb443`, warnings orange `#d26937`. foot uses Gotham's terminal
-colours, with its lighter tones for the bright set.
+Gruvbox dark (github.com/morhetz/gruvbox) throughout: `#1d2021` background,
+`#ebdbb2` text; the selected tab or menu item is `#fbf1c7` on faded blue
+`#076678`; focus and the pointer badge are yellow `#fabd2f`, warnings orange
+`#fe8019`. foot uses Gruvbox's standard terminal palette. Every text and
+background pair is at least 4.5:1.
 
 ## Status
 

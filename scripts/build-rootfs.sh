@@ -281,6 +281,16 @@ in_root /bin/bash -euo pipefail -c "
 "
 [ -x "$R/usr/bin/wvkbd-rgb20sx" ] || die "wvkbd-rgb20sx was not installed"
 
+# Headless run of the real desktop session as the desktop user (sway config,
+# bar, on-screen keyboard). SMOKE=0 skips it.
+if [ "${SMOKE:-1}" = 1 ]; then
+    log "Desktop smoke test"
+    install -m 755 "$KIT/scripts/smoke-desktop.sh" "$R/tmp/smoke-desktop.sh"
+    in_root runuser -u "$RGB_USER" -- env HOME="/home/$RGB_USER" LANG=C.UTF-8 \
+        /tmp/smoke-desktop.sh || die "desktop smoke test failed"
+    rm -f "$R/tmp/smoke-desktop.sh"
+fi
+
 log "Size report ($RGB_FLAVOUR)"
 {
     echo "RGB20SX $RGB_FLAVOUR rootfs: $(du -sh "$R" | cut -f1), $(in_root pacman -Qq | wc -l) packages"
