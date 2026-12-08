@@ -403,7 +403,7 @@ test_sticks(void)
     map_abs(&P, ABS_Y, 511);
     map_tick(&P, 1420);
     clear();
-    map_abs(&P, ABS_RY, 0); /* right stick full up */
+    map_abs(&P, ABS_RY, 1023); /* right stick full up (reported as max) */
     for (int t = 1430; t <= 1530; t += 10)
         map_tick(&P, (uint64_t)t);
     EXPECT("right stick up scrolls up ~1.5 steps in 100 ms", "rel 8 1|");

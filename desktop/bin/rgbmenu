@@ -132,8 +132,8 @@ power() {
         menu "rgb20sx › Power ›") || exit 0
     case $c in
         "Lock (screen off)") padd_ctl lock ;;
-        Reboot) exec sudo /sbin/reboot ;;
-        "Shut down") exec sudo /sbin/poweroff ;;
+        Reboot) exec systemctl reboot ;;
+        "Shut down") exec systemctl poweroff ;;
         *) root ;;
     esac
 }

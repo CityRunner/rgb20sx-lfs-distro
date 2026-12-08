@@ -34,8 +34,8 @@ index 0000000..6638fcc
 +#ifndef config_h_INCLUDED
 +#define config_h_INCLUDED
 +
-+/* Gotham colours, as in the RGB20SX sway theme (desktop/sway/config): keys in
-+ * Gotham's dark blues, focus ring and pressed key in its yellow.
++/* Gruvbox dark, as in the RGB20SX sway theme (desktop/sway/config): keys in
++ * Gruvbox's dark greys, focus ring and pressed key in its yellow.
 + * bgra = blue, green, red, alpha; .color is 0xAARRGGBB. */
 +#define DEFAULT_FONT "IBM Plex Mono Semi-Bold 16"
 +#define DEFAULT_ROUNDING 4
@@ -44,25 +44,25 @@ index 0000000..6638fcc
 +struct clr_scheme schemes[] = {
 +{
 +  /* letters, digits, symbols */
-+  .bg = {.bgra = {0x14, 0x10, 0x0c, transparency}},   /* base0  #0c1014 */
-+  .fg = {.bgra = {0x49, 0x37, 0x0a, transparency}},   /* base3  #0a3749 */
-+  .high = {.bgra = {0x43, 0xb4, 0xed, transparency}}, /* yellow #edb443 */
-+  .swipe = {.bgra = {0x43, 0xb4, 0xed, 64}},
-+  .text = {.color = 0xff99d1ce},                      /* base6 */
-+  .text_press = {.color = 0xff0c1014},
-+  .text_swipe = {.color = 0xff0c1014},
++  .bg = {.bgra = {0x21, 0x20, 0x1d, transparency}},   /* bg0_h  #1d2021 */
++  .fg = {.bgra = {0x45, 0x49, 0x50, transparency}},   /* bg2    #504945 */
++  .high = {.bgra = {0x2f, 0xbd, 0xfa, transparency}}, /* yellow #fabd2f */
++  .swipe = {.bgra = {0x2f, 0xbd, 0xfa, 64}},
++  .text = {.color = 0xffebdbb2},                      /* fg1 */
++  .text_press = {.color = 0xff1d2021},
++  .text_swipe = {.color = 0xff1d2021},
 +  .font = DEFAULT_FONT,
 +  .rounding = DEFAULT_ROUNDING,
 +},
 +{
 +  /* layer, Tab, arrows, F-keys, navigation */
-+  .bg = {.bgra = {0x14, 0x10, 0x0c, transparency}},
-+  .fg = {.bgra = {0x2e, 0x1f, 0x09, transparency}},   /* base2  #091f2e */
-+  .high = {.bgra = {0x43, 0xb4, 0xed, transparency}},
-+  .swipe = {.bgra = {0x43, 0xb4, 0xed, 64}},
-+  .text = {.color = 0xff599cab},                      /* base5 */
-+  .text_press = {.color = 0xff0c1014},
-+  .text_swipe = {.color = 0xff0c1014},
++  .bg = {.bgra = {0x21, 0x20, 0x1d, transparency}},
++  .fg = {.bgra = {0x36, 0x38, 0x3c, transparency}},   /* bg1    #3c3836 */
++  .high = {.bgra = {0x2f, 0xbd, 0xfa, transparency}},
++  .swipe = {.bgra = {0x2f, 0xbd, 0xfa, 64}},
++  .text = {.color = 0xffbdae93},                      /* fg3 */
++  .text_press = {.color = 0xff1d2021},
++  .text_swipe = {.color = 0xff1d2021},
 +  .font = DEFAULT_FONT,
 +  .rounding = DEFAULT_ROUNDING,
 +}
