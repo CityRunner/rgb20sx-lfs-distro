@@ -17,9 +17,9 @@ bad() { printf '  FAIL: %s\n' "$*"; fail=1; }
 if out=$(sway --validate -c "$cfg" 2>&1); then say "sway config valid"
 else bad "sway config:"; printf '%s\n' "$out" | sed 's/^/    /'; fi
 
-# The real config on a 720x720 output, like the panel.
-printf 'include %s\noutput HEADLESS-1 mode 720x720\n' "$cfg" >"$rt/config"
-sway -c "$rt/config" >"$rt/sway.log" 2>&1 &
+# The real config on wlroots' default headless output (a custom 720x720
+# mode fails to allocate with the software renderer here).
+sway -c "$cfg" >"$rt/sway.log" 2>&1 &
 sway_pid=$!
 for _ in $(seq 50); do
     sock=$(ls "$rt"/sway-ipc.*.sock 2>/dev/null | head -n 1)
@@ -32,6 +32,7 @@ if [ -z "${sock:-}" ]; then
 fi
 export SWAYSOCK=$sock
 sleep 4   # let the exec lines run
+kill -0 "$sway_pid" 2>/dev/null || bad "sway exited during startup"
 
 grep -E '^\[.*\] \[sway/(config|commands)' "$rt/sway.log" | grep -iE 'error|invalid|unknown' \
     | sed 's/^/    /' | grep . && bad "sway reported config errors" || say "no sway command errors"

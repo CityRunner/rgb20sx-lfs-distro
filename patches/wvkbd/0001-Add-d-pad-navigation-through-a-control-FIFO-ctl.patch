@@ -1,4 +1,4 @@
-From f38e06ca06db01655171dbf5fef886475edbf8e9 Mon Sep 17 00:00:00 2001
+From 565a2dd03583b72692074b5973af0d7c81864bd7 Mon Sep 17 00:00:00 2001
 From: rgb20sx <rgb20sx@localhost>
 Date: Mon, 7 Dec 2026 13:41:27 +0200
 Subject: [PATCH 1/2] Add d-pad navigation through a control FIFO (--ctl)
@@ -13,8 +13,8 @@ mod shift|caps|ctrl|alt, focus on, focus off, show, hide.
 ---
  keyboard.c | 182 +++++++++++++++++++++++++++++++++++++++++++++++++++++
  keyboard.h |  13 ++++
- main.c     | 124 +++++++++++++++++++++++++++++++++++-
- 3 files changed, 317 insertions(+), 2 deletions(-)
+ main.c     | 127 ++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 320 insertions(+), 2 deletions(-)
 
 diff --git a/keyboard.c b/keyboard.c
 index ea3be7e..48e4cd7 100644
@@ -280,7 +280,7 @@ index f1cf4c0..4b553bd 100644
  int64_t monotime();
  
 diff --git a/main.c b/main.c
-index 221fecc..3bee9bf 100644
+index 221fecc..f228336 100644
 --- a/main.c
 +++ b/main.c
 @@ -5,6 +5,8 @@
@@ -421,7 +421,7 @@ index 221fecc..3bee9bf 100644
          } else if (!strcmp(argv[i], "-l")) {
              if (i >= argc - 1) {
                  usage(argv[0]);
-@@ -1276,11 +1379,25 @@ main(int argc, char **argv)
+@@ -1276,11 +1379,28 @@ main(int argc, char **argv)
      if (!hidden)
          show();
  
@@ -436,19 +436,22 @@ index 221fecc..3bee9bf 100644
 +    fds[CTL_FD].fd = -1; /* poll() ignores negative descriptors */
 +
 +    if (ctl_path) {
-+        if (mkfifo(ctl_path, 0600) == -1 && errno != EEXIST)
++        /* Braces matter: die() is two statements. */
++        if (mkfifo(ctl_path, 0600) == -1 && errno != EEXIST) {
 +            die("Failed to create control FIFO %s: %d\n", ctl_path, errno);
++        }
 +        /* O_RDWR keeps the FIFO open when writers come and go, so poll()
 +         * never sees an endless end-of-file. */
 +        ctl_fd = open(ctl_path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
-+        if (ctl_fd == -1)
++        if (ctl_fd == -1) {
 +            die("Failed to open control FIFO %s: %d\n", ctl_path, errno);
++        }
 +        fds[CTL_FD].fd = ctl_fd;
 +    }
  
      fds[WAYLAND_FD].fd = wl_display_get_fd(display);
      if (fds[WAYLAND_FD].fd == -1) {
-@@ -1304,7 +1421,7 @@ main(int argc, char **argv)
+@@ -1304,7 +1424,7 @@ main(int argc, char **argv)
  
      while (run_display) {
          wl_display_flush(display);
@@ -457,7 +460,7 @@ index 221fecc..3bee9bf 100644
  
          if (fds[WAYLAND_FD].revents & POLLIN)
              wl_display_dispatch(display);
-@@ -1329,6 +1446,9 @@ main(int argc, char **argv)
+@@ -1329,6 +1449,9 @@ main(int argc, char **argv)
              else if (si.ssi_signo == SIGPIPE)
                  pipewarn();
          }
