@@ -84,7 +84,7 @@ runs sway with menus and an on-screen keyboard driven by hardware buttons.
 | Compositor | sway on wlroots | `workspace_layout tabbed`, IBM Plex Mono SemiBold 12 pt for tab titles, Gruvbox colours, no gaps |
 | Seat | libseat via systemd-logind | Gives sway the display and input; no separate seat daemon |
 | Bindings | `bindcode` 191–202 (F13–F24 sent by `padd`) | Key codes, not keysyms, so xkb can't remap them |
-| Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Mode badge, WiFi, Bluetooth, battery, clock, short toasts |
+| Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Icons (Symbols Nerd Font): mode badge, Bluetooth, volume, WiFi, battery; clock, short toasts |
 | Menus | bemenu, vertical list, 44 px rows | Root, Apps, WiFi, Bluetooth, Display, Power menus as shell scripts |
 | On-screen keyboard | wvkbd on layer-shell | Its exclusive zone makes sway shrink tiled windows automatically |
 | Terminal | foot | Wayland-native, small; IBM Plex Mono 20 px, 12x26 cells (60 x 25 characters) |

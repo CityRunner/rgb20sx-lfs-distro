@@ -1,0 +1,59 @@
+# The gamepad controls, shown by rgbmenu's Help menu: one page per
+# [section]. Lines starting with # are skipped. Keep lines under 55
+# characters, the width of the menu.
+
+[Pointer (PTR)]
+D-pad          Arrow keys
+R2+D-pad       PgUp, PgDn, Home, End
+Left stick     Move the pointer
+Right stick    Scroll
+A              Left click, hold to drag (R2+A: Ctrl+C)
+B              Right click (R2+B: Ctrl+D)
+X              Middle click, pastes (R2+X: Ctrl+Z)
+Y              Tab (R2+Y: Ctrl+L)
+L1 / R1        Previous / next tab
+L2 (hold)      Slow, precise pointer
+R2 (hold)      Terminal layer, see the R2+ lines
+L3             Show the on-screen keyboard
+R3             This menu
+Select/Start   Esc / Enter
+Volume +/-     Volume
+Power          Short: lock. Long: power menu
+
+[On-screen keyboard (KBD)]
+D-pad          Move the yellow focus ring
+A              Type the focused key
+B              Backspace
+X              Space
+Y              Shift, twice for caps lock
+L1 / R1        Previous / next layer: abc, sym, Fn
+L2 / R2        Ctrl / Alt, held for the next key
+L3             Hide the keyboard
+Left stick     Move the pointer
+Select/Start   Esc / Enter
+
+[Menus (MENU)]
+D-pad up/down  Move through the list
+Right, A       Open or choose (Start too)
+Left, B        Back one level (Select, R3 too)
+
+[Game mode (GAME)]
+All buttons    Go to the game as a standard gamepad
+FN+Start       Leave game mode
+Volume +/-     Volume
+Power          Lock / power menu
+
+[FN layer (hold FN)]
+FN+A           Tabbed or split layout
+FN+B           Close the window
+FN+X           Hide in the scratchpad / show again
+FN+Y           Full screen
+FN+L1 / R1     Previous / next workspace
+FN+L2          Floating window
+FN+R2          Resize mode: d-pad resizes, A ends
+FN+D-pad       Move the window
+FN+Volume +/-  Brightness
+FN+R3          Window list
+FN+L3          Keyboard, even with a BT keyboard
+FN+Select      Screenshot to ~/shots
+FN+Start       Game mode on / off

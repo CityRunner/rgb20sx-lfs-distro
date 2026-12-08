@@ -3,16 +3,17 @@
 # PWR-2). R3 opens the root menu; padd switches the gamepad to menu mode while
 # a menu is open: Up/Down move, A or Right opens, B or Left goes back.
 #
-# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|power|windows]
+# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|help|power|windows]
 . "$(dirname "$0")/rgb-lib.sh"
 
 TERM_CMD=${TERMINAL:-foot}
 GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/games   # "Name|command" per line
 BACKLIGHT=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n 1)
+HELP_FILE=/usr/share/rgb20sx/controls.txt                    # [section] pages
 
 root() {
-    c=$(printf '%s\n' "Apps ›" "Terminal" "Files (mc)" "Games ›" "WiFi ›" \
-        "Bluetooth ›" "Display ›" "Screenshot" "Reload sway" "Power ›" |
+    c=$(printf '%s\n' "Terminal" "Files (mc)" "Apps ›" "Games ›" "WiFi ›" \
+        "Bluetooth ›" "Display ›" "Screenshot" "Reload sway" "Help ›" "Power ›" |
         menu "rgb20sx ›") || exit 0
     case $c in
         "Apps ›") apps ;;
@@ -24,6 +25,7 @@ root() {
         "Display ›") display ;;
         Screenshot) exec "$(dirname "$0")/rgb-shot" ;;
         "Reload sway") exec swaymsg reload ;;
+        "Help ›") help ;;
         "Power ›") power ;;
     esac
 }
@@ -31,26 +33,47 @@ root() {
 apps() {
     # vim in the dev image, nano in minimal
     editor=$(command -v vim || command -v vi || command -v nano || echo vi)
-    c=$(printf '%s\n' "Terminal" "Editor (${editor##*/})" "Files (mc)" "Media (browse with mc)" "‹ Back" |
+    c=$(printf '%s\n' "Terminal" "Editor (${editor##*/})" "Files (mc)" "Media (browse with mc)" \
+        "System monitor (htop)" "‹ Back" |
         menu "rgb20sx › Apps ›") || { root; exit 0; }
     case $c in
         Terminal) exec $TERM_CMD ;;
         "Editor ("*) exec $TERM_CMD -e "$editor" ;;
         "Files (mc)") exec $TERM_CMD -e mc ;;
         "Media (browse with mc)") exec $TERM_CMD -e mc "$HOME/media" ;;
+        "System monitor (htop)") exec $TERM_CMD -e htop ;;
         *) root ;;
     esac
 }
 
+# Games: Simon Tatham's Puzzles when installed, then the user's own
+# "Name|command" lines from $GAMES_FILE.
 games() {
-    if [ ! -s "$GAMES_FILE" ]; then
+    has_puzzles=; ls /usr/bin/puzzles-* >/dev/null 2>&1 && has_puzzles=1
+    if [ -z "$has_puzzles" ] && [ ! -s "$GAMES_FILE" ]; then
         toast "No games yet: add 'Name|command' lines to $GAMES_FILE"
         exit 0
     fi
-    c=$( { cut -d'|' -f1 "$GAMES_FILE"; echo "‹ Back"; } | menu "rgb20sx › Games ›") || { root; exit 0; }
-    [ "$c" = "‹ Back" ] && root
+    c=$( { [ -n "$has_puzzles" ] && echo "Puzzles ›"
+           [ -s "$GAMES_FILE" ] && cut -d'|' -f1 "$GAMES_FILE"
+           echo "‹ Back"; } | menu "rgb20sx › Games ›") || { root; exit 0; }
+    case $c in
+        "‹ Back") root; exit 0 ;;
+        "Puzzles ›") puzzles; exit 0 ;;
+    esac
     cmd=$(grep -m1 "^$c|" "$GAMES_FILE" | cut -d'|' -f2-)
     [ -n "$cmd" ] && exec sh -c "$cmd"
+}
+
+# One entry per installed puzzle (/usr/bin/puzzles-net -> "Net"). They are
+# pointer games: the stick moves, A and B click; the d-pad and A work too.
+puzzles() {
+    c=$( { ls /usr/bin/puzzles-* | sed 's|.*/puzzles-||' |
+           awk '{ print toupper(substr($0, 1, 1)) substr($0, 2) }'
+           echo "‹ Back"; } | menu "rgb20sx › Games › Puzzles ›") || { games; exit 0; }
+    [ "$c" = "‹ Back" ] && { games; exit 0; }
+    name=$(echo "$c" | tr '[:upper:]' '[:lower:]')
+    [ -x "/usr/bin/puzzles-$name" ] && GTK_THEME=Adwaita:dark exec "/usr/bin/puzzles-$name"
 }
 
 # iwctl prints colour codes and column padding; strip both.
@@ -127,6 +150,22 @@ display() {
     echo "$new" > "$BACKLIGHT/brightness" && display
 }
 
+# Help: the control scheme from $HELP_FILE, one page per [section].
+help() {
+    c=$( { sed -n 's/^\[\(.*\)\]$/\1/p' "$HELP_FILE" 2>/dev/null; echo "‹ Back"; } |
+         menu "rgb20sx › Help ›") || { root; exit 0; }
+    [ "$c" = "‹ Back" ] && { root; exit 0; }
+    help_page "$c"
+}
+
+help_page() {
+    # Choosing a line keeps the page open; B or "‹ Back" returns to Help.
+    c=$( { awk -v s="[$1]" '$0 == s { on = 1; next } /^\[/ { on = 0 }
+                            on && NF && !/^#/' "$HELP_FILE"; echo "‹ Back"; } |
+         menu "Help › $1 ›") || { help; exit 0; }
+    if [ "$c" = "‹ Back" ]; then help; else help_page "$1"; fi
+}
+
 power() {
     c=$(printf '%s\n' "Lock (screen off)" "Reboot" "Shut down" "‹ Back" |
         menu "rgb20sx › Power ›") || exit 0
@@ -149,6 +188,6 @@ windows() {
 }
 
 case ${1:-root} in
-    root|apps|games|wifi|bluetooth|display|power|windows) "${1:-root}" ;;
-    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|power|windows]" >&2; exit 2 ;;
+    root|apps|games|wifi|bluetooth|display|help|power|windows) "${1:-root}" ;;
+    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|help|power|windows]" >&2; exit 2 ;;
 esac

@@ -49,6 +49,28 @@ else
     grep -i toast -r "$rt/rgb20sx" 2>/dev/null | sed 's/^/    /'
     cat "$rt/rgb20sx/toast" 2>/dev/null | sed 's/^/    toast: /'
 fi
+# The bar's first status line must be valid i3bar JSON (icons included).
+first=$(timeout 8 "$HOME/.local/bin/rgbstatus" 2>/dev/null | sed -n 3p | sed 's/,$//')
+if printf '%s' "$first" | jq -e 'length >= 4' >/dev/null 2>&1; then
+    say "rgbstatus line: $(printf '%s' "$first" | jq -r 'map(.name) | join(" ")')"
+else
+    bad "rgbstatus printed no valid status line: $first"
+fi
+
+# A GTK puzzle opens a window and stays up.
+if command -v puzzles-net >/dev/null; then
+    GTK_THEME=Adwaita:dark puzzles-net >"$rt/puzzles.log" 2>&1 &
+    pz=$!; sleep 3
+    if kill -0 "$pz" 2>/dev/null && swaymsg -t get_tree | grep -q '"app_id": "[^"]*[Nn]et'; then
+        say "puzzles-net opened a window"
+    elif kill -0 "$pz" 2>/dev/null; then
+        say "puzzles-net running (window title not matched)"
+    else
+        bad "puzzles-net exited:"; sed 's/^/    /' "$rt/puzzles.log"
+    fi
+    kill "$pz" 2>/dev/null
+fi
+
 pgrep -x rgbstatus >/dev/null || pgrep -f 'rgbstatus' >/dev/null && say "rgbstatus running" || bad "rgbstatus not running"
 
 swaymsg exit >/dev/null 2>&1; sleep 1; kill "$sway_pid" 2>/dev/null
