@@ -9,8 +9,8 @@
 #   toast    a short message, shown for 4 s after the file changes
 . "$(dirname "$0")/rgb-lib.sh"
 
-# Gotham: yellow, base5, base0, orange
-ACCENT='#edb443'; TEAL='#599cab'; INK='#0c1014'; WARN='#d26937'
+# Gruvbox: yellow, blue, bg0_h, orange
+ACCENT='#fabd2f'; TEAL='#83a598'; INK='#1d2021'; WARN='#fe8019'
 
 # One JSON block. Text must not contain double quotes or backslashes.
 block() { # block <name> <text> [colour] [background]
@@ -44,7 +44,7 @@ while :; do
     now=$(date +%s)
     mode=$(cat "$RGB_RUN/mode" 2>/dev/null || echo PTR)
     case $mode in
-        KBD) mode_bg=$TEAL ;; MENU) mode_bg='#99d1ce' ;; GAME|LOCK) mode_bg=$WARN ;; *) mode_bg=$ACCENT ;;
+        KBD) mode_bg=$TEAL ;; MENU) mode_bg='#ebdbb2' ;; GAME|LOCK) mode_bg=$WARN ;; *) mode_bg=$ACCENT ;;
     esac
     line=$(block mode "$mode" "$INK" "$mode_bg")
     if [ -s "$RGB_RUN/mods" ]; then

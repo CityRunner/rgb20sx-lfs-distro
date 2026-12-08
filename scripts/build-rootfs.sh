@@ -110,6 +110,7 @@ bind -t proc proc "$R/proc"
 bind -t sysfs sys "$R/sys"
 bind --bind /dev "$R/dev"
 bind -t devpts -o gid=5,mode=620 devpts "$R/dev/pts"
+bind -t tmpfs -o mode=1777 tmpfs "$R/dev/shm"     # shm buffers for the smoke test
 bind -t tmpfs tmpfs "$R/run"
 bind -t tmpfs tmpfs "$R/tmp"
 rm -f "$R/etc/resolv.conf"
@@ -280,6 +281,16 @@ in_root /bin/bash -euo pipefail -c "
     rm -rf /var/cache/pacman/pkg/*
 "
 [ -x "$R/usr/bin/wvkbd-rgb20sx" ] || die "wvkbd-rgb20sx was not installed"
+
+# Headless run of the real desktop session as the desktop user (sway config,
+# bar, on-screen keyboard). SMOKE=0 skips it.
+if [ "${SMOKE:-1}" = 1 ]; then
+    log "Desktop smoke test"
+    install -m 755 "$KIT/scripts/smoke-desktop.sh" "$R/tmp/smoke-desktop.sh"
+    in_root runuser -u "$RGB_USER" -- env HOME="/home/$RGB_USER" LANG=C.UTF-8 \
+        /tmp/smoke-desktop.sh || die "desktop smoke test failed"
+    rm -f "$R/tmp/smoke-desktop.sh"
+fi
 
 log "Size report ($RGB_FLAVOUR)"
 {

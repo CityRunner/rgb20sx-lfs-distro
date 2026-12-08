@@ -27,7 +27,7 @@ to change. [Status](#status) says which requirements the image meets so far.
 | Game mode | Automatic from sway focus events, FN+Start overrides | Owner |
 | Bluetooth | Keyboard and headphones/speakers (A2DP) | Owner |
 | Audio | PipeWire + WirePlumber; ALSA tools for the codec | Proposed |
-| Look | Gotham colour scheme; IBM Plex Mono as the system font | Owner |
+| Look | Gruvbox dark colour scheme; IBM Plex Mono as the system font | Owner |
 | WiFi | iwd with an SSID picker in bemenu | Owner |
 | Power, short press | Lock session and screen off; any button wakes, no secret | Owner |
 | Power, long press | Power menu (reboot, shut down) | Proposed |
@@ -81,7 +81,7 @@ runs sway with menus and an on-screen keyboard driven by hardware buttons.
 
 | Role | Component | Notes |
 | --- | --- | --- |
-| Compositor | sway on wlroots | `workspace_layout tabbed`, IBM Plex Mono SemiBold 12 pt for tab titles, Gotham colours, no gaps |
+| Compositor | sway on wlroots | `workspace_layout tabbed`, IBM Plex Mono SemiBold 12 pt for tab titles, Gruvbox colours, no gaps |
 | Seat | libseat via systemd-logind | Gives sway the display and input; no separate seat daemon |
 | Bindings | `bindcode` 191–202 (F13–F24 sent by `padd`) | Key codes, not keysyms, so xkb can't remap them |
 | Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Mode badge, WiFi, Bluetooth, battery, clock, short toasts |
@@ -150,7 +150,7 @@ Each requirement has an ID so issues and commits can refer to it.
 - **UI-2** sway configured as in the compositor section; swaybar at the top fed by `rgbstatus`.
 - **UI-3** Fonts: IBM Plex Mono is the system default (fontconfig maps monospace, sans-serif and serif to it): SemiBold for the bar, tab titles, menus and the on-screen keyboard; 20 px in foot (12 x 26 px cells, 60 x 25 characters); 48 px cursor. The kernel console keeps the Terminus 16x32 bitmap font, as the console cannot use TrueType.
 - **UI-4** Brightness adjustable in at least 10 steps and restored after reboot.
-- **UI-5** Gotham colours everywhere: sway, bar, menus, terminal, on-screen keyboard; every text and background pair at least 4.5:1.
+- **UI-5** Gruvbox dark colours everywhere: sway, bar, menus, terminal, on-screen keyboard; every text and background pair at least 4.5:1.
 
 **Input daemon (`padd`)**
 
@@ -271,7 +271,7 @@ with, and whether to publish images for others.
 - [Sxmo user guide](https://man.sr.ht/~anjan/sxmo-docs/USERGUIDE.md): sway, bemenu and wvkbd driven by hardware buttons
 - [wvkbd](https://github.com/jjsullivan5196/wvkbd), on-screen keyboard for wlroots
 - [Mesa](https://www.mesa3d.org/) and its Panfrost driver for Mali GPUs
-- [Gotham](https://github.com/whatyouhide/vim-gotham), the colour scheme; [IBM Plex](https://github.com/IBM/plex), the font
+- [Gruvbox](https://github.com/morhetz/gruvbox), the colour scheme; [IBM Plex](https://github.com/IBM/plex), the font
 - [Panfrost Wayland compositor milestone](https://gitlab.freedesktop.org/panfrost/mesa/-/milestones/1)
 - [`rk3566-powkiddy-rk2023.dtsi`](https://android-kvm.googlesource.com/linux/+/ebc9bee8814d12ec247de117aa2f7fd39ff11127/arch/arm64/boot/dts/rockchip/rk3566-powkiddy-rk2023.dtsi), the shared device tree
 - [RGB20SX device tree patch](https://patchwork.kernel.org/project/linux-rockchip/patch/20241001154016.87386-3-macroalpha82@gmail.com), linux-rockchip, Oct 2024
