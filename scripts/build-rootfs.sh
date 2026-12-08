@@ -110,6 +110,7 @@ bind -t proc proc "$R/proc"
 bind -t sysfs sys "$R/sys"
 bind --bind /dev "$R/dev"
 bind -t devpts -o gid=5,mode=620 devpts "$R/dev/pts"
+bind -t tmpfs -o mode=1777 tmpfs "$R/dev/shm"     # shm buffers for the smoke test
 bind -t tmpfs tmpfs "$R/run"
 bind -t tmpfs tmpfs "$R/tmp"
 rm -f "$R/etc/resolv.conf"
