@@ -31,6 +31,9 @@ if [ -z "${sock:-}" ]; then
     exit 0
 fi
 export SWAYSOCK=$sock
+# Programs started from here (not by sway) need the display name too.
+wl=$(ls "$rt" | grep -m1 '^wayland-[0-9]*$')
+[ -n "$wl" ] && export WAYLAND_DISPLAY=$wl
 sleep 4   # let the exec lines run
 kill -0 "$sway_pid" 2>/dev/null || bad "sway exited during startup"
 
