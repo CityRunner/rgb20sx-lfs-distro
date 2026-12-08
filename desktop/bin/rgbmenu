@@ -8,12 +8,13 @@
 
 TERM_CMD=${TERMINAL:-foot}
 GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/games   # "Name|command" per line
+SYS_GAMES=/usr/share/rgb20sx/games                           # the image's own, same format
 BACKLIGHT=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n 1)
 HELP_FILE=/usr/share/rgb20sx/controls.txt                    # [section] pages
 
 root() {
     c=$(printf '%s\n' "Terminal" "Files (mc)" "Apps ›" "Games ›" "WiFi ›" \
-        "Bluetooth ›" "Display ›" "Screenshot" "Reload sway" "Help ›" "Power ›" |
+        "Bluetooth ›" "Display ›" "Help ›" "Power ›" |
         menu "rgb20sx ›") || exit 0
     case $c in
         "Apps ›") apps ;;
@@ -23,8 +24,6 @@ root() {
         "WiFi ›") wifi ;;
         "Bluetooth ›") bluetooth ;;
         "Display ›") display ;;
-        Screenshot) exec "$(dirname "$0")/rgb-shot" ;;
-        "Reload sway") exec swaymsg reload ;;
         "Help ›") help ;;
         "Power ›") power ;;
     esac
@@ -46,34 +45,19 @@ apps() {
     esac
 }
 
-# Games: Simon Tatham's Puzzles when installed, then the user's own
-# "Name|command" lines from $GAMES_FILE.
+# Games: the image's own list ($SYS_GAMES), then the user's "Name|command"
+# lines from $GAMES_FILE.
 games() {
-    has_puzzles=; ls /usr/bin/puzzles-* >/dev/null 2>&1 && has_puzzles=1
-    if [ -z "$has_puzzles" ] && [ ! -s "$GAMES_FILE" ]; then
+    list=$(cat "$SYS_GAMES" "$GAMES_FILE" 2>/dev/null | grep -v '^#' | grep '|')
+    if [ -z "$list" ]; then
         toast "No games yet: add 'Name|command' lines to $GAMES_FILE"
         exit 0
     fi
-    c=$( { [ -n "$has_puzzles" ] && echo "Puzzles ›"
-           [ -s "$GAMES_FILE" ] && cut -d'|' -f1 "$GAMES_FILE"
-           echo "‹ Back"; } | menu "rgb20sx › Games ›") || { root; exit 0; }
-    case $c in
-        "‹ Back") root; exit 0 ;;
-        "Puzzles ›") puzzles; exit 0 ;;
-    esac
-    cmd=$(grep -m1 "^$c|" "$GAMES_FILE" | cut -d'|' -f2-)
+    c=$( { printf '%s\n' "$list" | cut -d'|' -f1; echo "‹ Back"; } |
+         menu "rgb20sx › Games ›") || { root; exit 0; }
+    [ "$c" = "‹ Back" ] && { root; exit 0; }
+    cmd=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
     [ -n "$cmd" ] && exec sh -c "$cmd"
-}
-
-# One entry per installed puzzle (/usr/bin/puzzles-net -> "Net"). They are
-# pointer games: the stick moves, A and B click; the d-pad and A work too.
-puzzles() {
-    c=$( { ls /usr/bin/puzzles-* | sed 's|.*/puzzles-||' |
-           awk '{ print toupper(substr($0, 1, 1)) substr($0, 2) }'
-           echo "‹ Back"; } | menu "rgb20sx › Games › Puzzles ›") || { games; exit 0; }
-    [ "$c" = "‹ Back" ] && { games; exit 0; }
-    name=$(echo "$c" | tr '[:upper:]' '[:lower:]')
-    [ -x "/usr/bin/puzzles-$name" ] && GTK_THEME=Adwaita:dark exec "/usr/bin/puzzles-$name"
 }
 
 # iwctl prints colour codes and column padding; strip both.
@@ -94,9 +78,7 @@ wifi() {
             if [ "$sec" = open ] || iwctl known-networks list 2>/dev/null | iw_clean | grep -qx "$ssid.*"; then
                 iwctl station wlan0 connect "$ssid" >/dev/null 2>&1
             else
-                "$(dirname "$0")/rgb-osk" show
-                pass=$(: | menu "Passphrase for $ssid:" -x indicator) || exit 0
-                "$(dirname "$0")/rgb-osk" hide
+                pass=$(ask "Passphrase for $ssid:" -x indicator) || exit 0
                 iwctl --passphrase "$pass" station wlan0 connect "$ssid" >/dev/null 2>&1
             fi && toast "Connected to $ssid" || toast "Could not connect to $ssid"
             ;;
@@ -138,7 +120,13 @@ pair() {
 }
 
 display() {
-    c=$(printf '%s\n' "Brighter" "Dimmer" "‹ Back" | menu "rgb20sx › Display ›") || { root; exit 0; }
+    c=$(printf '%s\n' "Brighter" "Dimmer" "Screenshot" "Reload sway" "‹ Back" |
+        menu "rgb20sx › Display ›") || { root; exit 0; }
+    case $c in
+        Screenshot) exec "$(dirname "$0")/rgb-shot" ;;
+        "Reload sway") exec swaymsg reload ;;
+        "‹ Back") root; exit 0 ;;
+    esac
     [ -n "$BACKLIGHT" ] || { toast "No backlight found"; exit 0; }
     max=$(cat "$BACKLIGHT/max_brightness"); cur=$(cat "$BACKLIGHT/brightness")
     step=$((max / 10)); [ "$step" -gt 0 ] || step=1

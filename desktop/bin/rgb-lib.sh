@@ -21,6 +21,23 @@ toast() {
 # bemenu in Gruvbox dark: fg1 on bg1, selection fg0 on faded blue (as the
 # sway tabs), prompt in yellow; 44 px rows, IBM Plex Mono.
 # Usage: printf 'a\nb\n' | menu "Prompt ›" [extra bemenu args]
+# Text entry (e.g. a WiFi passphrase): bemenu with no list and the on-screen
+# keyboard shown. padd stays in keyboard mode, not menu mode: the d-pad moves
+# the key focus, A types, B deletes, Start confirms, Select cancels. The
+# keyboard is hidden again however the prompt ends.
+ask() { # ask <prompt> [bemenu options] -> the text on stdout
+    prompt=$1; shift
+    "$(dirname "$0")/rgb-osk" show
+    answer=$(: | bemenu -p "$prompt" -H 44 \
+        --fn 'IBM Plex Mono Semi-Bold 14' \
+        --tb '#1d2021' --tf '#fabd2f' --fb '#1d2021' --ff '#fbf1c7' \
+        --nb '#3c3836' --nf '#ebdbb2' --hb '#076678' --hf '#fbf1c7' "$@")
+    status=$?
+    "$(dirname "$0")/rgb-osk" hide
+    [ $status -eq 0 ] || return 1
+    printf '%s\n' "$answer"
+}
+
 menu() {
     prompt=$1; shift
     padd_ctl mode menu

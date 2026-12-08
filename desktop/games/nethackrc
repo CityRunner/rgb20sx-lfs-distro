@@ -1,0 +1,6 @@
+# NetHack options for the RGB20SX (installed as ~/.nethackrc).
+# curses interface: arrow keys (the d-pad) move, menus fit the screen.
+OPTIONS=windowtype:curses
+OPTIONS=color,showexp,time
+OPTIONS=number_pad:0
+OPTIONS=!autopickup

@@ -60,19 +60,16 @@ else
     bad "rgbstatus printed no valid status line: $first"
 fi
 
-# A GTK puzzle opens a window and stays up.
-if command -v puzzles-net >/dev/null; then
-    GTK_THEME=Adwaita:dark puzzles-net >"$rt/puzzles.log" 2>&1 &
-    pz=$!; sleep 3
-    if kill -0 "$pz" 2>/dev/null && swaymsg -t get_tree | grep -q '"app_id": "[^"]*[Nn]et'; then
-        say "puzzles-net opened a window"
-    elif kill -0 "$pz" 2>/dev/null; then
-        say "puzzles-net running (window title not matched)"
-    else
-        bad "puzzles-net exited:"; sed 's/^/    /' "$rt/puzzles.log"
-    fi
-    kill "$pz" 2>/dev/null
-fi
+# Each game in the image's Games list opens a window and stays up (NetHack:
+# its own foot terminal running the game).
+while IFS='|' read -r name cmd; do
+    case $name in ''|'#'*) continue ;; esac
+    sh -c "$cmd" >"$rt/game.log" 2>&1 &
+    g=$!; sleep 3
+    if kill -0 "$g" 2>/dev/null; then say "game $name: running"
+    else bad "game $name exited:"; sed 's/^/    /' "$rt/game.log"; fi
+    kill "$g" 2>/dev/null
+done < /usr/share/rgb20sx/games
 
 pgrep -x rgbstatus >/dev/null || pgrep -f 'rgbstatus' >/dev/null && say "rgbstatus running" || bad "rgbstatus not running"
 

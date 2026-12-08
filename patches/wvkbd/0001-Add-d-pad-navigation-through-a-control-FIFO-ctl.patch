@@ -1,4 +1,4 @@
-From 565a2dd03583b72692074b5973af0d7c81864bd7 Mon Sep 17 00:00:00 2001
+From 2a774a491e8091387b95a22ccb50077502bb4783 Mon Sep 17 00:00:00 2001
 From: rgb20sx <rgb20sx@localhost>
 Date: Mon, 7 Dec 2026 13:41:27 +0200
 Subject: [PATCH 1/2] Add d-pad navigation through a control FIFO (--ctl)
@@ -11,13 +11,13 @@ or pointer, such as handheld game consoles.
 up, down, left, right, press, release, tap, layer next, layer prev,
 mod shift|caps|ctrl|alt, focus on, focus off, show, hide.
 ---
- keyboard.c | 182 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ keyboard.c | 186 +++++++++++++++++++++++++++++++++++++++++++++++++++++
  keyboard.h |  13 ++++
- main.c     | 127 ++++++++++++++++++++++++++++++++++++-
- 3 files changed, 320 insertions(+), 2 deletions(-)
+ main.c     | 127 +++++++++++++++++++++++++++++++++++-
+ 3 files changed, 324 insertions(+), 2 deletions(-)
 
 diff --git a/keyboard.c b/keyboard.c
-index ea3be7e..48e4cd7 100644
+index ea3be7e..1a91642 100644
 --- a/keyboard.c
 +++ b/keyboard.c
 @@ -5,6 +5,8 @@
@@ -81,7 +81,7 @@ index ea3be7e..48e4cd7 100644
  
      if (kb->show_popup && (type == Press || type == Unpress)) {
          kbd_clear_last_popup(kb);
-@@ -812,3 +838,159 @@ monotime()
+@@ -812,3 +838,163 @@ monotime()
  
      return (spec.tv_sec * 1000 + spec.tv_nsec / 1000000);
  }
@@ -205,6 +205,10 @@ index ea3be7e..48e4cd7 100644
 +
 +    kb->focus_visible = true;
 +    kb->focus = best;
++    /* The ring is drawn over the key's border strip, which a normal key
++     * redraw leaves alone: repaint the old key's whole cell first. */
++    drw_fill_rectangle(kb->surf, kb->schemes[cur->scheme].bg, cur->x, cur->y,
++                       cur->w, cur->h, 0);
 +    kbd_draw_key(kb, cur, kbd_rest_state(kb, cur));
 +    kbd_draw_key(kb, best, kbd_rest_state(kb, best));
 +}

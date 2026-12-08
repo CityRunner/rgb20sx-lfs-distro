@@ -41,8 +41,8 @@ pipewire-alsa
 pipewire-pulse
 alsa-utils
 
-# Games: Simon Tatham's Puzzles (GTK3), in the Games menu
-puzzles
+# Games: NetHack (terminal, in the Games menu)
+nethack
 
 # Memory: compressed swap in RAM
 zram-generator

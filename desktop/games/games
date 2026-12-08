@@ -1,0 +1,7 @@
+# Games in the rgbmenu Games menu: "Name|command" per line. Installed to
+# /usr/share/rgb20sx/games; add your own in ~/.config/rgb20sx/games.
+#
+# NetHack's map is 80 columns, so it gets its own terminal at 15 px
+# (80 x 33 characters on the 720 px panel). ~/.nethackrc picks the curses
+# interface, where the d-pad's arrow keys move.
+NetHack|foot --app-id nethack -f 'IBM Plex Mono:pixelsize=15' nethack
