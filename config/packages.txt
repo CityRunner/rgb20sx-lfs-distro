@@ -26,6 +26,7 @@ cairo
 # Fonts: IBM Plex Mono is installed from its release; DejaVu fills in symbols
 fontconfig
 ttf-dejavu
+ttf-nerd-fonts-symbols-mono # status bar icons (Material Design set)
 
 # Network and Bluetooth
 iwd
@@ -39,6 +40,9 @@ wireplumber
 pipewire-alsa
 pipewire-pulse
 alsa-utils
+
+# Games: NetHack (terminal, in the Games menu)
+nethack
 
 # Memory: compressed swap in RAM
 zram-generator

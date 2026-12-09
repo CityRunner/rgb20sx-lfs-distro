@@ -31,6 +31,9 @@ if [ -z "${sock:-}" ]; then
     exit 0
 fi
 export SWAYSOCK=$sock
+# Programs started from here (not by sway) need the display name too.
+wl=$(ls "$rt" | grep -m1 '^wayland-[0-9]*$')
+[ -n "$wl" ] && export WAYLAND_DISPLAY=$wl
 sleep 4   # let the exec lines run
 kill -0 "$sway_pid" 2>/dev/null || bad "sway exited during startup"
 
@@ -49,6 +52,25 @@ else
     grep -i toast -r "$rt/rgb20sx" 2>/dev/null | sed 's/^/    /'
     cat "$rt/rgb20sx/toast" 2>/dev/null | sed 's/^/    toast: /'
 fi
+# The bar's first status line must be valid i3bar JSON (icons included).
+first=$(timeout 8 "$HOME/.local/bin/rgbstatus" 2>/dev/null | sed -n 3p | sed 's/,$//')
+if printf '%s' "$first" | jq -e 'length >= 4' >/dev/null 2>&1; then
+    say "rgbstatus line: $(printf '%s' "$first" | jq -r 'map(.name) | join(" ")')"
+else
+    bad "rgbstatus printed no valid status line: $first"
+fi
+
+# Each game in the image's Games list opens a window and stays up (NetHack:
+# its own foot terminal running the game).
+while IFS='|' read -r name cmd; do
+    case $name in ''|'#'*) continue ;; esac
+    sh -c "$cmd" >"$rt/game.log" 2>&1 &
+    g=$!; sleep 3
+    if kill -0 "$g" 2>/dev/null; then say "game $name: running"
+    else bad "game $name exited:"; sed 's/^/    /' "$rt/game.log"; fi
+    kill "$g" 2>/dev/null
+done < /usr/share/rgb20sx/games
+
 pgrep -x rgbstatus >/dev/null || pgrep -f 'rgbstatus' >/dev/null && say "rgbstatus running" || bad "rgbstatus not running"
 
 swaymsg exit >/dev/null 2>&1; sleep 1; kill "$sway_pid" 2>/dev/null

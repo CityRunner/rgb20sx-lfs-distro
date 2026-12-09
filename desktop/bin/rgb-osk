@@ -25,7 +25,9 @@ running() {
 start() {
     rm -f "$state"
     # The subshell adds wvkbd's exit status to the log (139 = crashed).
-    ( wvkbd-rgb20sx --hidden -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl" </dev/null
+    # --no-popup: no preview of the pressed key one row up (it read as a
+    # doubled key); the key itself still flashes yellow.
+    ( wvkbd-rgb20sx --hidden --no-popup -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl" </dev/null
       echo "wvkbd exited with status $?" ) >"$log" 2>&1 &
     sleep 1
     running >/dev/null && return 0

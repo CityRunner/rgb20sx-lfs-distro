@@ -17,9 +17,12 @@ it into the image: system files to their places, the per-user files into
 | `kanshi/config` | `~/.config/kanshi/config` | Panel-only and HDMI-only (TV mode) profiles |
 | `foot/foot.ini` | `~/.config/foot/foot.ini` | Terminal: IBM Plex Mono 20 px, 60 x 25 characters |
 | `fontconfig/local.conf` | `/etc/fonts/local.conf` | IBM Plex Mono as the system default (monospace, sans-serif, serif) |
+| `help/controls.txt` | `/usr/share/rgb20sx/controls.txt` | The control scheme, one `[section]` per mode; shown by Help in the menu |
+| `games/games` | `/usr/share/rgb20sx/games` | The image's Games menu (`Name\|command` per line); NetHack in its own 80-column terminal |
+| `games/nethackrc` | `~/.nethackrc` | NetHack: curses interface (arrow keys move), colour |
 | `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, themed bemenu |
-| `bin/rgbmenu` | `~/.local/bin/` | Root, Apps, Games, WiFi, Bluetooth, Display, Power and window menus |
-| `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON) |
+| `bin/rgbmenu` | `~/.local/bin/` | Root, Apps (with htop), Games (NetHack, your own list), WiFi, Bluetooth, Display (with Screenshot, Reload sway), Help, Power and window menus |
+| `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON): mode, modifiers, Bluetooth, volume, WiFi, battery and clock as Symbols Nerd Font icons |
 | `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle `wvkbd-rgb20sx` and tell padd |
 | `bin/rgb-shot` | `~/.local/bin/` | Screenshot with grim |
 | `bin/rgb-audio-default` | `~/.local/bin/` | Make the built-in speaker or HDMI the default output (PipeWire; ALSA fallback) |
@@ -38,7 +41,8 @@ channels, both under `$XDG_RUNTIME_DIR`:
   `mode menu`, `mode pop`, `osk on`, `osk off`, `lock`, `unlock`.
 - **`rgb20sx/`** (files, padd writes, `rgbstatus` reads):
   `mode` (PTR, KBD, MENU, GAME, LOCK), `mods` (e.g. `CTRL`),
-  `btkbd` (exists while a Bluetooth keyboard is connected), `toast`.
+  `btkbd` (exists while a Bluetooth keyboard is connected), `toast`;
+  `volume` (`45` or `45 muted`) comes from `rgb-volume`.
 
 padd sends window commands to sway as xkb key codes 191–202 (F13–F24),
 alone or with Shift; the table is at the top of `sway/config`. In keyboard

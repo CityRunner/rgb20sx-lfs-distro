@@ -3,63 +3,153 @@
 # PWR-3). Speaks the i3bar JSON protocol on stdout, one update per second.
 #
 # Reads state that other parts of the desktop leave in $XDG_RUNTIME_DIR/rgb20sx:
-#   mode     padd's mode badge: PTR, KBD, MENU, GAME or LOCK
+#   mode     padd's mode: PTR, KBD, MENU, GAME or LOCK (shown as an icon)
 #   mods     sticky modifiers shown on the keyboard, e.g. "CTRL" (optional)
 #   btkbd    present while a Bluetooth keyboard is connected
+#   volume   "45" or "45 muted", written by rgb-volume and every 5 s here
 #   toast    a short message, shown for 4 s after the file changes
+#
+# Icons come from Symbols Nerd Font (ttf-nerd-fonts-symbols-mono), Material
+# Design set; the names below are its glyph names. Each icon is wrapped in a
+# Pango span for that font (ic), so the spaces around it stay in the bar's
+# font: the icon font has no space glyph and drew them as dots.
 . "$(dirname "$0")/rgb-lib.sh"
 
-# Gruvbox: yellow, blue, bg0_h, orange
-ACCENT='#fabd2f'; TEAL='#83a598'; INK='#1d2021'; WARN='#fe8019'
+# Gruvbox: yellow, blue, bg0_h, orange, fg4
+ACCENT='#fabd2f'; TEAL='#83a598'; INK='#1d2021'; WARN='#fe8019'; DIM='#a89984'
 
-# One JSON block. Text must not contain double quotes or backslashes.
-block() { # block <name> <text> [colour] [background]
-    printf '{"name":"%s","full_text":" %s ","separator":false,"separator_block_width":6' "$1" "$2"
+# Mode badge: md-cursor_default, md-keyboard, md-format_list_bulleted,
+# md-gamepad_variant, md-lock
+I_PTR='󰇀'; I_KBD='󰌌'; I_MENU='󰉹'; I_GAME='󰊗'; I_LOCK='󰌾'
+# md-bluetooth (on; blue while a device is connected), md-bluetooth_off
+I_BT='󰂯'; I_BT_OFF='󰂲'
+# md-wifi_strength_off_outline, _outline (no signal), _1 .. _4
+I_WIFI_OFF='󰤮'; I_WIFI='󰤯 󰤟 󰤢 󰤥 󰤨'
+# md-battery_outline (<5 %), _10 .. _90, md-battery (full)
+I_BAT='󰂎 󰁺 󰁻 󰁼 󰁽 󰁾 󰁿 󰂀 󰂁 󰂂 󰁹'
+# md-battery_charging_outline, _10 .. _90, _100
+I_CHG='󰢟 󰢜 󰂆 󰂇 󰂈 󰢝 󰂉 󰢞 󰂊 󰂋 󰂅'
+# md-volume_off (muted), md-volume_low, _medium, _high
+I_VOL_OFF='󰖁'; I_VOL='󰕿 󰖀 󰕾'
+
+nth() { # nth <n> <list>: the n-th word (from 0), the last one if n is past it
+    n=$1; set -- $2
+    [ "$n" -lt $# ] || n=$(($# - 1))
+    shift "$n"
+    echo "$1"
+}
+
+# One JSON block with Pango markup. Text must not contain double quotes or
+# backslashes; plain text goes through clean, which also escapes markup.
+block() { # block <name> <markup> [colour] [background]
+    printf '{"name":"%s","full_text":" %s ","markup":"pango","separator":false,"separator_block_width":6' "$1" "$2"
     [ -n "$3" ] && printf ',"color":"%s"' "$3"
     [ -n "$4" ] && printf ',"background":"%s"' "$4"
     printf '}'
 }
 
-clean() { tr -d '"\\' | tr '\n' ' ' | sed 's/ *$//' | cut -c1-40; }
+clean() {
+    tr -d '"\\' | tr '\n' ' ' | sed 's/ *$//' | cut -c1-40 |
+        sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+}
 
+ic() { printf "<span font_family='Symbols Nerd Font Mono'>%s</span>" "$1"; }
+
+# Battery icon in 10 % steps (charging set while charging) and the number.
 battery() {
     for b in /sys/class/power_supply/*; do
         [ "$(cat "$b/type" 2>/dev/null)" = Battery ] || continue
         cap=$(cat "$b/capacity" 2>/dev/null) || continue
         st=$(cat "$b/status" 2>/dev/null)
-        case $st in Charging) echo "chg $cap%" ;; *) echo "bat $cap%" ;; esac
+        step=$(((cap + 5) / 10))
+        case $st in
+            Charging|Full) echo "$(ic "$(nth "$step" "$I_CHG")") $cap" ;;
+            *) echo "$(ic "$(nth "$step" "$I_BAT")") $cap" ;;
+        esac
         echo "$cap" > "$RGB_RUN/battery"
         return
     done
 }
 
+# WiFi icon in four signal steps; crossed out when not connected.
 wifi() {
     # /proc/net/wireless: link quality out of 70 for rtw88.
     q=$(awk '$1 == "wlan0:" {gsub(/\./, "", $3); print int($3 * 100 / 70)}' /proc/net/wireless 2>/dev/null)
-    if [ -n "$q" ]; then echo "wifi $q%"; else echo "wifi off"; fi
+    if [ -z "$q" ] || [ "$q" -le 0 ]; then echo "$I_WIFI_OFF"; return; fi
+    step=$(((q + 24) / 25)); [ "$step" -le 4 ] || step=4
+    nth "$step" "$I_WIFI"
+}
+
+volume() {
+    v=$(cat "$RGB_RUN/volume" 2>/dev/null) || return
+    case $v in
+        "") ;;
+        *muted*) ic "$I_VOL_OFF" ;;
+        *) n=${v%% *}
+           if [ "$n" -ge 67 ]; then i=2; elif [ "$n" -ge 34 ]; then i=1; else i=0; fi
+           echo "$(ic "$(nth "$i" "$I_VOL")") $n" ;;
+    esac
+}
+
+# Every 5 s: volume (also changed by Bluetooth or HDMI switching the output)
+# and Bluetooth power. Slow calls, so not every second.
+slow_probe() {
+    # Not while the default output is PipeWire's placeholder (no real output
+    # found yet): its 0 is not a volume.
+    if command -v wpctl >/dev/null 2>&1 &&
+       ! wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q 'node.name = "auto_null"'; then
+        wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null |
+            awk '{ printf "%d", $2 * 100 + 0.5; if ($3) printf " muted"; print "" }' > "$RGB_RUN/volume.new" &&
+            [ -s "$RGB_RUN/volume.new" ] && mv "$RGB_RUN/volume.new" "$RGB_RUN/volume"
+    fi
+    # Bluetooth: on, connected (a line "Device <mac> <name>") or off. No
+    # adapter, or bluetoothd not running, counts as off.
+    bt=off
+    if timeout 2 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
+        bt=on
+        timeout 2 bluetoothctl devices Connected 2>/dev/null | grep -q '^Device ' && bt=connected
+    fi
+    echo "$bt" > "$RGB_RUN/bt"
 }
 
 printf '{"version":1}\n[\n'
+tick=0
 while :; do
     now=$(date +%s)
+    [ $((tick % 5)) -eq 0 ] && slow_probe
+    tick=$((tick + 1))
     mode=$(cat "$RGB_RUN/mode" 2>/dev/null || echo PTR)
     case $mode in
-        KBD) mode_bg=$TEAL ;; MENU) mode_bg='#ebdbb2' ;; GAME|LOCK) mode_bg=$WARN ;; *) mode_bg=$ACCENT ;;
+        KBD) mode_bg=$TEAL; icon=$I_KBD ;;
+        MENU) mode_bg='#ebdbb2'; icon=$I_MENU ;;
+        GAME) mode_bg=$WARN; icon=$I_GAME ;;
+        LOCK) mode_bg=$WARN; icon=$I_LOCK ;;
+        *) mode_bg=$ACCENT; icon=$I_PTR ;;
     esac
-    line=$(block mode "$mode" "$INK" "$mode_bg")
+    line=$(block mode "$(ic "$icon")" "$INK" "$mode_bg")
     if [ -s "$RGB_RUN/mods" ]; then
         line="$line,$(block mods "$(clean < "$RGB_RUN/mods")" "$TEAL")"
     fi
     if [ -e "$RGB_RUN/btkbd" ]; then
-        line="$line,$(block btkbd 'BT KBD' "$INK" "$TEAL")"
+        line="$line,$(block btkbd "$(ic "$I_BT")$(ic "$I_KBD")" "$INK" "$TEAL")"
     fi
     if [ -s "$RGB_RUN/toast" ] && [ $((now - $(stat -c %Y "$RGB_RUN/toast"))) -lt 4 ]; then
         line="$line,$(block toast "$(clean < "$RGB_RUN/toast")" "$TEAL")"
     fi
+    vol=$(volume)
+    [ -n "$vol" ] && line="$line,$(block volume "$vol")"
+    case $(cat "$RGB_RUN/bt" 2>/dev/null) in
+        connected) line="$line,$(block bluetooth "$(ic "$I_BT")" "$TEAL")" ;;
+        on) line="$line,$(block bluetooth "$(ic "$I_BT")")" ;;
+        *) line="$line,$(block bluetooth "$(ic "$I_BT_OFF")" "$DIM")" ;;
+    esac
+    w=$(wifi)
+    if [ "$w" = "$I_WIFI_OFF" ]; then wc=$DIM; else wc=''; fi
+    w=$(ic "$w")
     bat=$(battery)
     cap=$(cat "$RGB_RUN/battery" 2>/dev/null || echo 100)
     if [ "$cap" -le 10 ]; then batc=$WARN; else batc=''; fi
-    line="$line,$(block wifi "$(wifi)"),$(block battery "${bat:-bat ?}" "$batc"),$(block clock "$(date +%H:%M)")"
+    line="$line,$(block wifi "$w" "$wc"),$(block battery "${bat:-$(ic "$(nth 0 "$I_BAT")") ?}" "$batc"),$(block clock "$(date +%H:%M)")"
     printf '[%s],\n' "$line"
     sleep 1
 done

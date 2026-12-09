@@ -16,17 +16,25 @@ esac
 if command -v wpctl >/dev/null 2>&1; then
     # The "Sinks:" block of `wpctl status`: lines like
     #   │  *   47. Built-in Audio Analog Stereo   [vol: 0.40]
-    id=$(wpctl status | awk -v want="$1" '
+    find_sink() { wpctl status 2>/dev/null | awk -v want="$1" '
         /Sinks:/ { on = 1; next }
         on && /(├─|└─)/ { exit }
+        on && /Dummy Output/ { next }    # PipeWire placeholder, not a device
         on && match($0, /[0-9]+\. /) {
             id = substr($0, RSTART, RLENGTH - 2)
             hdmi = tolower($0) ~ /hdmi/
             if ((want == "hdmi") == hdmi) { print id; exit }
-        }')
-    [ -n "$id" ] || { toast "No $1 sound output found"; exit 1; }
+        }'; }
+    # At login kanshi runs this before PipeWire has found the sound card:
+    # wait up to 15 s, and only complain if it never shows up.
+    tries=0
+    until id=$(find_sink "$1") && [ -n "$id" ]; do
+        tries=$((tries + 1))
+        [ "$tries" -le 15 ] || { toast "No $1 sound output found"; exit 1; }
+        sleep 1
+    done
     wpctl set-default "$id"
-    toast "Sound: $1"
+    [ "$tries" -eq 0 ] && toast "Sound: $1"
     exit 0
 fi
 

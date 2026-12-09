@@ -3,16 +3,18 @@
 # PWR-2). R3 opens the root menu; padd switches the gamepad to menu mode while
 # a menu is open: Up/Down move, A or Right opens, B or Left goes back.
 #
-# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|power|windows]
+# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|help|power|windows]
 . "$(dirname "$0")/rgb-lib.sh"
 
 TERM_CMD=${TERMINAL:-foot}
 GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/games   # "Name|command" per line
+SYS_GAMES=/usr/share/rgb20sx/games                           # the image's own, same format
 BACKLIGHT=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n 1)
+HELP_FILE=/usr/share/rgb20sx/controls.txt                    # [section] pages
 
 root() {
-    c=$(printf '%s\n' "Apps ›" "Terminal" "Files (mc)" "Games ›" "WiFi ›" \
-        "Bluetooth ›" "Display ›" "Screenshot" "Reload sway" "Power ›" |
+    c=$(printf '%s\n' "Terminal" "Files (mc)" "Apps ›" "Games ›" "WiFi ›" \
+        "Bluetooth ›" "Display ›" "Help ›" "Power ›" |
         menu "rgb20sx ›") || exit 0
     case $c in
         "Apps ›") apps ;;
@@ -22,8 +24,7 @@ root() {
         "WiFi ›") wifi ;;
         "Bluetooth ›") bluetooth ;;
         "Display ›") display ;;
-        Screenshot) exec "$(dirname "$0")/rgb-shot" ;;
-        "Reload sway") exec swaymsg reload ;;
+        "Help ›") help ;;
         "Power ›") power ;;
     esac
 }
@@ -31,25 +32,31 @@ root() {
 apps() {
     # vim in the dev image, nano in minimal
     editor=$(command -v vim || command -v vi || command -v nano || echo vi)
-    c=$(printf '%s\n' "Terminal" "Editor (${editor##*/})" "Files (mc)" "Media (browse with mc)" "‹ Back" |
+    c=$(printf '%s\n' "Terminal" "Editor (${editor##*/})" "Files (mc)" "Media (browse with mc)" \
+        "System monitor (htop)" "‹ Back" |
         menu "rgb20sx › Apps ›") || { root; exit 0; }
     case $c in
         Terminal) exec $TERM_CMD ;;
         "Editor ("*) exec $TERM_CMD -e "$editor" ;;
         "Files (mc)") exec $TERM_CMD -e mc ;;
         "Media (browse with mc)") exec $TERM_CMD -e mc "$HOME/media" ;;
+        "System monitor (htop)") exec $TERM_CMD -e htop ;;
         *) root ;;
     esac
 }
 
+# Games: the image's own list ($SYS_GAMES), then the user's "Name|command"
+# lines from $GAMES_FILE.
 games() {
-    if [ ! -s "$GAMES_FILE" ]; then
+    list=$(cat "$SYS_GAMES" "$GAMES_FILE" 2>/dev/null | grep -v '^#' | grep '|')
+    if [ -z "$list" ]; then
         toast "No games yet: add 'Name|command' lines to $GAMES_FILE"
         exit 0
     fi
-    c=$( { cut -d'|' -f1 "$GAMES_FILE"; echo "‹ Back"; } | menu "rgb20sx › Games ›") || { root; exit 0; }
-    [ "$c" = "‹ Back" ] && root
-    cmd=$(grep -m1 "^$c|" "$GAMES_FILE" | cut -d'|' -f2-)
+    c=$( { printf '%s\n' "$list" | cut -d'|' -f1; echo "‹ Back"; } |
+         menu "rgb20sx › Games ›") || { root; exit 0; }
+    [ "$c" = "‹ Back" ] && { root; exit 0; }
+    cmd=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
     [ -n "$cmd" ] && exec sh -c "$cmd"
 }
 
@@ -71,9 +78,7 @@ wifi() {
             if [ "$sec" = open ] || iwctl known-networks list 2>/dev/null | iw_clean | grep -qx "$ssid.*"; then
                 iwctl station wlan0 connect "$ssid" >/dev/null 2>&1
             else
-                "$(dirname "$0")/rgb-osk" show
-                pass=$(: | menu "Passphrase for $ssid:" -x indicator) || exit 0
-                "$(dirname "$0")/rgb-osk" hide
+                pass=$(ask "Passphrase for $ssid:" -x indicator) || exit 0
                 iwctl --passphrase "$pass" station wlan0 connect "$ssid" >/dev/null 2>&1
             fi && toast "Connected to $ssid" || toast "Could not connect to $ssid"
             ;;
@@ -115,7 +120,13 @@ pair() {
 }
 
 display() {
-    c=$(printf '%s\n' "Brighter" "Dimmer" "‹ Back" | menu "rgb20sx › Display ›") || { root; exit 0; }
+    c=$(printf '%s\n' "Brighter" "Dimmer" "Screenshot" "Reload sway" "‹ Back" |
+        menu "rgb20sx › Display ›") || { root; exit 0; }
+    case $c in
+        Screenshot) exec "$(dirname "$0")/rgb-shot" ;;
+        "Reload sway") exec swaymsg reload ;;
+        "‹ Back") root; exit 0 ;;
+    esac
     [ -n "$BACKLIGHT" ] || { toast "No backlight found"; exit 0; }
     max=$(cat "$BACKLIGHT/max_brightness"); cur=$(cat "$BACKLIGHT/brightness")
     step=$((max / 10)); [ "$step" -gt 0 ] || step=1
@@ -125,6 +136,22 @@ display() {
         *) root ;;
     esac
     echo "$new" > "$BACKLIGHT/brightness" && display
+}
+
+# Help: the control scheme from $HELP_FILE, one page per [section].
+help() {
+    c=$( { sed -n 's/^\[\(.*\)\]$/\1/p' "$HELP_FILE" 2>/dev/null; echo "‹ Back"; } |
+         menu "rgb20sx › Help ›") || { root; exit 0; }
+    [ "$c" = "‹ Back" ] && { root; exit 0; }
+    help_page "$c"
+}
+
+help_page() {
+    # Choosing a line keeps the page open; B or "‹ Back" returns to Help.
+    c=$( { awk -v s="[$1]" '$0 == s { on = 1; next } /^\[/ { on = 0 }
+                            on && NF && !/^#/' "$HELP_FILE"; echo "‹ Back"; } |
+         menu "Help › $1 ›") || { help; exit 0; }
+    if [ "$c" = "‹ Back" ]; then help; else help_page "$1"; fi
 }
 
 power() {
@@ -149,6 +176,6 @@ windows() {
 }
 
 case ${1:-root} in
-    root|apps|games|wifi|bluetooth|display|power|windows) "${1:-root}" ;;
-    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|power|windows]" >&2; exit 2 ;;
+    root|apps|games|wifi|bluetooth|display|help|power|windows) "${1:-root}" ;;
+    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|help|power|windows]" >&2; exit 2 ;;
 esac

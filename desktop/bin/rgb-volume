@@ -13,9 +13,10 @@ if command -v wpctl >/dev/null 2>&1; then
         mute) wpctl set-mute "$sink" toggle ;;
         *) echo "usage: $0 up|down|mute" >&2; exit 2 ;;
     esac
-    # "Volume: 0.45" or "Volume: 0.45 [MUTED]"
-    vol=$(wpctl get-volume "$sink" | awk '{ printf "%d%%", $2 * 100 + 0.5; if ($3) printf " (muted)" }')
-    toast "Volume $vol"
+    # "Volume: 0.45" or "Volume: 0.45 [MUTED]" -> "45" or "45 muted" for the
+    # bar, which shows it at once (no toast needed).
+    wpctl get-volume "$sink" | awk '{ printf "%d", $2 * 100 + 0.5; if ($3) printf " muted"; print "" }' \
+        > "$RGB_RUN/volume"
     exit 0
 fi
 
@@ -30,5 +31,5 @@ case $1 in
     mute) amixer -q sset "$ctl" toggle ;;
     *) echo "usage: $0 up|down|mute" >&2; exit 2 ;;
 esac
-vol=$(amixer sget "$ctl" | sed -n 's/.*\[\([0-9]*%\)\].*/\1/p' | head -n 1)
-toast "Volume $vol"
+amixer sget "$ctl" | awk -F'[][]' '/%/ { v = $2; sub(/%/, "", v); m = ($0 ~ /\[off\]/) ? " muted" : ""; print v m; exit }' \
+    > "$RGB_RUN/volume"
