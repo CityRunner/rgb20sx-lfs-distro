@@ -24,7 +24,7 @@ There are two flavours:
 
 | Flavour | What's in it | Download |
 | --- | --- | --- |
-| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, mc, mpv, chafa, nano, htop, fastfetch, NetHack | measured in CI |
+| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, mc, chafa, nano, htop, fastfetch, NetHack | measured in CI |
 | **dev** | Adds compilers (`base-devel`), gdb, git, vim, man pages and SSH | about 320 MB |
 
 Anything from the dev list can be added to minimal later:
@@ -60,7 +60,7 @@ xz -dc out/rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync 
 - R3 opens the menu. WiFi (impala) and Bluetooth (bluetui) are in it; L3
   shows the on-screen keyboard for passwords. Controls: R3 › Help, or the
   control map in [`docs/requirements.md`](docs/requirements.md).
-- Media in the terminal: `rgb-media FILE` (pictures, video, music), or
+- Pictures and music in the terminal: `rgb-media FILE` (no video), or
   Enter on the file in mc (R3 › Apps › Media opens mc in `~/media`).
 - Updates: `sudo pacman -Syu` for packages. The kernel is ours, not a
   package: a new kernel comes with a new image. **Writing a new image

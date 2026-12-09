@@ -61,7 +61,7 @@ else
 fi
 
 # The terminal programs the menus start, and the media players.
-for c in fzf impala bluetui wiremix fastfetch mpv chafa htop mc nethack; do
+for c in fzf impala bluetui wiremix fastfetch chafa pw-play htop mc nethack; do
     command -v "$c" >/dev/null || bad "$c is not installed"
 done
 
@@ -78,26 +78,13 @@ else
     bad "rgbmenu-open did not open the menu window"
 fi
 
-# Media: chafa draws a screenshot as sixels, mpv draws a test pattern as
-# sixels (both start with ESC P).
+# Media: chafa draws a screenshot as sixels (they start with ESC P).
 if grim "$rt/shot.png" 2>/dev/null; then
     chafa --format sixels -s 40x12 "$rt/shot.png" > "$rt/chafa.out" 2>&1
     # (after a cursor-hiding escape)
     if grep -q "$(printf '\033P')" "$rt/chafa.out"; then say "chafa: sixel output"
     else bad "chafa produced no sixels: $(head -c 200 "$rt/chafa.out")"; fi
 fi
-# mpv: try the sixel settings rgb-media uses, then the fixed-palette default
-# (which has hit an assertion with this libsixel), and the text fallback.
-for opts in "--vo=sixel --vo-sixel-fixedpalette=no" "--vo=sixel" "--vo=tct"; do
-    # shellcheck disable=SC2086
-    mpv --really-quiet $opts --vo-sixel-cols=40 --vo-sixel-rows=12 --vo-tct-width=40 \
-        --vo-tct-height=12 --frames=2 --ao=null 'av://lavfi:testsrc=size=160x120:rate=5' \
-        > "$rt/mpv.out" 2>&1
-    st=$?
-    if [ $st -eq 0 ] && [ -s "$rt/mpv.out" ]; then say "mpv $opts: drew frames"
-    else say "WARNING: mpv $opts: exit $st: $(tr -d '\033' < "$rt/mpv.out" | tail -c 160)"; fi
-done
-
 # Each game in the image's Games list opens a window and stays up (NetHack:
 # its own foot terminal running the game).
 while IFS='|' read -r name cmd; do

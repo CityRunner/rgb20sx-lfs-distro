@@ -39,7 +39,7 @@ to change. [Status](#status) says which requirements the image meets so far.
 | Extra runtimes | None added on purpose; what Arch's packages bring (C, C++, Perl, Python 3) | Owner |
 | Battery | At least 2 h of mixed terminal use and light gaming | Owner |
 | LEDs | Red = charging (kernel trigger); green = on, slow blink while locked | Proposed |
-| Media | In the terminal: chafa (images), mpv with sixel output (video), mpv (audio) | Owner |
+| Media | In the terminal: chafa (pictures), pw-play (music); no video player | Owner |
 
 ## Hardware inventory
 
@@ -88,7 +88,7 @@ runs sway with menus and an on-screen keyboard driven by hardware buttons.
 | Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Icons (Symbols Nerd Font): mode badge, Bluetooth, volume, WiFi, battery; clock, short toasts |
 | Menus | fzf in a floating foot window (`rgbmenu-open`) | Root, Apps, Games, Display, Help, Power and window menus as shell scripts; R3 toggles |
 | WiFi, Bluetooth, mixer | impala, bluetui, wiremix in terminal tabs | Opened from the menu; letters through the on-screen keyboard |
-| Media | chafa, mpv (`rgb-media`) | Sixel graphics in foot; mc plays media files on Enter |
+| Media | chafa, pw-play (`rgb-media`) | Pictures as sixel graphics in foot, music through PipeWire; mc opens them on Enter |
 | On-screen keyboard | wvkbd on layer-shell | Its exclusive zone makes sway shrink tiled windows automatically |
 | Terminal | foot | Wayland-native, small, sixel graphics; IBM Plex Mono 15 px, 9 px cells: 80 columns, about 33 rows |
 | HDMI | kanshi | Profiles switch between panel-only and HDMI-only |
@@ -181,7 +181,7 @@ Each requirement has an ID so issues and commits can refer to it.
 - **AU-1** PipeWire's default output; volume keys change it with `wpctl` (plain ALSA as the fallback).
 - **AU-2** PipeWire's BlueZ support routes playback to a connected A2DP device; the default output follows the connection and falls back to the speaker on disconnect.
 - **AU-3** Output-only system: no capture path required.
-- **AU-4** Media in the terminal: images with chafa, video and audio with mpv (sixel output, software decode; video comfortable up to about 360p).
+- **AU-4** Media in the terminal: pictures with chafa (sixel graphics), music with pw-play (WAV, FLAC, Ogg Vorbis, Opus, MP3). No video: a player with FFmpeg adds about 330 MB.
 
 **WiFi**
 

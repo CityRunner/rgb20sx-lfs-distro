@@ -1,10 +1,23 @@
 #!/bin/sh
-# rgb-media -- show or play a file in the terminal (foot draws sixel graphics):
-#   images  chafa, fitted to the terminal; any key returns
-#   video   mpv drawing sixels (fine around 360p; 720p stutters on the A55s)
-#   audio   mpv without video, with its status line
-# mc runs this for media files (Enter in mc). Usage: rgb-media FILE...
+# rgb-media -- show or play a file in the terminal:
+#   images  chafa draws it as sixel graphics (foot shows them); any key returns
+#   audio   pw-play (PipeWire, through libsndfile: WAV, FLAC, Ogg Vorbis,
+#           Opus, MP3); Enter or Esc stops it
+# No video: the image has no video player (mpv with FFmpeg is ~330 MB).
+# mc runs this for media files (Enter or F3 in mc). Usage: rgb-media FILE...
 [ $# -gt 0 ] || { echo "usage: rgb-media FILE..." >&2; exit 2; }
+
+# Wait for one key, without echo; with a pid, also stop when it exits.
+wait_key() { # wait_key [pid]
+    old=$(stty -g)
+    stty -icanon -echo min 0 time 5          # read returns every 0.5 s
+    while :; do
+        k=$(dd bs=1 count=1 2>/dev/null)
+        [ -n "$k" ] && break
+        [ -n "${1:-}" ] && ! kill -0 "$1" 2>/dev/null && break
+    done
+    stty "$old"
+}
 
 for f in "$@"; do
     case $(file -b --mime-type -- "$f" 2>/dev/null) in
@@ -12,22 +25,16 @@ for f in "$@"; do
             clear
             chafa --format sixels --animate off -- "$f"
             printf '\n%s  (any key: back)' "${f##*/}"
-            # one key, without echo
-            old=$(stty -g); stty -icanon -echo min 1; dd bs=1 count=1 >/dev/null 2>&1
-            stty "$old"; echo ;;
-        video/*)
-            # Sixels with a palette per scene (mpv's fixed palette trips an
-            # assertion with Arch's libsixel). If sixel output fails, fall
-            # back to coloured text blocks (--vo=tct), which always works.
-            mpv --really-quiet --vo=sixel --vo-sixel-fixedpalette=no \
-                --profile=fast --hwdec=no -- "$f"
-            st=$?
-            if [ $st -ne 0 ] && [ $st -ne 4 ]; then     # 4: quit by the user
-                mpv --really-quiet --vo=tct --profile=fast --hwdec=no -- "$f"
-            fi ;;
+            wait_key; echo ;;
         audio/*)
-            mpv --no-video --term-osd-bar -- "$f" ;;
+            pw-play -- "$f" 2>/dev/null &
+            pid=$!
+            printf 'Playing %s  (Enter or Esc: stop)\n' "${f##*/}"
+            wait_key "$pid"
+            kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null ;;
+        video/*)
+            echo "rgb-media: no video player in this image: $f" >&2 ;;
         *)
-            echo "rgb-media: not an image, video or audio file: $f" >&2 ;;
+            echo "rgb-media: not an image or audio file: $f" >&2 ;;
     esac
 done

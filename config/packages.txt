@@ -44,10 +44,10 @@ pipewire-alsa
 pipewire-pulse
 alsa-utils
 
-# Media in the terminal, as sixel graphics in foot: chafa for images, mpv
-# for video (--vo=sixel) and audio. rgb-media picks one.
+# Media in the terminal: chafa draws images as sixel graphics in foot;
+# audio plays through PipeWire's pw-play (in pipewire, via libsndfile).
+# rgb-media picks one. No video player (mpv and FFmpeg add ~330 MB).
 chafa
-mpv
 
 # Games: NetHack (terminal, in the Games menu)
 nethack

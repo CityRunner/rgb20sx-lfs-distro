@@ -243,7 +243,7 @@ if [ -f "$R/etc/mc/mc.ext.ini" ]; then
       echo
       sed '1,/^Version=/d' "$R/etc/mc/mc.ext.ini"
     } > "$ext"
-    grep -q '^\[rgb20sx-video\]' "$ext" || die "mc.ext.ini: media rules missing"
+    grep -q '^\[rgb20sx-audio\]' "$ext" || die "mc.ext.ini: media rules missing"
 else
     die "mc's /etc/mc/mc.ext.ini not found (mc too old for mc.ext.ini?)"
 fi

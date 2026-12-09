@@ -4,7 +4,7 @@ The desktop described in [`docs/requirements.md`](../docs/requirements.md):
 sway, foot, kanshi, grim, iwd, BlueZ and PipeWire from Arch Linux ARM
 (`config/packages.txt`); the menus are fzf in a floating terminal, and WiFi,
 Bluetooth, the mixer and media are terminal programs (impala, bluetui,
-wiremix, mpv and chafa drawing sixels in foot); plus wvkbd with the patches and RGB20SX layout from
+wiremix, chafa drawing pictures as sixels in foot, pw-play for music); plus wvkbd with the patches and RGB20SX layout from
 [`patches/wvkbd`](../patches/wvkbd) (`wvkbd-rgb20sx`, compiled in the image).
 
 [`scripts/build-desktop.sh`](../scripts/build-desktop.sh) builds padd for the
@@ -22,13 +22,13 @@ it into the image: system files to their places, the per-user files into
 | `help/controls.txt` | `/usr/share/rgb20sx/controls.txt` | The control scheme, one `[section]` per mode; shown by Help in the menu |
 | `help/help.lesskey` | `/usr/share/rgb20sx/help.lesskey` | Esc leaves the Help pages in less (B or Select) |
 | `mc/ini`, `mc/gruvbox.ini` | `~/.config/mc/ini`, `~/.local/share/mc/skins/` | Gruvbox skin for mc, on the terminal's own palette |
-| `mc/media.ext.ini` | `~/.config/mc/mc.ext.ini` (merged) | Enter or F3 on a picture, video or song plays it with `rgb-media` |
+| `mc/media.ext.ini` | `~/.config/mc/mc.ext.ini` (merged) | Enter or F3 on a picture or song shows or plays it with `rgb-media` |
 | `games/games` | `/usr/share/rgb20sx/games` | The image's Games menu (`Name\|command` per line): NetHack |
 | `games/nethackrc` | `~/.nethackrc` | NetHack: curses interface (arrow keys move), colour |
 | `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, themed fzf menu |
 | `bin/rgbmenu` | `~/.local/bin/` | The menus as fzf lists: Root, Apps (editor, media, htop, wiremix, fastfetch), Games, Display (brightness, Screenshot, Reload sway), Help (pages in less), Power, window list; WiFi opens impala, Bluetooth bluetui |
 | `bin/rgbmenu-open` | `~/.local/bin/` | R3: opens rgbmenu in a floating terminal (app_id `rgbmenu`), or closes it |
-| `bin/rgb-media` | `~/.local/bin/` | Show or play a file in the terminal: chafa (images), mpv with sixels (video), mpv (audio) |
+| `bin/rgb-media` | `~/.local/bin/` | Show or play a file in the terminal: chafa (pictures, as sixels), pw-play (music: WAV, FLAC, Ogg, Opus, MP3); no video |
 | `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON): mode, modifiers, Bluetooth, volume, WiFi, battery and clock as Symbols Nerd Font icons |
 | `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle `wvkbd-rgb20sx` and tell padd |
 | `bin/rgb-shot` | `~/.local/bin/` | Screenshot with grim |
