@@ -16,8 +16,15 @@ for f in "$@"; do
             old=$(stty -g); stty -icanon -echo min 1; dd bs=1 count=1 >/dev/null 2>&1
             stty "$old"; echo ;;
         video/*)
+            # Sixels with a palette per scene (mpv's fixed palette trips an
+            # assertion with Arch's libsixel). If sixel output fails, fall
+            # back to coloured text blocks (--vo=tct), which always works.
             mpv --really-quiet --vo=sixel --vo-sixel-fixedpalette=no \
-                --profile=fast --hwdec=no -- "$f" ;;
+                --profile=fast --hwdec=no -- "$f"
+            st=$?
+            if [ $st -ne 0 ] && [ $st -ne 4 ]; then     # 4: quit by the user
+                mpv --really-quiet --vo=tct --profile=fast --hwdec=no -- "$f"
+            fi ;;
         audio/*)
             mpv --no-video --term-osd-bar -- "$f" ;;
         *)
