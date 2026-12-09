@@ -21,6 +21,11 @@ it into the image: system files to their places, the per-user files into
 | `fontconfig/local.conf` | `/etc/fonts/local.conf` | IBM Plex Mono as the system default (monospace, sans-serif, serif) |
 | `help/controls.txt` | `/usr/share/rgb20sx/controls.txt` | The control scheme, one `[section]` per mode; shown by Help in the menu |
 | `help/help.lesskey` | `/usr/share/rgb20sx/help.lesskey` | Esc leaves the Help pages in less (B or Select) |
+| `shell/bashrc` | `/usr/share/rgb20sx/bashrc` | Two-line powerline-style prompt (user, folder, git branch; exit status, run time, clock), tab titles, `ls` as eza with icons, coloured man pages, fastfetch once per boot |
+| `shell/user-bashrc` | `~/.bashrc` | Sources the above; your own lines go below it |
+| `shell/inputrc` | `~/.inputrc` | Coloured completion lists, case-insensitive completion |
+| `shell/nanorc` | `~/.config/nano/nanorc` | nano: syntax colours, line numbers, yellow bars |
+| `fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` | Small Arch logo, short list for 80 columns |
 | `mc/ini`, `mc/gruvbox.ini` | `~/.config/mc/ini`, `~/.local/share/mc/skins/` | Gruvbox skin for mc, on the terminal's own palette |
 | `mc/media.ext.ini` | `~/.config/mc/mc.ext.ini` (merged) | Enter or F3 on a picture or song shows or plays it with `rgb-media` |
 | `games/games` | `/usr/share/rgb20sx/games` | The image's Games menu (`Name\|command` per line): NetHack |

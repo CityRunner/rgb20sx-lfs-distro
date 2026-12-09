@@ -1,0 +1,4 @@
+# ~/.bashrc -- the RGB20SX shell setup (prompt, ls with icons, colours,
+# greeting) lives in /usr/share/rgb20sx/bashrc. Your own lines go below.
+[[ $- == *i* ]] || return
+[ -r /usr/share/rgb20sx/bashrc ] && . /usr/share/rgb20sx/bashrc

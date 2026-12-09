@@ -1,0 +1,26 @@
+// fastfetch on the RGB20SX (~/.config/fastfetch/config.jsonc): the small
+// Arch logo and a short list that fits 80 columns. Shown once per boot in
+// the first terminal (see /usr/share/rgb20sx/bashrc).
+{
+  "logo": {
+    "type": "builtin",
+    "source": "arch_small",
+    "color": { "1": "blue", "2": "blue" },
+    "padding": { "left": 1, "right": 2 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "yellow", "title": "blue" }
+  },
+  "modules": [
+    "title",
+    "os",
+    "kernel",
+    "uptime",
+    "packages",
+    "memory",
+    "disk",
+    "battery",
+    "wifi"
+  ]
+}

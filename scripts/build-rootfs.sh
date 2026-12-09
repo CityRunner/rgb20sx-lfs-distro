@@ -190,6 +190,25 @@ if [ "$RGB_MESA" = panfrost ]; then
         rm -rf $B
     "
 fi
+# ---------------------------------------------------------------------------
+log "chafa $CHAFA_VERSION with PNG, JPEG, GIF and WebP only"
+B=/var/tmp/chafa-build
+mkdir -p "$R$B"
+sed -e "s|@CHAFA_VERSION@|$CHAFA_VERSION|g" -e "s|@CHAFA_COMMIT@|$CHAFA_COMMIT|g" \
+    "$KIT/pkg/chafa-slim/PKGBUILD.in" > "$R$B/PKGBUILD"
+in_root /bin/bash -euo pipefail -c "
+    pacman -S --noconfirm --needed --asdeps git glib2 freetype2 libjpeg-turbo libwebp
+    useradd -r -M -d $B chafabuild
+    chown -R chafabuild $B
+    cd $B
+    runuser -u chafabuild -- env HOME=$B makepkg --nodeps --noconfirm --clean
+    pacman -U --noconfirm chafa-slim-*.pkg.tar.*
+    chafa --version | head -n 3 | sed 's/^/  /'
+    cd /
+    userdel chafabuild
+    rm -rf $B
+"
+
 # What the tarball had unpacked before NoExtract was set
 rm -rf "$R"/usr/share/doc/* "$R"/usr/share/gtk-doc "$R"/usr/share/help/* "$R"/usr/share/info/*
 find "$R/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alias -exec rm -rf {} +
@@ -286,7 +305,7 @@ in_root /bin/bash -euo pipefail -c "
     # below remove them along with the build tools and what came with the
     # generic kernel (mkinitcpio and friends).
     pacman -D --asdeps \$(pacman -Qqe) >/dev/null
-    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost $pkgs 2>/dev/null || true)
+    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim $pkgs 2>/dev/null || true)
     pacman -D --asexplicit \$keep >/dev/null
     # -tt: also packages that something lists only as an *optional*
     # dependency (compilers, Python, gdb are optdeps of half the system).

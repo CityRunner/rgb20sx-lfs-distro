@@ -28,7 +28,7 @@ to change. [Status](#status) says which requirements the image meets so far.
 | Game mode | Automatic from sway focus events, FN+Start overrides | Owner |
 | Bluetooth | Keyboard and headphones/speakers (A2DP) | Owner |
 | Audio | PipeWire + WirePlumber; ALSA tools for the codec | Proposed |
-| Look | Gruvbox dark colour scheme; IBM Plex Mono as the system font | Owner |
+| Look | Gruvbox dark colour scheme; IBM Plex Mono as the system font; powerline-style two-line prompt, eza listings with icons | Owner |
 | WiFi | iwd, managed in impala (TUI) | Owner |
 | Power, short press | Lock session and screen off; any button wakes, no secret | Owner |
 | Power, long press | Power menu (reboot, shut down) | Proposed |

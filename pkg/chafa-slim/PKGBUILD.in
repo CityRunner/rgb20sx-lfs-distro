@@ -1,0 +1,35 @@
+# chafa-slim -- chafa with only the image loaders the RGB20SX needs.
+# Filled in and built by scripts/build-rootfs.sh inside the image.
+#
+# Arch's chafa also loads AVIF, HEIF, JPEG XL, SVG and TIFF, which brings
+# librsvg, glycin, libheif, libavif, libjxl and their codecs. This build
+# keeps chafa's built-in PNG and GIF loaders plus JPEG and WebP.
+pkgname=chafa-slim
+pkgver=@CHAFA_VERSION@
+pkgrel=1
+pkgdesc="Character art and sixel image viewer (PNG, JPEG, GIF, WebP only)"
+arch=(aarch64)
+url="https://hpjansson.org/chafa/"
+license=(LGPL-3.0-or-later)
+depends=(glib2 freetype2 libjpeg-turbo libwebp)
+makedepends=(git)
+provides=("chafa=$pkgver")
+conflicts=(chafa)
+options=(!debug !lto)
+source=("chafa::git+https://github.com/hpjansson/chafa.git#commit=@CHAFA_COMMIT@")
+sha256sums=('SKIP')
+
+build() {
+  cd chafa
+  NOCONFIGURE=1 ./autogen.sh
+  ./configure --prefix=/usr --disable-static --disable-man \
+    --with-tools --with-jpeg --with-webp \
+    --without-avif --without-heif --without-jxl --without-svg --without-tiff
+  make
+}
+
+package() {
+  cd chafa
+  make DESTDIR="$pkgdir" install
+  rm -rf "$pkgdir"/usr/share/gtk-doc
+}

@@ -24,7 +24,7 @@ There are two flavours:
 
 | Flavour | What's in it | Download |
 | --- | --- | --- |
-| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, mc, chafa, nano, htop, fastfetch, NetHack | measured in CI |
+| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, mc, eza, chafa, nano, htop, fastfetch, NetHack | measured in CI |
 | **dev** | Adds compilers (`base-devel`), gdb, git, vim, man pages and SSH | about 320 MB |
 
 Anything from the dev list can be added to minimal later:
@@ -94,6 +94,7 @@ uploads the images with their size reports.
 | `config/rgb20sx.config` | Kernel config fragment on top of `defconfig`: adds what the device needs, switches off other SoC families, PCI, ACPI, hypervisors and other hardware it lacks |
 | `config/packages*.txt` | Arch packages: `packages.txt` in every image, `packages-dev.txt` for dev, `packages-build.txt` and `packages-mesa-build.txt` only while building |
 | `pkg/mesa-panfrost/` | PKGBUILD for Mesa with only the Mali (Panfrost) driver, no LLVM at run time |
+| `pkg/chafa-slim/` | PKGBUILD for chafa with only the PNG, JPEG, GIF and WebP loaders (no SVG, AVIF, HEIF, JPEG XL or TIFF libraries) |
 | `system/` | System files: fstab, autologin into sway, first-boot `/home` resize, udev rules for padd, iwd, zram, journal size |
 | `desktop/` | sway, kanshi, foot and mc configs, status bar, fzf menus, media player wrapper, helper scripts, padd (gamepad daemon), fontconfig |
 | `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |

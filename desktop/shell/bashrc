@@ -1,0 +1,144 @@
+# RGB20SX interactive bash: prompt, listings, colours. Installed as
+# /usr/share/rgb20sx/bashrc and sourced from ~/.bashrc.
+#
+# The prompt takes two lines, in the style of powerline themes: segments
+# for user, folder and git branch on the left; exit status, run time and
+# clock on the right; the command goes on the second line, so it gets all
+# 80 columns. Icons and segment arrows come from Symbols Nerd Font, colours
+# are Gruvbox dark (foot runs in 24-bit colour).
+
+[[ $- == *i* ]] || return
+
+# ---- Colours ---------------------------------------------------------------
+# _rgb_fg/_rgb_bg <rrggbb>: the escape for that 24-bit colour.
+_rgb_fg() { printf '\e[38;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
+_rgb_bg() { printf '\e[48;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
+_RGB_RESET=$'\e[0m'
+
+# Segment colours: background, text
+_RGB_USER=(cc241d fbf1c7)   # red
+_RGB_DIR=(076678 fbf1c7)    # faded blue, as the sway tabs
+_RGB_GIT=(689d6a 1d2021)    # aqua
+_RGB_STAT=(3c3836 b8bb26)   # bg1; green tick (red cross: fb4934)
+_RGB_TIME=(504945 fbf1c7)   # bg2
+
+_RGB_I_ARCH='' _RGB_I_DIR='' _RGB_I_HOME='' _RGB_I_GIT=''
+_RGB_I_OK='' _RGB_I_BAD='' _RGB_I_DUR='' _RGB_I_CLOCK=''
+_RGB_SEP='' _RGB_RSEP=''   # powerline arrows
+
+# ---- Pieces ----------------------------------------------------------------
+# The folder: ~ for home; past 32 characters, …/ and the last two parts.
+_rgb_dir() {
+    local d=${PWD/#$HOME/\~}
+    if (( ${#d} > 32 )); then
+        local tail=${d#"${d%/*/*}"/}
+        d="…/$tail"
+    fi
+    printf '%s' "$d"
+}
+
+# The git branch (or short commit) of the repository we are in, without
+# running git: read .git/HEAD in this folder or a parent.
+_rgb_git() {
+    local d=$PWD h
+    while [[ -n $d ]]; do
+        if [[ -f $d/.git/HEAD ]]; then
+            read -r h < "$d/.git/HEAD"
+            if [[ $h == ref:* ]]; then printf '%s' "${h##*/}"; else printf '%s' "${h:0:7}"; fi
+            return
+        fi
+        d=${d%/*}
+    done
+}
+
+# Microseconds as "0.12s", "12.3s" or "2m05s".
+_rgb_dur() {
+    local us=$1
+    if (( us < 10000000 )); then printf '%d.%02ds' $((us / 1000000)) $((us % 1000000 / 10000))
+    elif (( us < 60000000 )); then printf '%d.%ds' $((us / 1000000)) $((us % 1000000 / 100000))
+    else printf '%dm%02ds' $((us / 60000000)) $((us / 1000000 % 60)); fi
+}
+
+# ---- Timing and window titles ----------------------------------------------
+# DEBUG runs before each command: note when it started and show it in the
+# terminal's title (the sway tab).
+_rgb_preexec() {
+    [[ $BASH_COMMAND == _rgb_prompt* ]] && return
+    [[ -n ${_rgb_t0:-} ]] || _rgb_t0=${EPOCHREALTIME/[.,]/}
+    printf '\e]2;%s\a' "${BASH_COMMAND%% *}"
+}
+trap _rgb_preexec DEBUG
+
+# ---- The prompt --------------------------------------------------------------
+_rgb_prompt() {
+    local st=$? now=${EPOCHREALTIME/[.,]/} left='' plain='' right='' rplain=''
+    local prev='' bg fg text dur git
+
+    # Left: a segment is " text " on its colour, joined by arrows.
+    seg() { # seg <bg> <fg> <text>
+        if [[ -n $prev ]]; then
+            left+="\[$(_rgb_fg "$prev")$(_rgb_bg "$1")\]$_RGB_SEP"; plain+="$_RGB_SEP"
+        fi
+        left+="\[$(_rgb_bg "$1")$(_rgb_fg "$2")\] $3 "; plain+=" $3 "
+        prev=$1
+    }
+    seg "${_RGB_USER[@]}" "$_RGB_I_ARCH $USER"
+    if [[ $PWD == "$HOME" ]]; then seg "${_RGB_DIR[@]}" "$_RGB_I_HOME ~"
+    else seg "${_RGB_DIR[@]}" "$_RGB_I_DIR $(_rgb_dir)"; fi
+    git=$(_rgb_git)
+    [[ -n $git ]] && seg "${_RGB_GIT[@]}" "$_RGB_I_GIT $git"
+    left+="\[$_RGB_RESET$(_rgb_fg "$prev")\]$_RGB_SEP\[$_RGB_RESET\]"; plain+="$_RGB_SEP"
+
+    # Right: exit status, how long the last command took, the time.
+    rseg() { # rseg <bg> <fg> <text>
+        right+="$(_rgb_fg "$1")$_RGB_RSEP$(_rgb_bg "$1")$(_rgb_fg "$2") $3 "; rplain+="$_RGB_RSEP $3 "
+    }
+    if (( st == 0 )); then rseg "${_RGB_STAT[@]}" "$_RGB_I_OK"
+    else rseg "${_RGB_STAT[0]}" fb4934 "$_RGB_I_BAD $st"; fi
+    if [[ -n ${_rgb_t0:-} ]]; then
+        dur=$(_rgb_dur $((now - _rgb_t0)))
+        rseg 3c3836 fabd2f "$_RGB_I_DUR $dur"
+    fi
+    rseg "${_RGB_TIME[@]}" "$_RGB_I_CLOCK $(printf '%(%H:%M)T' -1)"
+    right+=$_RGB_RESET
+    unset _rgb_t0
+
+    # Right-aligned on the same line, if it fits beside the left part.
+    local cols=${COLUMNS:-80} line1=$left
+    if (( ${#plain} + ${#rplain} + 1 <= cols )); then
+        line1="\[\e7\e[$((cols - ${#rplain} + 1))G$right\e8\]$left"
+    fi
+    local arrow=fabd2f; (( st == 0 )) || arrow=fb4934
+    PS1="$line1\n\[$(_rgb_fg "$arrow")\]❯\[$_RGB_RESET\] "
+
+    # The tab title: the folder.
+    printf '\e]2;%s\a' "$(_rgb_dir)"
+}
+PROMPT_COMMAND=_rgb_prompt
+
+# ---- Listings ----------------------------------------------------------------
+eval "$(dircolors -b 2>/dev/null)"          # LS_COLORS for completion and ls
+if command -v eza >/dev/null; then
+    # eza: icons (Symbols Nerd Font), folders first, colours by type
+    alias ls='eza --group-directories-first --icons=auto'
+    alias ll='ls -l --git'
+    alias la='ls -la --git'
+    alias lt='ls --tree --level=2'
+else
+    alias ls='ls --color=auto --group-directories-first'
+    alias ll='ls -l' la='ls -la'
+fi
+alias grep='grep --color=auto'
+
+# ---- Man pages and less --------------------------------------------------------
+# Headings yellow, options blue (man-db is in the dev image).
+export MANPAGER='less -R --use-color -Dd+y -Du+b'
+export MANROFFOPT='-P -c'
+
+# ---- Greeting ------------------------------------------------------------------
+# fastfetch with a small Arch logo, in the first terminal after each boot.
+if [[ -n ${XDG_RUNTIME_DIR:-} && ! -e $XDG_RUNTIME_DIR/rgb20sx/greeted ]] &&
+   command -v fastfetch >/dev/null; then
+    mkdir -p "$XDG_RUNTIME_DIR/rgb20sx" && : > "$XDG_RUNTIME_DIR/rgb20sx/greeted"
+    fastfetch
+fi

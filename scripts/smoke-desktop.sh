@@ -61,7 +61,7 @@ else
 fi
 
 # The terminal programs the menus start, and the media players.
-for c in fzf impala bluetui wiremix fastfetch chafa pw-play htop mc nethack; do
+for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop mc nethack; do
     command -v "$c" >/dev/null || bad "$c is not installed"
 done
 
@@ -85,6 +85,13 @@ if grim "$rt/shot.png" 2>/dev/null; then
     if grep -q "$(printf '\033P')" "$rt/chafa.out"; then say "chafa: sixel output"
     else bad "chafa produced no sixels: $(head -c 200 "$rt/chafa.out")"; fi
 fi
+# The shell setup: an interactive bash builds the two-line prompt.
+out=$(HOME=$HOME XDG_RUNTIME_DIR=$rt bash -i -c '_rgb_prompt; printf "%s" "${PS1@P}"' 2>&1 </dev/null)
+case $out in
+    *$(printf '\342\235\257')*) say "shell prompt built" ;;
+    *) bad "shell prompt not built: $(printf '%s' "$out" | tail -c 200)" ;;
+esac
+
 # Each game in the image's Games list opens a window and stays up (NetHack:
 # its own foot terminal running the game).
 while IFS='|' read -r name cmd; do

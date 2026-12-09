@@ -1,0 +1,10 @@
+# ~/.inputrc -- readline (bash) on the RGB20SX
+$include /etc/inputrc
+# Completion lists coloured like ls, the typed part highlighted
+set colored-stats on
+set colored-completion-prefix on
+set visible-stats on
+set mark-symlinked-directories on
+# Easier with the on-screen keyboard: case does not matter, one Tab lists
+set completion-ignore-case on
+set show-all-if-ambiguous on

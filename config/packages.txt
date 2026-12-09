@@ -13,6 +13,7 @@ grim
 jq
 mc                       # file manager, also plays media (rgb-media)
 fzf                      # the menus (rgbmenu) in a floating terminal
+eza                      # ls with icons and colours (aliased in the shell)
 impala                   # WiFi TUI for iwd (WiFi in the menu)
 bluetui                  # Bluetooth TUI (Bluetooth in the menu)
 wiremix                  # PipeWire mixer TUI (Apps > Sound mixer)
@@ -44,10 +45,10 @@ pipewire-alsa
 pipewire-pulse
 alsa-utils
 
-# Media in the terminal: chafa draws images as sixel graphics in foot;
-# audio plays through PipeWire's pw-play (in pipewire, via libsndfile).
-# rgb-media picks one. No video player (mpv and FFmpeg add ~330 MB).
-chafa
+# Media in the terminal: chafa draws images as sixel graphics in foot (our
+# own slim build, pkg/chafa-slim: PNG, JPEG, GIF, WebP); audio plays through
+# PipeWire's pw-play (in pipewire, via libsndfile). rgb-media picks one.
+# No video player (mpv and FFmpeg add ~330 MB).
 
 # Games: NetHack (terminal, in the Games menu)
 nethack
