@@ -8,7 +8,7 @@
 
 set $mod Mod4
 set $term foot
-set $menu ~/.local/bin/rgbmenu
+set $menu ~/.local/bin/rgbmenu-open
 set $bin ~/.local/bin
 
 # ---- Look -------------------------------------------------------------------
@@ -126,7 +126,8 @@ bindsym $mod+Shift+r reload
 # Never let the screen blank under a focused full-screen game or video.
 for_window [all] inhibit_idle fullscreen
 # The pairing helper and menus' terminals float centred, like dialogs.
-for_window [app_id="^rgb-dialog$"] floating enable, resize set 680 520, move position center
+# rgbmenu: fzf menus in a floating terminal in the middle of the screen
+for_window [app_id="^rgbmenu$"] floating enable, resize set 600 540, move position center
 
 # ---- Bar --------------------------------------------------------------------
 bar {

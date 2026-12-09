@@ -60,6 +60,36 @@ else
     bad "rgbstatus printed no valid status line: $first"
 fi
 
+# The terminal programs the menus start, and the media players.
+for c in fzf impala bluetui wiremix fastfetch mpv chafa htop mc nethack; do
+    command -v "$c" >/dev/null || bad "$c is not installed"
+done
+
+# R3's menu: rgbmenu-open opens a floating terminal (app_id rgbmenu) and a
+# second call closes it.
+rgbmenu-open >/dev/null 2>&1 &
+sleep 2
+if swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"'; then
+    say "menu window opened"
+    rgbmenu-open; sleep 1
+    swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"' &&
+        bad "menu window did not close on the second R3" || say "menu window closed"
+else
+    bad "rgbmenu-open did not open the menu window"
+fi
+
+# Media: chafa draws a screenshot as sixels, mpv draws a test pattern as
+# sixels (both start with ESC P).
+if grim "$rt/shot.png" 2>/dev/null; then
+    chafa --format sixels -s 40x12 "$rt/shot.png" > "$rt/chafa.out" 2>&1
+    if head -c 2 "$rt/chafa.out" | grep -q "$(printf '\033P')"; then say "chafa: sixel output"
+    else bad "chafa produced no sixels: $(head -c 200 "$rt/chafa.out")"; fi
+fi
+mpv --really-quiet --vo=sixel --vo-sixel-cols=40 --vo-sixel-rows=12 --frames=2 \
+    --ao=null 'av://lavfi:testsrc=size=160x120:rate=5' > "$rt/mpv.out" 2>&1
+if grep -q "$(printf '\033P')" "$rt/mpv.out"; then say "mpv: sixel output"
+else say "WARNING: mpv drew no sixels here: $(tr -d '\033' < "$rt/mpv.out" | head -c 200)"; fi
+
 # Each game in the image's Games list opens a window and stays up (NetHack:
 # its own foot terminal running the game).
 while IFS='|' read -r name cmd; do
@@ -72,6 +102,21 @@ while IFS='|' read -r name cmd; do
 done < /usr/share/rgb20sx/games
 
 pgrep -x rgbstatus >/dev/null || pgrep -f 'rgbstatus' >/dev/null && say "rgbstatus running" || bad "rgbstatus not running"
+
+# Last, as resizing the headless output may upset sway.
+# The terminal is 80 columns wide on the 720 px panel (font 15 px). Try to
+# give the headless output the panel's size first.
+swaymsg output HEADLESS-1 mode --custom 720x720 >/dev/null 2>&1 && sleep 1
+rm -f "$rt/size"
+foot --app-id smoke-size sh -c "stty size > '$rt/size'; sleep 1" >/dev/null 2>&1 &
+for _ in $(seq 20); do [ -s "$rt/size" ] && break; sleep 0.2; done
+size=$(cat "$rt/size" 2>/dev/null)
+case $size in
+    *" 80") say "terminal size: $size (rows cols)" ;;
+    *) say "WARNING: terminal size is '${size:-unknown}' here, not 80 columns" \
+           "(the headless output is not 720 px wide)" ;;
+esac
+
 
 swaymsg exit >/dev/null 2>&1; sleep 1; kill "$sway_pid" 2>/dev/null
 pkill -u "$(id -u)" -x wvkbd-rgb20sx 2>/dev/null

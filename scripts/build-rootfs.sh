@@ -232,6 +232,22 @@ done
 # sources, compiled below.
 "$KIT/scripts/build-desktop.sh" --install "$R"
 
+# mc reads one extension file: the user's replaces the system's. Make the
+# user's from ours (media to rgb-media) in front of mc's own rules, before
+# useradd copies /etc/skel.
+if [ -f "$R/etc/mc/mc.ext.ini" ]; then
+    ext="$R/etc/skel/.config/mc/mc.ext.ini"
+    mkdir -p "${ext%/*}"
+    { sed -n '1,/^Version=/p' "$R/etc/mc/mc.ext.ini"
+      grep -v '^#' "$R/usr/share/rgb20sx/mc-media.ext.ini"
+      echo
+      sed '1,/^Version=/d' "$R/etc/mc/mc.ext.ini"
+    } > "$ext"
+    grep -q '^\[rgb20sx-video\]' "$ext" || die "mc.ext.ini: media rules missing"
+else
+    die "mc's /etc/mc/mc.ext.ini not found (mc too old for mc.ext.ini?)"
+fi
+
 log "Kernel modules $krel"
 mkdir -p "$R/usr/lib/modules"
 rm -rf "$R/usr/lib/modules/$krel"

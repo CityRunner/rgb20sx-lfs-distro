@@ -15,7 +15,7 @@ L1 / R1        Previous / next tab
 L2 (hold)      Slow, precise pointer
 R2 (hold)      Terminal layer, see the R2+ lines
 L3             Show the on-screen keyboard
-R3             This menu
+R3             The menu
 Select/Start   Esc / Enter
 Volume +/-     Volume
 Power          Short: lock. Long: power menu
@@ -36,6 +36,17 @@ Select/Start   Esc / Enter
 D-pad up/down  Move through the list
 Right, A       Open or choose (Start too)
 Left, B        Back one level (Select, R3 too)
+
+[WiFi, Bluetooth, sound mixer]
+These are terminal programs: impala (WiFi),
+bluetui (Bluetooth) and wiremix (sound).
+?              Their own list of keys
+D-pad          Arrow keys: move in lists
+Y              Tab: next pane
+Start          Enter
+Select         Esc
+L3, then type  Letters, Space, passwords
+q (keyboard)   Quit
 
 [Game mode (GAME)]
 All buttons    Go to the game as a standard gamepad

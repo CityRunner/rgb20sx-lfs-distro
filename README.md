@@ -24,7 +24,7 @@ There are two flavours:
 
 | Flavour | What's in it | Download |
 | --- | --- | --- |
-| **minimal** (default) | The desktop and what it needs: sway, foot, menus, WiFi, Bluetooth, PipeWire, nano, htop, mc | about 180 MB |
+| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, mc, mpv, chafa, nano, htop, fastfetch, NetHack | measured in CI |
 | **dev** | Adds compilers (`base-devel`), gdb, git, vim, man pages and SSH | about 320 MB |
 
 Anything from the dev list can be added to minimal later:
@@ -57,8 +57,11 @@ xz -dc out/rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync 
 - It logs in as **`rgb`** on its own and starts sway. The password is
   **`rgb20sx`** (needed for `sudo`); change it with `passwd`.
 - `/home` grows to fill the card on the first boot.
-- WiFi: R3 › WiFi. Bluetooth: R3 › Bluetooth. Controls: the control map in
-  [`docs/requirements.md`](docs/requirements.md).
+- R3 opens the menu. WiFi (impala) and Bluetooth (bluetui) are in it; L3
+  shows the on-screen keyboard for passwords. Controls: R3 › Help, or the
+  control map in [`docs/requirements.md`](docs/requirements.md).
+- Media in the terminal: `rgb-media FILE` (pictures, video, music), or
+  Enter on the file in mc (R3 › Apps › Media opens mc in `~/media`).
 - Updates: `sudo pacman -Syu` for packages. The kernel is ours, not a
   package: a new kernel comes with a new image. **Writing a new image
   replaces the whole card, `/home` included**; copy your files off first.
@@ -92,7 +95,7 @@ uploads the images with their size reports.
 | `config/packages*.txt` | Arch packages: `packages.txt` in every image, `packages-dev.txt` for dev, `packages-build.txt` and `packages-mesa-build.txt` only while building |
 | `pkg/mesa-panfrost/` | PKGBUILD for Mesa with only the Mali (Panfrost) driver, no LLVM at run time |
 | `system/` | System files: fstab, autologin into sway, first-boot `/home` resize, udev rules for padd, iwd, zram, journal size |
-| `desktop/` | sway, kanshi and foot configs, status bar, bemenu menus, helper scripts, padd (gamepad daemon), fontconfig |
+| `desktop/` | sway, kanshi, foot and mc configs, status bar, fzf menus, media player wrapper, helper scripts, padd (gamepad daemon), fontconfig |
 | `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |
 | `boot/extlinux.conf.in` | Boot menu: normal, previous kernel, rescue shell |
 | `docs/requirements.md` | Requirements: decisions, hardware, control map, numbered requirements with status, risks |

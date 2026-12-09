@@ -1,0 +1,26 @@
+#!/bin/sh
+# rgb-media -- show or play a file in the terminal (foot draws sixel graphics):
+#   images  chafa, fitted to the terminal; any key returns
+#   video   mpv drawing sixels (fine around 360p; 720p stutters on the A55s)
+#   audio   mpv without video, with its status line
+# mc runs this for media files (Enter in mc). Usage: rgb-media FILE...
+[ $# -gt 0 ] || { echo "usage: rgb-media FILE..." >&2; exit 2; }
+
+for f in "$@"; do
+    case $(file -b --mime-type -- "$f" 2>/dev/null) in
+        image/*)
+            clear
+            chafa --format sixels --animate off -- "$f"
+            printf '\n%s  (any key: back)' "${f##*/}"
+            # one key, without echo
+            old=$(stty -g); stty -icanon -echo min 1; dd bs=1 count=1 >/dev/null 2>&1
+            stty "$old"; echo ;;
+        video/*)
+            mpv --really-quiet --vo=sixel --vo-sixel-fixedpalette=no \
+                --profile=fast --hwdec=no -- "$f" ;;
+        audio/*)
+            mpv --no-video --term-osd-bar -- "$f" ;;
+        *)
+            echo "rgb-media: not an image, video or audio file: $f" >&2 ;;
+    esac
+done

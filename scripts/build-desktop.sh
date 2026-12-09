@@ -121,11 +121,15 @@ build() {
     install -Dm644 "$KIT/desktop/fontconfig/local.conf" "$STAGE/etc/fonts/local.conf"
     install -Dm644 "$KIT/desktop/help/controls.txt" "$STAGE/usr/share/rgb20sx/controls.txt"
     install -Dm644 "$KIT/desktop/games/games" "$STAGE/usr/share/rgb20sx/games"
+    install -Dm644 "$KIT/desktop/help/help.lesskey" "$STAGE/usr/share/rgb20sx/help.lesskey"
+    install -Dm644 "$KIT/desktop/mc/media.ext.ini" "$STAGE/usr/share/rgb20sx/mc-media.ext.ini"
     local skel="$STAGE/etc/skel"
     install -Dm644 "$KIT/desktop/sway/config" "$skel/.config/sway/config"
     install -Dm644 "$KIT/desktop/kanshi/config" "$skel/.config/kanshi/config"
     install -Dm644 "$KIT/desktop/foot/foot.ini" "$skel/.config/foot/foot.ini"
     install -Dm644 "$KIT/desktop/games/nethackrc" "$skel/.nethackrc"
+    install -Dm644 "$KIT/desktop/mc/ini" "$skel/.config/mc/ini"
+    install -Dm644 "$KIT/desktop/mc/gruvbox.ini" "$skel/.local/share/mc/skins/gruvbox.ini"
     mkdir -p "$skel/.local/bin"
     for f in "$KIT"/desktop/bin/*; do
         case $f in

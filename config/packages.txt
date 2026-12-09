@@ -8,12 +8,15 @@ mesa
 sway
 swaybg
 foot
-bemenu
-bemenu-wayland
 kanshi
 grim
 jq
-mc                       # file manager in the Apps menu
+mc                       # file manager, also plays media (rgb-media)
+fzf                      # the menus (rgbmenu) in a floating terminal
+impala                   # WiFi TUI for iwd (WiFi in the menu)
+bluetui                  # Bluetooth TUI (Bluetooth in the menu)
+wiremix                  # PipeWire mixer TUI (Apps > Sound mixer)
+fastfetch                # system info (Apps > System info)
 polkit                   # lets the logged-in user power off and reboot
 
 # Libraries the patched wvkbd links against (it is built in the image, so
@@ -40,6 +43,11 @@ wireplumber
 pipewire-alsa
 pipewire-pulse
 alsa-utils
+
+# Media in the terminal, as sixel graphics in foot: chafa for images, mpv
+# for video (--vo=sixel) and audio. rgb-media picks one.
+chafa
+mpv
 
 # Games: NetHack (terminal, in the Games menu)
 nethack
