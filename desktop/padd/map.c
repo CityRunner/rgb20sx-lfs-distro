@@ -624,9 +624,14 @@ menu_down(struct padd *p, int code)
         break;
     case BTN_DPAD_LEFT:
     case PAD_B:
-    case BTN_THUMBR:
     case BTN_SELECT:
         tap(p, 0, KEY_ESC);
+        break;
+    case BTN_THUMBR:
+        /* R3 toggles the menu as in the other modes: it goes to sway (F13),
+         * not to the focused window, so it reaches a menu that lost focus
+         * or was hidden, and closes one that is open. */
+        tap(p, 0, WM_MENU);
         break;
     }
 }

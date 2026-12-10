@@ -1,0 +1,6 @@
+# The menu's WiFi and Bluetooth switches (Turn off / Turn on) run rfkill as
+# the desktop user. systemd's uaccess already lets the logged-in user use
+# /dev/rfkill; this makes it work outside a seat session too (group wheel,
+# which the desktop user is in). systemd-rfkill keeps the state across
+# reboots.
+KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="wheel", MODE="0664"

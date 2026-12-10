@@ -283,8 +283,10 @@ test_menu_mode(void)
     EXPECT("Right and A = Enter", "key 28 1|key 28 0|key 28 1|key 28 0|");
     press(BTN_DPAD_LEFT);
     press(BTN_SOUTH);
+    press(BTN_SELECT);
+    EXPECT("Left, B, Select = Esc", "key 1 1|key 1 0|key 1 1|key 1 0|key 1 1|key 1 0|");
     press(BTN_THUMBR);
-    EXPECT("Left, B, R3 = Esc", "key 1 1|key 1 0|key 1 1|key 1 0|key 1 1|key 1 0|");
+    EXPECT("R3 = menu toggle (F13), also in menu mode", "key 183 1|key 183 0|");
     press(BTN_NORTH);
     EXPECT("X does nothing in menus", "");
     map_ctl(&P, "mode pop", now);
