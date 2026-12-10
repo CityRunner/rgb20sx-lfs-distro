@@ -12,8 +12,12 @@ set $menu ~/.local/bin/rgbmenu-open
 set $bin ~/.local/bin
 
 # ---- Look -------------------------------------------------------------------
+# Colours: the theme's $th_* variables (rgb-theme writes this file; Display ›
+# Themes in the menu switches). The names are those of desktop/themes.
+include ~/.config/rgb20sx/theme/sway.conf
+
 font pango:IBM Plex Mono Semi-Bold 12
-output * bg #1d2021 solid_color
+output * bg $th_bar solid_color
 output DSI-1 scale 1
 seat seat0 xcursor_theme default 48
 
@@ -26,15 +30,14 @@ gaps inner 0
 focus_follows_mouse no
 mouse_warping none
 
-# Gruvbox dark (github.com/morhetz/gruvbox): bg0_h #1d2021, bg1 #3c3836,
-# bg2 #504945, fg0 #fbf1c7, fg1 #ebdbb2, fg3 #bdae93, fg4 #a89984,
-# blue #458588/#83a598, faded blue #076678, yellow #fabd2f, orange #fe8019,
-# red #cc241d, green #b8bb26. Selected tab = fg0 on faded blue (5.8:1).
-#                       border   background text     indicator child_border
-client.focused          #83a598  #076678    #fbf1c7  #b8bb26   #83a598
-client.focused_inactive #504945  #504945    #ebdbb2  #504945   #504945
-client.unfocused        #3c3836  #3c3836    #bdae93  #3c3836   #3c3836
-client.urgent           #cc241d  #cc241d    #fbf1c7  #cc241d   #cc241d
+# Focused tab: the selection colour; the other split's tab RAISED2,
+# inactive tabs RAISED. The focused window's border (the menu's, as tiled
+# windows have none) is BORDER.
+#                       border      background  text      indicator   child_border
+client.focused          $th_border  $th_sel     $th_on_sel $th_ok     $th_border
+client.focused_inactive $th_raised2 $th_raised2 $th_fg    $th_raised2 $th_raised2
+client.unfocused        $th_raised  $th_raised  $th_dim   $th_raised  $th_raised
+client.urgent           $th_urgent  $th_urgent  $th_bright $th_urgent $th_urgent
 
 # ---- Input ------------------------------------------------------------------
 input type:keyboard {
@@ -125,9 +128,9 @@ bindsym $mod+Shift+r reload
 # ---- Windows ----------------------------------------------------------------
 # Never let the screen blank under a focused full-screen game or video.
 for_window [all] inhibit_idle fullscreen
-# The pairing helper and menus' terminals float centred, like dialogs.
-# rgbmenu: fzf menus in a floating terminal in the middle of the screen
-for_window [app_id="^rgbmenu$"] floating enable, resize set 600 540, move position center
+# rgbmenu: fzf menus in a floating terminal in the middle of the screen,
+# with a 2 px border in the theme's BORDER colour, on every workspace.
+for_window [app_id="^rgbmenu$"] floating enable, border pixel 2, sticky enable, resize set 600 540, move position center
 
 # ---- Bar --------------------------------------------------------------------
 bar {
@@ -139,14 +142,14 @@ bar {
     binding_mode_indicator yes
     tray_output none
     colors {
-        background #1d2021
-        statusline #ebdbb2
-        separator  #504945
-        focused_workspace  #83a598 #076678 #fbf1c7
-        active_workspace   #504945 #504945 #ebdbb2
-        inactive_workspace #1d2021 #1d2021 #a89984
-        urgent_workspace   #cc241d #cc241d #fbf1c7
-        binding_mode       #fabd2f #fabd2f #1d2021
+        background $th_bar
+        statusline $th_fg
+        separator  $th_raised2
+        focused_workspace  $th_border  $th_sel     $th_on_sel
+        active_workspace   $th_raised2 $th_raised2 $th_fg
+        inactive_workspace $th_bar     $th_bar     $th_dim
+        urgent_workspace   $th_urgent  $th_urgent  $th_bright
+        binding_mode       $th_accent  $th_accent  $th_on_accent
     }
 }
 

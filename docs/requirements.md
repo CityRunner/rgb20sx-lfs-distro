@@ -28,7 +28,7 @@ to change. [Status](#status) says which requirements the image meets so far.
 | Game mode | Automatic from sway focus events, FN+Start overrides | Owner |
 | Bluetooth | Keyboard and headphones/speakers (A2DP) | Owner |
 | Audio | PipeWire + WirePlumber; ALSA tools for the codec | Proposed |
-| Look | Gruvbox dark colour scheme; IBM Plex Mono as the system font; powerline-style two-line prompt, eza listings with icons | Owner |
+| Look | Colour themes: Gruvbox (default), Nord, Dracula, switched from the menu; IBM Plex Mono as the system font; powerline-style two-line prompt, eza listings with icons | Owner |
 | WiFi | iwd, managed in impala (TUI) | Owner |
 | Power, short press | Lock session and screen off; any button wakes, no secret | Owner |
 | Power, long press | Power menu (reboot, shut down) | Proposed |
@@ -82,13 +82,13 @@ runs sway with menus and an on-screen keyboard driven by hardware buttons.
 
 | Role | Component | Notes |
 | --- | --- | --- |
-| Compositor | sway on wlroots | `workspace_layout tabbed`, IBM Plex Mono SemiBold 12 pt for tab titles, Gruvbox colours, no gaps |
+| Compositor | sway on wlroots | `workspace_layout tabbed`, IBM Plex Mono SemiBold 12 pt for tab titles, the theme's colours, no gaps |
 | Seat | libseat via systemd-logind | Gives sway the display and input; no separate seat daemon |
 | Bindings | `bindcode` 191–202 (F13–F24 sent by `padd`) | Key codes, not keysyms, so xkb can't remap them |
 | Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Icons (Symbols Nerd Font): mode badge, Bluetooth, volume, WiFi, battery; clock, short toasts |
-| Menus | fzf in a floating foot window (`rgbmenu-open`) | Root, Apps, Games, Display, Help, Power and window menus as shell scripts; R3 toggles |
+| Menus | fzf in a floating foot window (`rgbmenu-open`), titled "menu", 2 px border | Root, Apps, Games, WiFi, Bluetooth, Display (Themes), Help, Power and window menus as shell scripts; R3 toggles, and brings back a hidden menu |
 | WiFi, Bluetooth, mixer | impala, bluetui, wiremix in terminal tabs | Opened from the menu; letters through the on-screen keyboard |
-| Media | chafa, pw-play (`rgb-media`) | Pictures as sixel graphics in foot, music through PipeWire; mc opens them on Enter |
+| Media | chafa, pw-play (`rgb-media`) | Pictures as sixel graphics in foot, music through PipeWire; yazi previews pictures and opens both on Enter; samples in `~/media/samples` |
 | On-screen keyboard | wvkbd on layer-shell | Its exclusive zone makes sway shrink tiled windows automatically |
 | Terminal | foot | Wayland-native, small, sixel graphics; IBM Plex Mono 15 px, 9 px cells: 80 columns, about 33 rows |
 | HDMI | kanshi | Profiles switch between panel-only and HDMI-only |
@@ -115,7 +115,7 @@ and FN held is a window layer in every mode but Game.
 | L2 | Hold: precise pointer, ¼ speed | Ctrl, sticky | — | Raw |
 | R2 | Hold: terminal layer (above) | Alt, sticky | — | Raw |
 | L3 | Show on-screen keyboard | Hide on-screen keyboard | — | Raw |
-| R3 | Open root menu | Open root menu | Close menu | Raw |
+| R3 | Open root menu | Open root menu | Close menu (or bring back a hidden one) | Raw |
 | Select | Esc | Esc | Esc | Raw |
 | Start | Enter | Enter | Enter | Raw |
 | Volume + / − | Volume step; holding repeats | Same | Same | Same |
@@ -153,7 +153,7 @@ Each requirement has an ID so issues and commits can refer to it.
 - **UI-2** sway configured as in the compositor section; swaybar at the top fed by `rgbstatus`.
 - **UI-3** Fonts: IBM Plex Mono is the system default (fontconfig maps monospace, sans-serif and serif to it): SemiBold for the bar, tab titles and the on-screen keyboard; 15 px in foot (9 px cells: 80 columns across the 720 px panel), which also draws the menus; 48 px cursor. The kernel console keeps the Terminus 16x32 bitmap font, as the console cannot use TrueType.
 - **UI-4** Brightness adjustable in at least 10 steps and restored after reboot.
-- **UI-5** Gruvbox dark colours everywhere: sway, bar, menus, terminal, on-screen keyboard; every text and background pair at least 4.5:1.
+- **UI-5** One colour theme everywhere: sway, bar, menus, terminal, on-screen keyboard, prompt. Gruvbox, Nord and Dracula, switched in Menu › Display › Themes; open terminals change at once, the choice survives reboots. Text and background pairs at least 4.5:1 (dimmed icons and inactive tabs 3.4:1).
 
 **Input daemon (`padd`)**
 
@@ -186,13 +186,13 @@ Each requirement has an ID so issues and commits can refer to it.
 **WiFi**
 
 - **NET-1** iwd with built-in DHCP; networks remembered across reboots.
-- **NET-2** WiFi in impala (TUI for iwd): scan, connect, passphrases typed with the on-screen keyboard.
-- **NET-3** Signal and SSID shown in `rgbstatus`.
+- **NET-2** WiFi in impala (TUI for iwd): scan, connect, passphrases typed with the on-screen keyboard. Menu › WiFi turns the radio off (rfkill, kept across reboots) and on, showing only the switch that applies.
+- **NET-3** WiFi state in `rgbstatus`: off, on but not connected, or connected with the signal in four steps (link state from sysfs, signal from `iw`).
 
 **Bluetooth**
 
 - **BT-1** BlueZ with the RTL8723DS over UART; firmware from linux-firmware.
-- **BT-2** Pairing keyboards and A2DP headphones/speakers in bluetui (TUI for BlueZ).
+- **BT-2** Pairing keyboards and A2DP headphones/speakers in bluetui (TUI for BlueZ). Menu › Bluetooth turns the radio off (rfkill, kept across reboots) and on, showing only the switch that applies.
 - **BT-3** Paired devices reconnect automatically.
 
 **Power and lock**
@@ -273,7 +273,7 @@ with, and whether to publish images for others.
 - [Sxmo user guide](https://man.sr.ht/~anjan/sxmo-docs/USERGUIDE.md): sway and wvkbd driven by hardware buttons, the model for the menus
 - [wvkbd](https://github.com/jjsullivan5196/wvkbd), on-screen keyboard for wlroots
 - [Mesa](https://www.mesa3d.org/) and its Panfrost driver for Mali GPUs
-- [Gruvbox](https://github.com/morhetz/gruvbox), the colour scheme; [IBM Plex](https://github.com/IBM/plex), the font
+- [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com) and [Dracula](https://draculatheme.com), the colour themes; [IBM Plex](https://github.com/IBM/plex), the font
 - [Panfrost Wayland compositor milestone](https://gitlab.freedesktop.org/panfrost/mesa/-/milestones/1)
 - [`rk3566-powkiddy-rk2023.dtsi`](https://android-kvm.googlesource.com/linux/+/ebc9bee8814d12ec247de117aa2f7fd39ff11127/arch/arm64/boot/dts/rockchip/rk3566-powkiddy-rk2023.dtsi), the shared device tree
 - [RGB20SX device tree patch](https://patchwork.kernel.org/project/linux-rockchip/patch/20241001154016.87386-3-macroalpha82@gmail.com), linux-rockchip, Oct 2024

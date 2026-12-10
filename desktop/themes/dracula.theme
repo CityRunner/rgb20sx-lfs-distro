@@ -1,0 +1,26 @@
+# Dracula (draculatheme.com). A theme for rgb-theme, as gruvbox.theme.
+THEME_NAME=Dracula
+
+# Terminal: Dracula's own terminal palette
+BG=282a36 FG=f8f8f2 CURSOR=ff79c6 SELECTION=44475a
+C0=21222c C1=ff5555 C2=50fa7b C3=f1fa8c C4=bd93f9 C5=ff79c6 C6=8be9fd C7=f8f8f2
+C8=6272a4 C9=ff6e6e C10=69ff94 C11=ffffa5 C12=d6acff C13=ff92df C14=a4ffff C15=ffffff
+
+# Desktop
+BAR=21222c                 # darker than the background, as the bar
+RAISED=343746
+RAISED2=44475a             # current line
+DIM=7f8ab8                 # comment colour, brightened for text
+BRIGHT=ffffff
+ACCENT=ff79c6 ON_ACCENT=282a36   # pink
+SEL=bd93f9 ON_SEL=282a36         # purple
+BORDER=bd93f9
+INFO=8be9fd                # cyan
+WARN=ffb86c                # orange
+URGENT=ff5555 OK=50fa7b ERR=ff5555
+
+# Prompt segments: background and text
+P_USER=bd93f9 P_USER_FG=282a36
+P_DIR=44475a  P_DIR_FG=f8f8f2
+P_GIT=50fa7b  P_GIT_FG=282a36
+P_STAT=343746 P_TIME=44475a P_TIME_FG=f8f8f2 P_DUR=f1fa8c

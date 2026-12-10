@@ -25,6 +25,8 @@
 #      translations or (minimal) man pages
 #   2b. RGB_MESA=panfrost: build pkg/mesa-panfrost in the image and swap it
 #      in for Arch's mesa (the sweep below then removes llvm-libs)
+#   2c. build pkg/chafa-slim (images: PNG, JPEG, GIF, WebP only) and
+#      pkg/nethack-curses (NetHack with its curses interface)
 #   3. copy system/ (fstab, autologin, first-boot /home resize, iwd, zram),
 #      the desktop staging tree and our kernel modules; build the patched
 #      wvkbd inside; create $RGB_USER (groups wheel, input, video, audio)
@@ -121,12 +123,25 @@ in_root() {
         PATH=/usr/local/sbin:/usr/local/bin:/usr/bin "$@"
 }
 
-# Kept for good: never unpack documentation or translations (English stays);
-# the minimal flavour also leaves out man pages.
+# Kept for good: never unpack documentation or translations (English stays),
+# nor firmware other than the RTL8723DS WiFi's (Realtek's package has
+# dozens of chips) and the WiFi channel rules; Bluetooth's is ours, below.
+# The minimal flavour also leaves out man pages, introspection data (only
+# for building programs), hardware ID lists other than the monitors' (the
+# display code reads pnp.ids) and iconv's modules for encodings other than
+# Unicode's and the common Western ones (Latin-1 and -9, Windows-1252, the
+# DOS code pages zip uses for file names). The slimming step after the
+# sweep adds what the builds below still need: static libraries, locale
+# sources and binutils' files.
 noextract='NoExtract = usr/share/doc/* usr/share/gtk-doc/* usr/share/help/* usr/share/info/*
-NoExtract = usr/share/locale/* !usr/share/locale/locale.alias !usr/share/locale/en*'
+NoExtract = usr/share/locale/* !usr/share/locale/locale.alias !usr/share/locale/en*
+NoExtract = usr/lib/firmware/* !usr/lib/firmware/rtw88/ !usr/lib/firmware/rtw88/rtw8723d_fw.bin* !usr/lib/firmware/regulatory.db*'
 [ "$RGB_FLAVOUR" = minimal ] && noextract="$noextract
-NoExtract = usr/share/man/*"
+NoExtract = usr/share/man/*
+NoExtract = usr/share/gir-1.0/*
+NoExtract = usr/share/hwdata/* !usr/share/hwdata/pnp.ids
+NoExtract = usr/lib/gconv/* !usr/lib/gconv/gconv-modules !usr/lib/gconv/gconv-modules.d/ !usr/lib/gconv/gconv-modules.d/*
+NoExtract = !usr/lib/gconv/UTF-7.so !usr/lib/gconv/UTF-16.so !usr/lib/gconv/UTF-32.so !usr/lib/gconv/UNICODE.so !usr/lib/gconv/ISO8859-1.so !usr/lib/gconv/ISO8859-15.so !usr/lib/gconv/CP1252.so !usr/lib/gconv/IBM437.so !usr/lib/gconv/IBM850.so"
 awk -v add="$noextract" '{ print } /^\[options\]/ { print add }' "$R/etc/pacman.conf" > "$R/etc/pacman.conf.new"
 mv "$R/etc/pacman.conf.new" "$R/etc/pacman.conf"
 # Only for the build: pacman's free-space check can't see the chroot's
@@ -209,6 +224,27 @@ in_root /bin/bash -euo pipefail -c "
     rm -rf $B
 "
 
+# ---------------------------------------------------------------------------
+log "NetHack $NETHACK_VERSION with the curses interface"
+B=/var/tmp/nethack-build
+mkdir -p "$R$B"
+cp "$KIT/pkg/nethack-curses/keep-palette.patch" "$R$B/"
+sed -e "s|@NETHACK_VERSION@|$NETHACK_VERSION|g" -e "s|@NETHACK_COMMIT@|$NETHACK_COMMIT|g" \
+    -e "s|@PATCH_SHA256@|$(sha256sum "$KIT/pkg/nethack-curses/keep-palette.patch" | cut -d' ' -f1)|g" \
+    "$KIT/pkg/nethack-curses/PKGBUILD.in" > "$R$B/PKGBUILD"
+in_root /bin/bash -euo pipefail -c "
+    pacman -S --noconfirm --needed --asdeps git ncurses
+    useradd -r -M -d $B nethackbuild
+    chown -R nethackbuild $B
+    cd $B
+    runuser -u nethackbuild -- env HOME=$B makepkg --nodeps --noconfirm --clean
+    pacman -U --noconfirm nethack-curses-*.pkg.tar.*
+    stat -c '  %A %G %n' /usr/lib/nethack/nethack /var/games/nethack
+    cd /
+    userdel nethackbuild
+    rm -rf $B
+"
+
 # What the tarball had unpacked before NoExtract was set
 rm -rf "$R"/usr/share/doc/* "$R"/usr/share/gtk-doc "$R"/usr/share/help/* "$R"/usr/share/info/*
 find "$R/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alias -exec rm -rf {} +
@@ -251,22 +287,6 @@ done
 # sources, compiled below.
 "$KIT/scripts/build-desktop.sh" --install "$R"
 
-# mc reads one extension file: the user's replaces the system's. Make the
-# user's from ours (media to rgb-media) in front of mc's own rules, before
-# useradd copies /etc/skel.
-if [ -f "$R/etc/mc/mc.ext.ini" ]; then
-    ext="$R/etc/skel/.config/mc/mc.ext.ini"
-    mkdir -p "${ext%/*}"
-    { sed -n '1,/^Version=/p' "$R/etc/mc/mc.ext.ini"
-      grep -v '^#' "$R/usr/share/rgb20sx/mc-media.ext.ini"
-      echo
-      sed '1,/^Version=/d' "$R/etc/mc/mc.ext.ini"
-    } > "$ext"
-    grep -q '^\[rgb20sx-audio\]' "$ext" || die "mc.ext.ini: media rules missing"
-else
-    die "mc's /etc/mc/mc.ext.ini not found (mc too old for mc.ext.ini?)"
-fi
-
 log "Kernel modules $krel"
 mkdir -p "$R/usr/lib/modules"
 rm -rf "$R/usr/lib/modules/$krel"
@@ -305,7 +325,7 @@ in_root /bin/bash -euo pipefail -c "
     # below remove them along with the build tools and what came with the
     # generic kernel (mkinitcpio and friends).
     pacman -D --asdeps \$(pacman -Qqe) >/dev/null
-    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim $pkgs 2>/dev/null || true)
+    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim nethack-curses $pkgs 2>/dev/null || true)
     pacman -D --asexplicit \$keep >/dev/null
     # -tt: also packages that something lists only as an *optional*
     # dependency (compilers, Python, gdb are optdeps of half the system).
@@ -315,6 +335,121 @@ in_root /bin/bash -euo pipefail -c "
     # (pacman -Scc --noconfirm answers its own question with No)
     rm -rf /var/cache/pacman/pkg/*
 "
+
+# ---------------------------------------------------------------------------
+# Programs and libraries that miss a shared library, as "file library".
+lib_gaps() {
+    in_root /bin/bash -c '
+        find /usr/bin /usr/lib -path /usr/lib/modules -prune -o -path /usr/lib/firmware -prune -o \
+            -type f \( -perm -u+x -o -name "*.so*" \) -print0 |
+        xargs -0 -r -n 64 ldd /dev/null 2>/dev/null |
+        awk "/^\// { f = \$1 } /not found/ { sub(/:\$/, \"\", f); print f, \$1 }" | sort -u'
+}
+gaps_before=$(lib_gaps)
+
+log "Leaving out what the image doesn't use"
+# NoExtract lines go into the build's pacman.conf and the image's, so
+# updates on the device leave the same files out.
+noextract_add() { # noextract_add LINE...
+    local c
+    for c in "$R/etc/pacman.conf" "$R/etc/pacman.conf.orig"; do
+        awk -v add="$(printf '%s\n' "$@")" '{ print } /^\[options\]/ { printf "%s", add }' "$c" > "$c.new"
+        mv "$c.new" "$c"
+    done
+}
+mb() { du -sm "$@" 2>/dev/null | awk '{ s += $1 } END { print s + 0 }'; }
+
+# Firmware: what the tarball and the packages had already unpacked
+before=$(mb "$R/usr/lib/firmware")
+find "$R/usr/lib/firmware" ! -type d ! -path '*/rtw88/rtw8723d_fw.bin*' \
+    ! -name 'regulatory.db*' ! -path '*/rtl_bt/rtl8723ds_*' -delete
+find "$R/usr/lib/firmware" -mindepth 1 -type d -empty -delete
+ls "$R"/usr/lib/firmware/rtw88/rtw8723d_fw.bin* >/dev/null 2>&1 || die "WiFi firmware rtw8723d_fw.bin missing"
+ls "$R"/usr/lib/firmware/regulatory.db* >/dev/null 2>&1 || die "regulatory.db missing"
+echo "  firmware: ${before} MB -> $(mb "$R/usr/lib/firmware") MB ($(cd "$R/usr/lib/firmware" && find . ! -type d | sed 's|^\./||' | tr '\n' ' '))"
+
+if [ "$RGB_FLAVOUR" = minimal ]; then
+    # What was unpacked before NoExtract (the tarball) or is left over
+    before=$(mb "$R/usr/share/gir-1.0" "$R/usr/share/hwdata" "$R/usr/lib/gconv")
+    rm -rf "$R"/usr/share/gir-1.0/*
+    # Static libraries: only for linking programs (gcc needed them for the
+    # builds above).
+    noextract_add "# Static libraries: only for building programs." "NoExtract = usr/lib/*.a"
+    find "$R/usr/lib" -name '*.a' ! -type d -delete
+    find "$R/usr/share/hwdata" -mindepth 1 ! -name pnp.ids -delete
+    find "$R/usr/lib/gconv" -mindepth 1 -maxdepth 1 ! -name 'gconv-modules*' \
+        ! -name UTF-7.so ! -name UTF-16.so ! -name UTF-32.so ! -name UNICODE.so ! -name ISO8859-1.so ! -name ISO8859-15.so ! -name CP1252.so ! -name IBM437.so ! -name IBM850.so -exec rm -rf {} +
+    for e in UTF-16LE UTF-32BE ISO-8859-1 ISO-8859-15 CP1252 CP437 CP850; do
+        echo é | in_root iconv -f UTF-8 -t "$e" >/dev/null || die "iconv can't convert to $e"
+    done
+    echo "  introspection data, hardware IDs, iconv modules: ${before} MB -> $(mb "$R/usr/share/gir-1.0" "$R/usr/share/hwdata" "$R/usr/lib/gconv") MB; static libraries removed"
+
+    # Locale sources: only what locale-gen needs for the locales in
+    # /etc/locale.gen (each locale's "copy" and "include" files, and its
+    # charmap), so it still works when a glibc update runs it.
+    i18n=$R/usr/share/i18n
+    before=$(mb "$i18n")
+    declare -A need=()
+    todo=() charmaps=()
+    while read -r loc cm; do
+        todo+=("${loc%%[.@]*}"); charmaps+=("$cm")
+    done < <(grep -E '^[^#[:space:]]' "$R/etc/locale.gen")
+    [ ${#todo[@]} -gt 0 ] || die "no locale enabled in /etc/locale.gen"
+    while [ ${#todo[@]} -gt 0 ]; do
+        n=${todo[-1]}; unset 'todo[-1]'
+        [ -n "${need[$n]:-}" ] && continue
+        [ -f "$i18n/locales/$n" ] || die "locale source $n missing"
+        need[$n]=1
+        while read -r dep; do todo+=("$dep"); done < <(
+            sed -n 's/^[[:space:]]*\(copy\|include\)[[:space:]]*"\([^";]*\).*/\2/p' "$i18n/locales/$n" |
+            while read -r d; do [ -f "$i18n/locales/$d" ] && echo "$d"; done)
+    done
+    keep="!usr/share/i18n/SUPPORTED !usr/share/i18n/charmaps/ !usr/share/i18n/locales/"
+    for cm in "${charmaps[@]}"; do keep="$keep !usr/share/i18n/charmaps/$cm.gz"; done
+    for n in "${!need[@]}"; do keep="$keep !usr/share/i18n/locales/$n"; done
+    noextract_add "# Locale sources: only those of the locales in /etc/locale.gen. For another" \
+        "# locale, delete the line below, then: pacman -S glibc, edit locale.gen, locale-gen." \
+        "NoExtract = usr/share/i18n/* $keep"
+    find "$i18n/locales" -type f | while read -r f; do
+        [ -n "${need[${f##*/}]:-}" ] || rm -f "$f"
+    done
+    find "$i18n/charmaps" -type f | while read -r f; do
+        case " ${charmaps[*]} " in *" $(basename "$f" .gz) "*) ;; *) rm -f "$f" ;; esac
+    done
+    in_root locale-gen >/dev/null || die "locale-gen fails with the slimmed locale sources"
+    echo "  locale sources: ${before} MB -> $(mb "$i18n") MB (${!need[*]}; ${charmaps[*]})"
+
+    # binutils: pacman requires it (through libmakepkg-dropins, makepkg's
+    # extras), but nothing in minimal links or runs it. It stays installed
+    # for pacman; its files are never unpacked.
+    if in_root pacman -Q binutils >/dev/null 2>&1; then
+        before=$(in_root pacman -Qi binutils | sed -n 's/^Installed Size *: //p')
+        files=$(in_root pacman -Qlq binutils | grep -v '/$' | sed 's|^/||')
+        lines=("# binutils (pacman needs it installed through libmakepkg-dropins): no files.")
+        while read -r chunk; do lines+=("NoExtract = $chunk"); done < <(printf '%s\n' $files | xargs -n 12)
+        noextract_add "${lines[@]}"
+        printf '%s\n' $files | while read -r f; do rm -f "$R/$f"; done
+        echo "  binutils: $before of files left out, the package stays for pacman"
+    fi
+fi
+
+# Shared libraries (ldd /dev/null: ldd names each file only when given two
+# or more):
+# - leaving files out must not make anything miss a library;
+# - our own packages and programs must find all of theirs;
+# - the rest that miss one are extras for optional features whose libraries
+#   Arch lists as optional dependencies (FIDO keys for ssh, HEIF pictures,
+#   GTK and Qt pinentry, JACK and SDL output ...): listed, not fatal.
+gaps=$(lib_gaps)
+new=$(comm -13 <(printf '%s\n' "$gaps_before") <(printf '%s\n' "$gaps") | grep . || true)
+[ -z "$new" ] || { printf '%s\n' "$new" | sed 's/^/    /'; die "leaving files out broke these (above)"; }
+ours=$( { in_root pacman -Qlq mesa-panfrost chafa-slim nethack-curses 2>/dev/null
+          echo /usr/bin/wvkbd-rgb20sx; echo /usr/bin/padd; } | grep -v '/$' |
+        while read -r f; do printf '%s\n' "$gaps" | grep "^$f " || true; done)
+[ -z "$ours" ] || { printf '%s\n' "$ours" | sed 's/^/    /'; die "our packages miss shared libraries (above)"; }
+echo "  shared libraries: nothing new missing; our packages complete"
+[ -z "$gaps" ] || { echo "  optional extras without their libraries (not used here):"
+                    printf '%s\n' "$gaps" | sed 's/^/    /'; }
 [ -x "$R/usr/bin/wvkbd-rgb20sx" ] || die "wvkbd-rgb20sx was not installed"
 
 # Headless run of the real desktop session as the desktop user (sway config,

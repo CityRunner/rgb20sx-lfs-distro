@@ -35,7 +35,23 @@ Select/Start   Esc / Enter
 [Menus (MENU)]
 D-pad up/down  Move through the list
 Right, A       Open or choose (Start too)
-Left, B        Back one level (Select, R3 too)
+Left, B        Back one level (Select too)
+R3             Close the menu; brings it back if
+               it was hidden behind a window
+
+[WiFi and Bluetooth switches]
+Menu › WiFi and Menu › Bluetooth show the one
+switch that applies: Turn off while the radio is
+on, Turn on while it is off. Off cuts the radio
+completely and stays off after a reboot.
+While on, Networks (impala) and Devices (bluetui)
+open their programs.
+
+[Themes]
+Menu › Display › Themes: Gruvbox, Nord, Dracula.
+The ticked one is in use. Choosing another
+recolours the bar, windows, menus, keyboard and
+open terminals at once, and stays after reboot.
 
 [WiFi, Bluetooth, sound mixer]
 These are terminal programs: impala (WiFi),
@@ -47,6 +63,19 @@ Start          Enter
 Select         Esc
 L3, then type  Letters, Space, passwords
 q (keyboard)   Quit
+
+[Files (yazi)]
+Menu › Apps › Files; Media opens ~/media.
+D-pad up/down  Move; Start (Enter) opens
+Left / Right   Parent folder / into folder
+Enter on a picture or song shows or plays it;
+any key returns. Samples: ~/media/samples
+Space    select    y / x  copy / cut
+p        paste     d      to trash (D: delete)
+a        new file (name/ for a folder)
+r        rename    /      find in folder
+z        jump to a folder (fzf)
+~        all keys  q      quit
 
 [Game mode (GAME)]
 All buttons    Go to the game as a standard gamepad

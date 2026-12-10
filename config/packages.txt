@@ -11,7 +11,9 @@ foot
 kanshi
 grim
 jq
-mc                       # file manager, also plays media (rgb-media)
+yazi                     # file manager: previews pictures, opens media with rgb-media
+7zip                     # archives in yazi (zip, 7z, tar ...), and on the command line
+unzip
 fzf                      # the menus (rgbmenu) in a floating terminal
 eza                      # ls with icons and colours (aliased in the shell)
 impala                   # WiFi TUI for iwd (WiFi in the menu)
@@ -35,6 +37,8 @@ ttf-nerd-fonts-symbols-mono # status bar icons (Material Design set)
 # Network and Bluetooth
 iwd
 wireless-regdb              # WiFi channel rules (regulatory.db) for cfg80211
+iw                          # WiFi signal level for the status bar
+openssh                     # ssh and scp; the server is off: `sudo systemctl enable --now sshd`
 bluez
 bluez-utils
 
@@ -50,8 +54,8 @@ alsa-utils
 # PipeWire's pw-play (in pipewire, via libsndfile). rgb-media picks one.
 # No video player (mpv and FFmpeg add ~330 MB).
 
-# Games: NetHack (terminal, in the Games menu)
-nethack
+# Games: NetHack with the curses interface is our own build
+# (pkg/nethack-curses; Arch's has tty only, where the d-pad doesn't move you).
 
 # Memory: compressed swap in RAM
 zram-generator
