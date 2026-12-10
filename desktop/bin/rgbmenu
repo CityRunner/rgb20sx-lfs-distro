@@ -1,28 +1,39 @@
 #!/bin/sh
-# rgbmenu -- the RGB20SX menu system on bemenu (requirements NET-2, BT-2,
-# PWR-2). R3 opens the root menu; padd switches the gamepad to menu mode while
-# a menu is open: Up/Down move, A or Right opens, B or Left goes back.
+# rgbmenu -- the RGB20SX menus, as fzf lists in a floating terminal window
+# (requirements NET-2, BT-2, PWR-2). rgbmenu-open starts it; R3 opens the root
+# menu. padd switches the gamepad to menu mode while a list is open: Up/Down
+# move, A, Right or Start choose, B, Left or Select go back.
 #
-# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|help|power|windows]
+# Programs are started through sway (launch), so they get their own window
+# and the menu window closes behind them.
+#
+# Usage: rgbmenu [root|apps|games|display|help|power|windows]
 . "$(dirname "$0")/rgb-lib.sh"
 
-TERM_CMD=${TERMINAL:-foot}
+BIN=$(dirname "$0")
 GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/games   # "Name|command" per line
 SYS_GAMES=/usr/share/rgb20sx/games                           # the image's own, same format
 BACKLIGHT=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n 1)
 HELP_FILE=/usr/share/rgb20sx/controls.txt                    # [section] pages
+HELP_KEYS=/usr/share/rgb20sx/help.lesskey                    # Esc leaves less
+
+# Start a command line in its own sway window and close the menu.
+launch() {
+    swaymsg exec -- "$*" >/dev/null
+    exit 0
+}
 
 root() {
-    c=$(printf '%s\n' "Terminal" "Files (mc)" "Apps ›" "Games ›" "WiFi ›" \
-        "Bluetooth ›" "Display ›" "Help ›" "Power ›" |
+    c=$(printf '%s\n' "Terminal" "Files (mc)" "Apps ›" "Games ›" "WiFi" \
+        "Bluetooth" "Display ›" "Help ›" "Power ›" |
         menu "rgb20sx ›") || exit 0
     case $c in
+        Terminal) launch foot ;;
+        "Files (mc)") launch foot mc ;;
         "Apps ›") apps ;;
-        Terminal) exec $TERM_CMD ;;
-        "Files (mc)") exec $TERM_CMD -e mc ;;
         "Games ›") games ;;
-        "WiFi ›") wifi ;;
-        "Bluetooth ›") bluetooth ;;
+        WiFi) launch foot --app-id impala impala ;;
+        Bluetooth) launch foot --app-id bluetui bluetui ;;
         "Display ›") display ;;
         "Help ›") help ;;
         "Power ›") power ;;
@@ -32,15 +43,15 @@ root() {
 apps() {
     # vim in the dev image, nano in minimal
     editor=$(command -v vim || command -v vi || command -v nano || echo vi)
-    c=$(printf '%s\n' "Terminal" "Editor (${editor##*/})" "Files (mc)" "Media (browse with mc)" \
-        "System monitor (htop)" "‹ Back" |
+    c=$(printf '%s\n' "Editor (${editor##*/})" "Media (mc in ~/media)" \
+        "System monitor (htop)" "Sound mixer (wiremix)" "System info (fastfetch)" "‹ Back" |
         menu "rgb20sx › Apps ›") || { root; exit 0; }
     case $c in
-        Terminal) exec $TERM_CMD ;;
-        "Editor ("*) exec $TERM_CMD -e "$editor" ;;
-        "Files (mc)") exec $TERM_CMD -e mc ;;
-        "Media (browse with mc)") exec $TERM_CMD -e mc "$HOME/media" ;;
-        "System monitor (htop)") exec $TERM_CMD -e htop ;;
+        "Editor ("*) launch foot "$editor" ;;
+        "Media ("*) launch foot mc "$HOME/media" ;;
+        "System monitor (htop)") launch foot htop ;;
+        "Sound mixer (wiremix)") launch foot --app-id wiremix wiremix ;;
+        "System info (fastfetch)") launch foot --hold fastfetch ;;
         *) root ;;
     esac
 }
@@ -57,74 +68,16 @@ games() {
          menu "rgb20sx › Games ›") || { root; exit 0; }
     [ "$c" = "‹ Back" ] && { root; exit 0; }
     cmd=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
-    [ -n "$cmd" ] && exec sh -c "$cmd"
-}
-
-# iwctl prints colour codes and column padding; strip both.
-iw_clean() { sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^[[:space:]>]*//' -e 's/[[:space:]]*$//'; }
-
-wifi() {
-    toast "Scanning…"
-    iwctl station wlan0 scan >/dev/null 2>&1; sleep 3
-    nets=$(iwctl station wlan0 get-networks 2>/dev/null | iw_clean |
-        sed -n '5,$p' | awk 'NF>=3 {sig=$NF; sec=$(NF-1); $NF=""; $(NF-1)=""; sub(/[[:space:]]+$/, ""); print $0 "  (" sec ", " sig ")"}')
-    c=$(printf '%s\n' "$nets" "Disconnect" "‹ Back" | menu "rgb20sx › WiFi ›") || { root; exit 0; }
-    case $c in
-        "‹ Back") root ;;
-        Disconnect) iwctl station wlan0 disconnect; toast "WiFi disconnected" ;;
-        *)
-            ssid=${c%  (*}
-            sec=$(printf '%s' "$c" | sed 's/.*(\([^,]*\),.*/\1/')
-            if [ "$sec" = open ] || iwctl known-networks list 2>/dev/null | iw_clean | grep -qx "$ssid.*"; then
-                iwctl station wlan0 connect "$ssid" >/dev/null 2>&1
-            else
-                pass=$(ask "Passphrase for $ssid:" -x indicator) || exit 0
-                iwctl --passphrase "$pass" station wlan0 connect "$ssid" >/dev/null 2>&1
-            fi && toast "Connected to $ssid" || toast "Could not connect to $ssid"
-            ;;
-    esac
-}
-
-bluetooth() {
-    c=$(printf '%s\n' "Pair a keyboard" "Pair headphones / speaker" "Connected devices" \
-        "Turn Bluetooth off" "Turn Bluetooth on" "‹ Back" | menu "rgb20sx › Bluetooth ›") || { root; exit 0; }
-    case $c in
-        "Pair a keyboard") pair keyboard ;;
-        "Pair headphones / speaker") pair audio ;;
-        "Connected devices")
-            d=$(bluetoothctl devices Connected 2>/dev/null | cut -d' ' -f3- | menu "Connected (A disconnects) ›") || exit 0
-            mac=$(bluetoothctl devices | grep -F " $d" | cut -d' ' -f2)
-            [ -n "$mac" ] && bluetoothctl disconnect "$mac" >/dev/null && toast "Disconnected $d" ;;
-        "Turn Bluetooth off") bluetoothctl power off >/dev/null; toast "Bluetooth off" ;;
-        "Turn Bluetooth on") bluetoothctl power on >/dev/null; toast "Bluetooth on" ;;
-        *) root ;;
-    esac
-}
-
-# Scan, let the user pick, then pair in a dialog terminal so a keyboard
-# passkey is shown large (requirement BT-2).
-pair() {
-    kind=$1
-    toast "Scanning for 8 s…"
-    bluetoothctl --timeout 8 scan on >/dev/null 2>&1
-    d=$(bluetoothctl devices | cut -d' ' -f3- | menu "Pick the $kind ›") || exit 0
-    mac=$(bluetoothctl devices | grep -F " $d" | head -n 1 | cut -d' ' -f2)
-    [ -n "$mac" ] || exit 0
-    exec $TERM_CMD --app-id rgb-dialog -f 'IBM Plex Mono:pixelsize=24' sh -c "
-        echo 'Pairing $d'; echo
-        echo 'If a code appears, type it on the keyboard, then Enter.'; echo
-        bluetoothctl --agent KeyboardDisplay pair $mac &&
-        bluetoothctl trust $mac && bluetoothctl connect $mac &&
-        echo && echo 'Paired and trusted. It reconnects by itself from now on.'
-        sleep 4"
+    [ -n "$cmd" ] && launch "$cmd"
 }
 
 display() {
     c=$(printf '%s\n' "Brighter" "Dimmer" "Screenshot" "Reload sway" "‹ Back" |
         menu "rgb20sx › Display ›") || { root; exit 0; }
     case $c in
-        Screenshot) exec "$(dirname "$0")/rgb-shot" ;;
-        "Reload sway") exec swaymsg reload ;;
+        # after the menu window has closed, so it isn't in the picture
+        Screenshot) launch "sleep 0.5; $BIN/rgb-shot" ;;
+        "Reload sway") launch swaymsg reload ;;
         "‹ Back") root; exit 0 ;;
     esac
     [ -n "$BACKLIGHT" ] || { toast "No backlight found"; exit 0; }
@@ -133,25 +86,22 @@ display() {
     case $c in
         Brighter) new=$((cur + step)); [ "$new" -le "$max" ] || new=$max ;;
         Dimmer) new=$((cur - step)); [ "$new" -ge "$step" ] || new=$step ;;
-        *) root ;;
     esac
-    echo "$new" > "$BACKLIGHT/brightness" && display
+    echo "$new" > "$BACKLIGHT/brightness"
+    display
 }
 
-# Help: the control scheme from $HELP_FILE, one page per [section].
+# Help: pick a page ([section] of $HELP_FILE), read it in less. The d-pad
+# scrolls; B, Left or Select (Esc) go back to the list.
 help() {
     c=$( { sed -n 's/^\[\(.*\)\]$/\1/p' "$HELP_FILE" 2>/dev/null; echo "‹ Back"; } |
          menu "rgb20sx › Help ›") || { root; exit 0; }
     [ "$c" = "‹ Back" ] && { root; exit 0; }
-    help_page "$c"
-}
-
-help_page() {
-    # Choosing a line keeps the page open; B or "‹ Back" returns to Help.
-    c=$( { awk -v s="[$1]" '$0 == s { on = 1; next } /^\[/ { on = 0 }
-                            on && NF && !/^#/' "$HELP_FILE"; echo "‹ Back"; } |
-         menu "Help › $1 ›") || { help; exit 0; }
-    if [ "$c" = "‹ Back" ]; then help; else help_page "$1"; fi
+    { printf '%s\n%s\n\n' "$c" "$(printf '%s' "$c" | sed 's/./=/g')"
+      awk -v s="[$c]" '$0 == s { on = 1; next } /^\[/ { on = 0 } on && !/^#/' "$HELP_FILE"
+      printf '\n(B or Select: back)\n'
+    } | { padd_ctl mode menu; less -~ --lesskey-src="$HELP_KEYS"; padd_ctl mode pop; }
+    help
 }
 
 power() {
@@ -159,23 +109,24 @@ power() {
         menu "rgb20sx › Power ›") || exit 0
     case $c in
         "Lock (screen off)") padd_ctl lock ;;
-        Reboot) exec systemctl reboot ;;
-        "Shut down") exec systemctl poweroff ;;
+        Reboot) systemctl reboot ;;
+        "Shut down") systemctl poweroff ;;
         *) root ;;
     esac
 }
 
 # Window list from the sway tree (FN+R3): every node with a process and a
-# title, tiled or floating, as "id<TAB>title".
+# title, tiled or floating, except this menu, as "id<TAB>title".
 windows() {
     list=$(swaymsg -t get_tree -r |
-        jq -r '.. | objects | select(.pid != null and .name != null) | "\(.id)\t\(.name)"')
+        jq -r '.. | objects | select(.pid != null and .name != null and .app_id != "rgbmenu")
+               | "\(.id)\t\(.name)"')
     c=$(printf '%s\n' "$list" | cut -f2 | menu "Windows ›") || exit 0
     id=$(printf '%s\n' "$list" | awk -F'\t' -v t="$c" '$2 == t {print $1; exit}')
     [ -n "$id" ] && swaymsg "[con_id=$id] focus" >/dev/null
 }
 
 case ${1:-root} in
-    root|apps|games|wifi|bluetooth|display|help|power|windows) "${1:-root}" ;;
-    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|help|power|windows]" >&2; exit 2 ;;
+    root|apps|games|display|help|power|windows) "${1:-root}" ;;
+    *) echo "usage: $0 [root|apps|games|display|help|power|windows]" >&2; exit 2 ;;
 esac

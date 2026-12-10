@@ -1,0 +1,7 @@
+#!/bin/sh
+# rgbmenu-open -- open rgbmenu in a floating terminal window, or close it if
+# it is already open (so R3 toggles the menu). Arguments go to rgbmenu.
+if swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"'; then
+    exec swaymsg '[app_id="^rgbmenu$"] kill' >/dev/null
+fi
+exec foot --app-id rgbmenu --title rgbmenu "$(dirname "$0")/rgbmenu" "$@"

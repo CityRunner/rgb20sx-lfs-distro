@@ -1,0 +1,40 @@
+#!/bin/sh
+# rgb-media -- show or play a file in the terminal:
+#   images  chafa draws it as sixel graphics (foot shows them); any key returns
+#   audio   pw-play (PipeWire, through libsndfile: WAV, FLAC, Ogg Vorbis,
+#           Opus, MP3); Enter or Esc stops it
+# No video: the image has no video player (mpv with FFmpeg is ~330 MB).
+# mc runs this for media files (Enter or F3 in mc). Usage: rgb-media FILE...
+[ $# -gt 0 ] || { echo "usage: rgb-media FILE..." >&2; exit 2; }
+
+# Wait for one key, without echo; with a pid, also stop when it exits.
+wait_key() { # wait_key [pid]
+    old=$(stty -g)
+    stty -icanon -echo min 0 time 5          # read returns every 0.5 s
+    while :; do
+        k=$(dd bs=1 count=1 2>/dev/null)
+        [ -n "$k" ] && break
+        [ -n "${1:-}" ] && ! kill -0 "$1" 2>/dev/null && break
+    done
+    stty "$old"
+}
+
+for f in "$@"; do
+    case $(file -b --mime-type -- "$f" 2>/dev/null) in
+        image/*)
+            clear
+            chafa --format sixels --animate off -- "$f"
+            printf '\n%s  (any key: back)' "${f##*/}"
+            wait_key; echo ;;
+        audio/*)
+            pw-play -- "$f" 2>/dev/null &
+            pid=$!
+            printf 'Playing %s  (Enter or Esc: stop)\n' "${f##*/}"
+            wait_key "$pid"
+            kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null ;;
+        video/*)
+            echo "rgb-media: no video player in this image: $f" >&2 ;;
+        *)
+            echo "rgb-media: not an image or audio file: $f" >&2 ;;
+    esac
+done

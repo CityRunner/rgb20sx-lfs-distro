@@ -1,0 +1,11 @@
+# ~/.config/nano/nanorc -- nano on the RGB20SX: syntax colours, line
+# numbers, Gruvbox-like bars (palette colours, which foot sets to Gruvbox).
+include "/usr/share/nano/*.nanorc"
+set linenumbers
+set titlecolor bold,black,yellow
+set statuscolor bold,black,yellow
+set promptcolor black,yellow
+set keycolor bold,yellow
+set functioncolor white
+set numbercolor brightblack
+set selectedcolor black,yellow

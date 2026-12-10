@@ -190,6 +190,25 @@ if [ "$RGB_MESA" = panfrost ]; then
         rm -rf $B
     "
 fi
+# ---------------------------------------------------------------------------
+log "chafa $CHAFA_VERSION with PNG, JPEG, GIF and WebP only"
+B=/var/tmp/chafa-build
+mkdir -p "$R$B"
+sed -e "s|@CHAFA_VERSION@|$CHAFA_VERSION|g" -e "s|@CHAFA_COMMIT@|$CHAFA_COMMIT|g" \
+    "$KIT/pkg/chafa-slim/PKGBUILD.in" > "$R$B/PKGBUILD"
+in_root /bin/bash -euo pipefail -c "
+    pacman -S --noconfirm --needed --asdeps git glib2 freetype2 libjpeg-turbo libwebp
+    useradd -r -M -d $B chafabuild
+    chown -R chafabuild $B
+    cd $B
+    runuser -u chafabuild -- env HOME=$B makepkg --nodeps --noconfirm --clean
+    pacman -U --noconfirm chafa-slim-*.pkg.tar.*
+    chafa --version | head -n 3 | sed 's/^/  /'
+    cd /
+    userdel chafabuild
+    rm -rf $B
+"
+
 # What the tarball had unpacked before NoExtract was set
 rm -rf "$R"/usr/share/doc/* "$R"/usr/share/gtk-doc "$R"/usr/share/help/* "$R"/usr/share/info/*
 find "$R/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alias -exec rm -rf {} +
@@ -232,6 +251,22 @@ done
 # sources, compiled below.
 "$KIT/scripts/build-desktop.sh" --install "$R"
 
+# mc reads one extension file: the user's replaces the system's. Make the
+# user's from ours (media to rgb-media) in front of mc's own rules, before
+# useradd copies /etc/skel.
+if [ -f "$R/etc/mc/mc.ext.ini" ]; then
+    ext="$R/etc/skel/.config/mc/mc.ext.ini"
+    mkdir -p "${ext%/*}"
+    { sed -n '1,/^Version=/p' "$R/etc/mc/mc.ext.ini"
+      grep -v '^#' "$R/usr/share/rgb20sx/mc-media.ext.ini"
+      echo
+      sed '1,/^Version=/d' "$R/etc/mc/mc.ext.ini"
+    } > "$ext"
+    grep -q '^\[rgb20sx-audio\]' "$ext" || die "mc.ext.ini: media rules missing"
+else
+    die "mc's /etc/mc/mc.ext.ini not found (mc too old for mc.ext.ini?)"
+fi
+
 log "Kernel modules $krel"
 mkdir -p "$R/usr/lib/modules"
 rm -rf "$R/usr/lib/modules/$krel"
@@ -270,7 +305,7 @@ in_root /bin/bash -euo pipefail -c "
     # below remove them along with the build tools and what came with the
     # generic kernel (mkinitcpio and friends).
     pacman -D --asdeps \$(pacman -Qqe) >/dev/null
-    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost $pkgs 2>/dev/null || true)
+    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim $pkgs 2>/dev/null || true)
     pacman -D --asexplicit \$keep >/dev/null
     # -tt: also packages that something lists only as an *optional*
     # dependency (compilers, Python, gdb are optdeps of half the system).

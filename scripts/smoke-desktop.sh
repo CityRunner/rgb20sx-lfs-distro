@@ -60,6 +60,38 @@ else
     bad "rgbstatus printed no valid status line: $first"
 fi
 
+# The terminal programs the menus start, and the media players.
+for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop mc nethack; do
+    command -v "$c" >/dev/null || bad "$c is not installed"
+done
+
+# R3's menu: rgbmenu-open opens a floating terminal (app_id rgbmenu) and a
+# second call closes it.
+rgbmenu-open >/dev/null 2>&1 &
+sleep 2
+if swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"'; then
+    say "menu window opened"
+    rgbmenu-open; sleep 1
+    swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"' &&
+        bad "menu window did not close on the second R3" || say "menu window closed"
+else
+    bad "rgbmenu-open did not open the menu window"
+fi
+
+# Media: chafa draws a screenshot as sixels (they start with ESC P).
+if grim "$rt/shot.png" 2>/dev/null; then
+    chafa --format sixels -s 40x12 "$rt/shot.png" > "$rt/chafa.out" 2>&1
+    # (after a cursor-hiding escape)
+    if grep -q "$(printf '\033P')" "$rt/chafa.out"; then say "chafa: sixel output"
+    else bad "chafa produced no sixels: $(head -c 200 "$rt/chafa.out")"; fi
+fi
+# The shell setup: an interactive bash builds the two-line prompt.
+out=$(HOME=$HOME XDG_RUNTIME_DIR=$rt bash -i -c '_rgb_prompt; printf "%s" "${PS1@P}"' 2>&1 </dev/null)
+case $out in
+    *$(printf '\342\235\257')*) say "shell prompt built" ;;
+    *) bad "shell prompt not built: $(printf '%s' "$out" | tail -c 200)" ;;
+esac
+
 # Each game in the image's Games list opens a window and stays up (NetHack:
 # its own foot terminal running the game).
 while IFS='|' read -r name cmd; do
@@ -72,6 +104,21 @@ while IFS='|' read -r name cmd; do
 done < /usr/share/rgb20sx/games
 
 pgrep -x rgbstatus >/dev/null || pgrep -f 'rgbstatus' >/dev/null && say "rgbstatus running" || bad "rgbstatus not running"
+
+# Last, as resizing the headless output may upset sway.
+# The terminal is 80 columns wide on the 720 px panel (font 15 px). Try to
+# give the headless output the panel's size first.
+swaymsg output HEADLESS-1 mode --custom 720x720 >/dev/null 2>&1 && sleep 1
+rm -f "$rt/size"
+foot --app-id smoke-size sh -c "stty size > '$rt/size'; sleep 1" >/dev/null 2>&1 &
+for _ in $(seq 20); do [ -s "$rt/size" ] && break; sleep 0.2; done
+size=$(cat "$rt/size" 2>/dev/null)
+case $size in
+    *" 80") say "terminal size: $size (rows cols)" ;;
+    *) say "WARNING: terminal size is '${size:-unknown}' here, not 80 columns" \
+           "(the headless output is not 720 px wide)" ;;
+esac
+
 
 swaymsg exit >/dev/null 2>&1; sleep 1; kill "$sway_pid" 2>/dev/null
 pkill -u "$(id -u)" -x wvkbd-rgb20sx 2>/dev/null

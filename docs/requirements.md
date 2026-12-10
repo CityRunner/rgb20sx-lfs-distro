@@ -21,14 +21,15 @@ to change. [Status](#status) says which requirements the image meets so far.
 | Select / Start | Esc / Enter | Owner |
 | Stick sampling | 10 ms (device-tree overlay; stock is 60 ms) | Owner |
 | On-screen keyboard | wvkbd, patched for d-pad navigation; English (US) + programmer symbols layer | Owner (layouts), Proposed (wvkbd) |
-| Menus | bemenu driven by shell scripts, in the style of Sxmo | Proposed |
+| Orientation | Command line first: sway hosts terminals; menus, WiFi, Bluetooth, mixer and media are terminal programs | Owner |
+| Menus | fzf lists in a floating terminal, driven by shell scripts | Owner |
 | Terminal | foot | Proposed |
 | Status bar | swaybar fed by a small `rgbstatus` script | Proposed |
 | Game mode | Automatic from sway focus events, FN+Start overrides | Owner |
 | Bluetooth | Keyboard and headphones/speakers (A2DP) | Owner |
 | Audio | PipeWire + WirePlumber; ALSA tools for the codec | Proposed |
-| Look | Gruvbox dark colour scheme; IBM Plex Mono as the system font | Owner |
-| WiFi | iwd with an SSID picker in bemenu | Owner |
+| Look | Gruvbox dark colour scheme; IBM Plex Mono as the system font; powerline-style two-line prompt, eza listings with icons | Owner |
+| WiFi | iwd, managed in impala (TUI) | Owner |
 | Power, short press | Lock session and screen off; any button wakes, no secret | Owner |
 | Power, long press | Power menu (reboot, shut down) | Proposed |
 | Device-mode USB-C | Serial console gadget | Owner |
@@ -38,7 +39,7 @@ to change. [Status](#status) says which requirements the image meets so far.
 | Extra runtimes | None added on purpose; what Arch's packages bring (C, C++, Perl, Python 3) | Owner |
 | Battery | At least 2 h of mixed terminal use and light gaming | Owner |
 | LEDs | Red = charging (kernel trigger); green = on, slow blink while locked | Proposed |
-| Media | mpv + FFmpeg, software decode, PipeWire output | Proposed |
+| Media | In the terminal: chafa (pictures), pw-play (music); no video player | Owner |
 
 ## Hardware inventory
 
@@ -85,9 +86,11 @@ runs sway with menus and an on-screen keyboard driven by hardware buttons.
 | Seat | libseat via systemd-logind | Gives sway the display and input; no separate seat daemon |
 | Bindings | `bindcode` 191–202 (F13–F24 sent by `padd`) | Key codes, not keysyms, so xkb can't remap them |
 | Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Icons (Symbols Nerd Font): mode badge, Bluetooth, volume, WiFi, battery; clock, short toasts |
-| Menus | bemenu, vertical list, 44 px rows | Root, Apps, WiFi, Bluetooth, Display, Power menus as shell scripts |
+| Menus | fzf in a floating foot window (`rgbmenu-open`) | Root, Apps, Games, Display, Help, Power and window menus as shell scripts; R3 toggles |
+| WiFi, Bluetooth, mixer | impala, bluetui, wiremix in terminal tabs | Opened from the menu; letters through the on-screen keyboard |
+| Media | chafa, pw-play (`rgb-media`) | Pictures as sixel graphics in foot, music through PipeWire; mc opens them on Enter |
 | On-screen keyboard | wvkbd on layer-shell | Its exclusive zone makes sway shrink tiled windows automatically |
-| Terminal | foot | Wayland-native, small; IBM Plex Mono 20 px, 12x26 cells (60 x 25 characters) |
+| Terminal | foot | Wayland-native, small, sixel graphics; IBM Plex Mono 15 px, 9 px cells: 80 columns, about 33 rows |
 | HDMI | kanshi | Profiles switch between panel-only and HDMI-only |
 | Screenshots | grim | FN+Select |
 | X11 programs | Xwayland, started on demand | Optional; not needed by anything in the base set |
@@ -99,7 +102,7 @@ All 20 buttons and both sticks are used. `padd` owns the mapping and the top
 bar always shows the active mode. R2 held in pointer mode is a terminal layer,
 and FN held is a window layer in every mode but Game.
 
-| Control | Pointer (PTR, default) | Keyboard (KBD, OSK shown) | Menu (bemenu open) | Game (GAME) |
+| Control | Pointer (PTR, default) | Keyboard (KBD, OSK shown) | Menu (a menu open) | Game (GAME) |
 | --- | --- | --- | --- | --- |
 | D-pad | Arrow keys; R2+D-pad = PgUp / PgDn / Home / End | Move key focus | Up/down items, right opens submenu, left goes back | Raw |
 | Left stick | Pointer, accelerated | Pointer | Pointer | Raw |
@@ -128,7 +131,7 @@ FN layer (hold FN; works in Pointer, Keyboard and Menu modes):
 | FN + L1 / R1 | Previous / next workspace |
 | FN + D-pad | Move window in that direction (split layouts) |
 | FN + Volume + / − | Brightness up / down |
-| FN + R3 | Window list in bemenu |
+| FN + R3 | Window list (menu) |
 | FN + L3 | Force the on-screen keyboard while a Bluetooth keyboard is connected |
 | FN + Select | Screenshot to `~/shots/` (grim) |
 | FN + Start | Enter game mode; in Game mode, the only way out |
@@ -148,7 +151,7 @@ Each requirement has an ID so issues and commits can refer to it.
 
 - **UI-1** sway on wlroots with libseat (systemd-logind); GLES2 renderer on Panfrost; Xwayland only on demand.
 - **UI-2** sway configured as in the compositor section; swaybar at the top fed by `rgbstatus`.
-- **UI-3** Fonts: IBM Plex Mono is the system default (fontconfig maps monospace, sans-serif and serif to it): SemiBold for the bar, tab titles, menus and the on-screen keyboard; 20 px in foot (12 x 26 px cells, 60 x 25 characters); 48 px cursor. The kernel console keeps the Terminus 16x32 bitmap font, as the console cannot use TrueType.
+- **UI-3** Fonts: IBM Plex Mono is the system default (fontconfig maps monospace, sans-serif and serif to it): SemiBold for the bar, tab titles and the on-screen keyboard; 15 px in foot (9 px cells: 80 columns across the 720 px panel), which also draws the menus; 48 px cursor. The kernel console keeps the Terminus 16x32 bitmap font, as the console cannot use TrueType.
 - **UI-4** Brightness adjustable in at least 10 steps and restored after reboot.
 - **UI-5** Gruvbox dark colours everywhere: sway, bar, menus, terminal, on-screen keyboard; every text and background pair at least 4.5:1.
 
@@ -178,18 +181,18 @@ Each requirement has an ID so issues and commits can refer to it.
 - **AU-1** PipeWire's default output; volume keys change it with `wpctl` (plain ALSA as the fallback).
 - **AU-2** PipeWire's BlueZ support routes playback to a connected A2DP device; the default output follows the connection and falls back to the speaker on disconnect.
 - **AU-3** Output-only system: no capture path required.
-- **AU-4** Media playback with mpv (audio and video, software decode, up to 720p).
+- **AU-4** Media in the terminal: pictures with chafa (sixel graphics), music with pw-play (WAV, FLAC, Ogg Vorbis, Opus, MP3). No video: a player with FFmpeg adds about 330 MB.
 
 **WiFi**
 
 - **NET-1** iwd with built-in DHCP; networks remembered across reboots.
-- **NET-2** bemenu WiFi menu lists scanned networks, connects, and asks for passphrases through the on-screen keyboard.
+- **NET-2** WiFi in impala (TUI for iwd): scan, connect, passphrases typed with the on-screen keyboard.
 - **NET-3** Signal and SSID shown in `rgbstatus`.
 
 **Bluetooth**
 
 - **BT-1** BlueZ with the RTL8723DS over UART; firmware from linux-firmware.
-- **BT-2** Pairing flow for keyboards (passkey shown large) and for A2DP headphones/speakers, from the bemenu Bluetooth menu.
+- **BT-2** Pairing keyboards and A2DP headphones/speakers in bluetui (TUI for BlueZ).
 - **BT-3** Paired devices reconnect automatically.
 
 **Power and lock**
@@ -224,7 +227,7 @@ Each requirement has an ID so issues and commits can refer to it.
 | Battery life | At least 2 h of mixed terminal use and light gaming at 50 % brightness, WiFi on | Full charge to 3 % shutdown |
 | Idle RAM with desktop, iwd, BlueZ, PipeWire | Under 300 MB of the 1 GB (zram swap on top) | `free -m` after 5 min idle |
 | Pointer latency | Stick sampled every 10 ms; pointer moves within 20 ms of stick input | High-speed phone video |
-| Legibility | Smallest UI text 24 px tall (about 2.4 mm on the 4" panel) | Visual check |
+| Legibility | Terminal text 15 px (80 columns); bar, tabs and keyboard at least 16 px | Visual check |
 | Recoverability | A failed kernel or config never blocks booting: previous kernel and rescue entries stay in the boot menu | Boot each entry once per release |
 | Image size | Minimal: root under 1 GB, download under 200 MB (now 873 MB and 177 MB) | `size-report-minimal.txt` from CI |
 
@@ -240,7 +243,6 @@ Everything not listed below is in the image.
 | Stick sampling at 10 ms | Not yet: a DT overlay setting `poll-interval = <10>` on `adc-joystick`, loaded by an `fdtoverlays` line (DTB built with `DTC_FLAGS=-@`); the stock 60 ms applies |
 | UI-4 brightness restored after reboot | Not yet: steps work, the level is not saved |
 | GM-3 SDL gamepad mapping | Not yet |
-| AU-4 mpv | Not in the image yet (`sudo pacman -S mpv`) |
 | PWR-3 shutdown at 3 % | Not yet: the bar warns at 10 % |
 | ST-2 update that keeps `/home` | Not yet: writing an image replaces the whole card |
 | ST-3 second microSD slot on `/media` | Not yet |
@@ -252,7 +254,7 @@ Everything not listed below is in the image.
 | Risk | Why it matters | Check | Fallback |
 | --- | --- | --- | --- |
 | The wvkbd d-pad patch is only unit-tested | OSK-1 depends on it | Drive the keyboard with the d-pad on the device | `padd` draws its own layer-shell keyboard with the virtual-keyboard protocol |
-| `padd` must know when a bemenu menu is open | Menu mode changes what A, B and the d-pad send | Launch every menu through a `padd` wrapper that sets the mode | Treat the menu as plain keyboard input (arrows + Enter) |
+| `padd` must know when a menu is open | Menu mode changes what A, B and the d-pad send | Launch every menu through a `padd` wrapper that sets the mode | Treat the menu as plain keyboard input (arrows + Enter) |
 | wlroots + Panfrost buffer formats on VOP2 | Others have seen display corruption with compressed (AFBC) buffers on Rockchip | Run sway, foot and an SDL game for an hour | Start sway with `WLR_DRM_NO_MODIFIERS=1` |
 | 10 ms stick sampling costs battery | 2 h battery target | Measure current at 60 ms vs 10 ms | Sample at 10 ms only outside Game and Lock modes, if the driver allows changing it at runtime |
 | Bluetooth audio stutters while WiFi is busy | RTL8723DS shares one antenna between WiFi and BT | Stream audio during a large download | Prefer 5 GHz WiFi; lower A2DP bitrate |
@@ -268,7 +270,7 @@ with, and whether to publish images for others.
 
 - [Arch Linux ARM](https://archlinuxarm.org/platforms/armv8/generic), generic aarch64 rootfs and package signing
 - [sway releases](https://github.com/swaywm/sway/releases)
-- [Sxmo user guide](https://man.sr.ht/~anjan/sxmo-docs/USERGUIDE.md): sway, bemenu and wvkbd driven by hardware buttons
+- [Sxmo user guide](https://man.sr.ht/~anjan/sxmo-docs/USERGUIDE.md): sway and wvkbd driven by hardware buttons, the model for the menus
 - [wvkbd](https://github.com/jjsullivan5196/wvkbd), on-screen keyboard for wlroots
 - [Mesa](https://www.mesa3d.org/) and its Panfrost driver for Mali GPUs
 - [Gruvbox](https://github.com/morhetz/gruvbox), the colour scheme; [IBM Plex](https://github.com/IBM/plex), the font
