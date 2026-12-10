@@ -123,12 +123,22 @@ in_root() {
         PATH=/usr/local/sbin:/usr/local/bin:/usr/bin "$@"
 }
 
-# Kept for good: never unpack documentation or translations (English stays);
-# the minimal flavour also leaves out man pages.
+# Kept for good: never unpack documentation or translations (English stays),
+# nor firmware other than the RTL8723DS WiFi's (Realtek's package has
+# dozens of chips) and the WiFi channel rules; Bluetooth's is ours, below.
+# The minimal flavour also leaves out man pages, introspection data and
+# static libraries (only for building programs), hardware ID lists other
+# than the monitors' (the display code reads pnp.ids) and iconv's modules
+# for old 8-bit encodings (UTF-8, -16 and -32 are built into glibc). The
+# slimming step after the sweep adds locale sources and binutils' files.
 noextract='NoExtract = usr/share/doc/* usr/share/gtk-doc/* usr/share/help/* usr/share/info/*
-NoExtract = usr/share/locale/* !usr/share/locale/locale.alias !usr/share/locale/en*'
+NoExtract = usr/share/locale/* !usr/share/locale/locale.alias !usr/share/locale/en*
+NoExtract = usr/lib/firmware/* !usr/lib/firmware/rtw88/ !usr/lib/firmware/rtw88/rtw8723d_fw.bin* !usr/lib/firmware/regulatory.db*'
 [ "$RGB_FLAVOUR" = minimal ] && noextract="$noextract
-NoExtract = usr/share/man/*"
+NoExtract = usr/share/man/*
+NoExtract = usr/share/gir-1.0/* usr/lib/*.a
+NoExtract = usr/share/hwdata/* !usr/share/hwdata/pnp.ids
+NoExtract = usr/lib/gconv/* !usr/lib/gconv/gconv-modules !usr/lib/gconv/gconv-modules.d/ !usr/lib/gconv/gconv-modules.d/*"
 awk -v add="$noextract" '{ print } /^\[options\]/ { print add }' "$R/etc/pacman.conf" > "$R/etc/pacman.conf.new"
 mv "$R/etc/pacman.conf.new" "$R/etc/pacman.conf"
 # Only for the build: pacman's free-space check can't see the chroot's
@@ -274,22 +284,6 @@ done
 # sources, compiled below.
 "$KIT/scripts/build-desktop.sh" --install "$R"
 
-# mc reads one extension file: the user's replaces the system's. Make the
-# user's from ours (media to rgb-media) in front of mc's own rules, before
-# useradd copies /etc/skel.
-if [ -f "$R/etc/mc/mc.ext.ini" ]; then
-    ext="$R/etc/skel/.config/mc/mc.ext.ini"
-    mkdir -p "${ext%/*}"
-    { sed -n '1,/^Version=/p' "$R/etc/mc/mc.ext.ini"
-      grep -v '^#' "$R/usr/share/rgb20sx/mc-media.ext.ini"
-      echo
-      sed '1,/^Version=/d' "$R/etc/mc/mc.ext.ini"
-    } > "$ext"
-    grep -q '^\[rgb20sx-audio\]' "$ext" || die "mc.ext.ini: media rules missing"
-else
-    die "mc's /etc/mc/mc.ext.ini not found (mc too old for mc.ext.ini?)"
-fi
-
 log "Kernel modules $krel"
 mkdir -p "$R/usr/lib/modules"
 rm -rf "$R/usr/lib/modules/$krel"
@@ -338,6 +332,96 @@ in_root /bin/bash -euo pipefail -c "
     # (pacman -Scc --noconfirm answers its own question with No)
     rm -rf /var/cache/pacman/pkg/*
 "
+
+# ---------------------------------------------------------------------------
+log "Leaving out what the image doesn't use"
+# NoExtract lines go into the build's pacman.conf and the image's, so
+# updates on the device leave the same files out.
+noextract_add() { # noextract_add LINE...
+    local c
+    for c in "$R/etc/pacman.conf" "$R/etc/pacman.conf.orig"; do
+        awk -v add="$(printf '%s\n' "$@")" '{ print } /^\[options\]/ { printf "%s", add }' "$c" > "$c.new"
+        mv "$c.new" "$c"
+    done
+}
+mb() { du -sm "$@" 2>/dev/null | awk '{ s += $1 } END { print s + 0 }'; }
+
+# Firmware: what the tarball and the packages had already unpacked
+before=$(mb "$R/usr/lib/firmware")
+find "$R/usr/lib/firmware" ! -type d ! -path '*/rtw88/rtw8723d_fw.bin*' \
+    ! -name 'regulatory.db*' ! -path '*/rtl_bt/rtl8723ds_*' -delete
+find "$R/usr/lib/firmware" -mindepth 1 -type d -empty -delete
+ls "$R"/usr/lib/firmware/rtw88/rtw8723d_fw.bin* >/dev/null 2>&1 || die "WiFi firmware rtw8723d_fw.bin missing"
+ls "$R"/usr/lib/firmware/regulatory.db* >/dev/null 2>&1 || die "regulatory.db missing"
+echo "  firmware: ${before} MB -> $(mb "$R/usr/lib/firmware") MB ($(cd "$R/usr/lib/firmware" && find . ! -type d | sed 's|^\./||' | tr '\n' ' '))"
+
+if [ "$RGB_FLAVOUR" = minimal ]; then
+    # What was unpacked before NoExtract (the tarball) or is left over
+    before=$(mb "$R/usr/share/gir-1.0" "$R/usr/share/hwdata" "$R/usr/lib/gconv")
+    rm -rf "$R"/usr/share/gir-1.0/*
+    find "$R/usr/lib" -name '*.a' ! -type d -delete
+    find "$R/usr/share/hwdata" -mindepth 1 ! -name pnp.ids -delete
+    find "$R/usr/lib/gconv" -mindepth 1 -maxdepth 1 ! -name 'gconv-modules*' -exec rm -rf {} +
+    echo "  introspection data, hardware IDs, iconv modules: ${before} MB -> $(mb "$R/usr/share/gir-1.0" "$R/usr/share/hwdata" "$R/usr/lib/gconv") MB; static libraries removed"
+
+    # Locale sources: only what locale-gen needs for the locales in
+    # /etc/locale.gen (each locale's "copy" and "include" files, and its
+    # charmap), so it still works when a glibc update runs it.
+    i18n=$R/usr/share/i18n
+    before=$(mb "$i18n")
+    declare -A need=()
+    todo=() charmaps=()
+    while read -r loc cm; do
+        todo+=("${loc%%[.@]*}"); charmaps+=("$cm")
+    done < <(grep -E '^[^#[:space:]]' "$R/etc/locale.gen")
+    [ ${#todo[@]} -gt 0 ] || die "no locale enabled in /etc/locale.gen"
+    while [ ${#todo[@]} -gt 0 ]; do
+        n=${todo[-1]}; unset 'todo[-1]'
+        [ -n "${need[$n]:-}" ] && continue
+        [ -f "$i18n/locales/$n" ] || die "locale source $n missing"
+        need[$n]=1
+        while read -r dep; do todo+=("$dep"); done < <(
+            sed -n 's/^[[:space:]]*\(copy\|include\)[[:space:]]*"\([^";]*\).*/\2/p' "$i18n/locales/$n" |
+            while read -r d; do [ -f "$i18n/locales/$d" ] && echo "$d"; done)
+    done
+    keep="!usr/share/i18n/SUPPORTED !usr/share/i18n/charmaps/ !usr/share/i18n/locales/"
+    for cm in "${charmaps[@]}"; do keep="$keep !usr/share/i18n/charmaps/$cm.gz"; done
+    for n in "${!need[@]}"; do keep="$keep !usr/share/i18n/locales/$n"; done
+    noextract_add "# Locale sources: only those of the locales in /etc/locale.gen. For another" \
+        "# locale, delete the line below, then: pacman -S glibc, edit locale.gen, locale-gen." \
+        "NoExtract = usr/share/i18n/* $keep"
+    find "$i18n/locales" -type f | while read -r f; do
+        [ -n "${need[${f##*/}]:-}" ] || rm -f "$f"
+    done
+    find "$i18n/charmaps" -type f | while read -r f; do
+        case " ${charmaps[*]} " in *" $(basename "$f" .gz) "*) ;; *) rm -f "$f" ;; esac
+    done
+    in_root locale-gen >/dev/null || die "locale-gen fails with the slimmed locale sources"
+    echo "  locale sources: ${before} MB -> $(mb "$i18n") MB (${!need[*]}; ${charmaps[*]})"
+
+    # binutils: pacman requires it (through libmakepkg-dropins, makepkg's
+    # extras), but nothing in minimal links or runs it. It stays installed
+    # for pacman; its files are never unpacked.
+    if in_root pacman -Q binutils >/dev/null 2>&1; then
+        before=$(in_root pacman -Qi binutils | sed -n 's/^Installed Size *: //p')
+        files=$(in_root pacman -Qlq binutils | grep -v '/$' | sed 's|^/||')
+        lines=("# binutils (pacman needs it installed through libmakepkg-dropins): no files.")
+        while read -r chunk; do lines+=("NoExtract = $chunk"); done < <(printf '%s\n' $files | xargs -n 12)
+        noextract_add "${lines[@]}"
+        printf '%s\n' $files | while read -r f; do rm -f "$R/$f"; done
+        echo "  binutils: $before of files left out, the package stays for pacman"
+    fi
+fi
+
+# Nothing may now miss a shared library. (/dev/null: ldd names each file
+# only when given two or more.)
+missing=$(in_root /bin/bash -c '
+    find /usr/bin /usr/lib -path /usr/lib/modules -prune -o -path /usr/lib/firmware -prune -o \
+        -type f \( -perm -u+x -o -name "*.so*" \) -print0 |
+    xargs -0 -r -n 64 ldd /dev/null 2>/dev/null |
+    awk "/^\// { f = \$1 } /not found/ { print f, \$1 }" | sort -u')
+[ -z "$missing" ] || { printf '%s\n' "$missing" | sed 's/^/    /'; die "files miss shared libraries (above)"; }
+echo "  every program and library finds its shared libraries"
 [ -x "$R/usr/bin/wvkbd-rgb20sx" ] || die "wvkbd-rgb20sx was not installed"
 
 # Headless run of the real desktop session as the desktop user (sway config,
