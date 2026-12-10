@@ -126,17 +126,18 @@ in_root() {
 # Kept for good: never unpack documentation or translations (English stays),
 # nor firmware other than the RTL8723DS WiFi's (Realtek's package has
 # dozens of chips) and the WiFi channel rules; Bluetooth's is ours, below.
-# The minimal flavour also leaves out man pages, introspection data and
-# static libraries (only for building programs), hardware ID lists other
-# than the monitors' (the display code reads pnp.ids) and iconv's modules
-# for old 8-bit encodings (UTF-8, -16 and -32 are built into glibc). The
-# slimming step after the sweep adds locale sources and binutils' files.
+# The minimal flavour also leaves out man pages, introspection data (only
+# for building programs), hardware ID lists other than the monitors' (the
+# display code reads pnp.ids) and iconv's modules for old 8-bit encodings
+# (UTF-8, -16 and -32 are built into glibc). The slimming step after the
+# sweep adds what the builds below still need: static libraries, locale
+# sources and binutils' files.
 noextract='NoExtract = usr/share/doc/* usr/share/gtk-doc/* usr/share/help/* usr/share/info/*
 NoExtract = usr/share/locale/* !usr/share/locale/locale.alias !usr/share/locale/en*
 NoExtract = usr/lib/firmware/* !usr/lib/firmware/rtw88/ !usr/lib/firmware/rtw88/rtw8723d_fw.bin* !usr/lib/firmware/regulatory.db*'
 [ "$RGB_FLAVOUR" = minimal ] && noextract="$noextract
 NoExtract = usr/share/man/*
-NoExtract = usr/share/gir-1.0/* usr/lib/*.a
+NoExtract = usr/share/gir-1.0/*
 NoExtract = usr/share/hwdata/* !usr/share/hwdata/pnp.ids
 NoExtract = usr/lib/gconv/* !usr/lib/gconv/gconv-modules !usr/lib/gconv/gconv-modules.d/ !usr/lib/gconv/gconv-modules.d/*"
 awk -v add="$noextract" '{ print } /^\[options\]/ { print add }' "$R/etc/pacman.conf" > "$R/etc/pacman.conf.new"
@@ -359,6 +360,9 @@ if [ "$RGB_FLAVOUR" = minimal ]; then
     # What was unpacked before NoExtract (the tarball) or is left over
     before=$(mb "$R/usr/share/gir-1.0" "$R/usr/share/hwdata" "$R/usr/lib/gconv")
     rm -rf "$R"/usr/share/gir-1.0/*
+    # Static libraries: only for linking programs (gcc needed them for the
+    # builds above).
+    noextract_add "# Static libraries: only for building programs." "NoExtract = usr/lib/*.a"
     find "$R/usr/lib" -name '*.a' ! -type d -delete
     find "$R/usr/share/hwdata" -mindepth 1 ! -name pnp.ids -delete
     find "$R/usr/lib/gconv" -mindepth 1 -maxdepth 1 ! -name 'gconv-modules*' -exec rm -rf {} +
