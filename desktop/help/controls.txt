@@ -64,6 +64,19 @@ Select         Esc
 L3, then type  Letters, Space, passwords
 q (keyboard)   Quit
 
+[Files (yazi)]
+Menu › Apps › Files; Media opens ~/media.
+D-pad up/down  Move; Start (Enter) opens
+Left / Right   Parent folder / into folder
+Enter on a picture or song shows or plays it;
+any key returns. Samples: ~/media/samples
+Space    select    y / x  copy / cut
+p        paste     d      to trash (D: delete)
+a        new file (name/ for a folder)
+r        rename    /      find in folder
+z        jump to a folder (fzf)
+~        all keys  q      quit
+
 [Game mode (GAME)]
 All buttons    Go to the game as a standard gamepad
 FN+Start       Leave game mode

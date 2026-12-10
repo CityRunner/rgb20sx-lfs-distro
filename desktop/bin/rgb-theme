@@ -9,9 +9,11 @@
 #   foot.ini    the terminal's colours, included by ~/.config/foot/foot.ini
 #   sway.conf   $th_* variables for window borders, tabs and the bar,
 #               included by ~/.config/sway/config
+# and ~/.config/yazi/theme.toml (yazi has no include; it reads it at start).
 # then recolours what is running: sway reloads (borders, tabs, bar), open
-# terminals get the new palette by escape sequences (so do mc, htop and the
-# prompt inside them), and the on-screen keyboard restarts.
+# terminals get the new palette by escape sequences (so do htop and the
+# prompt inside them; yazi's own colours change when it starts again), and
+# the on-screen keyboard restarts.
 #
 # Usage: rgb-theme                print the current theme's file name
 #        rgb-theme --list         list the themes, the current one marked *
@@ -20,7 +22,8 @@
 #        rgb-theme --files NAME   only write the files (the image build)
 set -u
 
-CONF=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx
+CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
+CONF=$CONFIG/rgb20sx
 OUT=$CONF/theme
 THEMES=${RGB_THEMES:-$CONF/themes /usr/share/rgb20sx/themes}
 
@@ -112,8 +115,78 @@ write_files() { # write_files NAME
       done
     } > "$OUT/sway.conf.new"
 
+    yazi_theme > "$OUT/yazi.toml.new"
+
     for f in colors.sh foot.ini sway.conf; do mv "$OUT/$f.new" "$OUT/$f"; done
+    mkdir -p "$CONFIG/yazi"
+    mv "$OUT/yazi.toml.new" "$CONFIG/yazi/theme.toml"
     echo "$1" > "$OUT/name"
+}
+
+# yazi's colours. Its own theme already uses the terminal's 16 colours (file
+# types, permissions); this sets the parts that should match the rest of the
+# desktop: the hovered file and tabs as the focused sway tab, the mode as
+# the bar's, borders as the menu's.
+yazi_theme() {
+    q() { printf '"#%s"' "$1"; }
+    cat <<EOT
+$from
+[mgr]
+cwd = { fg = $(q "$TH_ACCENT"), bold = true }
+border_style = { fg = $(q "$TH_RAISED2") }
+marker_selected = { fg = $(q "$TH_ACCENT"), bg = $(q "$TH_ACCENT") }
+count_selected = { fg = $(q "$TH_ON_ACCENT"), bg = $(q "$TH_ACCENT") }
+
+[tabs]
+active = { fg = $(q "$TH_ON_SEL"), bg = $(q "$TH_SEL"), bold = true }
+inactive = { fg = $(q "$TH_DIM"), bg = $(q "$TH_RAISED") }
+
+[mode]
+normal_main = { fg = $(q "$TH_ON_SEL"), bg = $(q "$TH_SEL"), bold = true }
+normal_alt = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
+select_main = { fg = $(q "$TH_ON_ACCENT"), bg = $(q "$TH_ACCENT"), bold = true }
+select_alt = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
+unset_main = { fg = $(q "$TH_ON_ACCENT"), bg = $(q "$TH_WARN"), bold = true }
+unset_alt = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
+
+[indicator]
+current = { fg = $(q "$TH_ON_SEL"), bg = $(q "$TH_SEL"), bold = true }
+parent = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
+preview = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
+
+[status]
+progress_normal = { fg = $(q "$TH_ACCENT"), bg = $(q "$TH_RAISED") }
+progress_error = { fg = $(q "$TH_ERR"), bg = $(q "$TH_RAISED") }
+
+[which]
+border = { fg = $(q "$TH_BORDER") }
+
+[confirm]
+border = { fg = $(q "$TH_BORDER") }
+title = { fg = $(q "$TH_BORDER") }
+
+[spot]
+border = { fg = $(q "$TH_BORDER") }
+title = { fg = $(q "$TH_BORDER") }
+
+[pick]
+border = { fg = $(q "$TH_BORDER") }
+active = { fg = $(q "$TH_ACCENT"), bold = true }
+
+[input]
+border = { fg = $(q "$TH_BORDER") }
+
+[cmp]
+border = { fg = $(q "$TH_BORDER") }
+
+[tasks]
+border = { fg = $(q "$TH_BORDER") }
+hovered = { fg = $(q "$TH_ACCENT"), bold = true }
+
+[help]
+border = { fg = $(q "$TH_BORDER") }
+hovered = { fg = $(q "$TH_ON_SEL"), bg = $(q "$TH_SEL"), bold = true }
+EOT
 }
 
 # Escape sequences that set a terminal's palette (OSC 4), text, background

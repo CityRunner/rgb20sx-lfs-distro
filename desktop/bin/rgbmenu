@@ -45,13 +45,13 @@ root() {
 apps() {
     # vim in the dev image, nano in minimal
     editor=$(command -v vim || command -v vi || command -v nano || echo vi)
-    c=$(printf '%s\n' "Files (mc)" "Editor (${editor##*/})" "Media (mc in ~/media)" \
+    c=$(printf '%s\n' "Files (yazi)" "Editor (${editor##*/})" "Media (yazi in ~/media)" \
         "System monitor (htop)" "Sound mixer (wiremix)" "System info (fastfetch)" "‹ Back" |
         menu "menu › Apps ›") || { root; exit 0; }
     case $c in
-        "Files (mc)") launch foot mc ;;
+        "Files (yazi)") launch foot yazi ;;
         "Editor ("*) launch foot "$editor" ;;
-        "Media ("*) launch foot mc "$HOME/media" ;;
+        "Media ("*) mkdir -p "$HOME/media"; launch foot yazi "$HOME/media" ;;
         "System monitor (htop)") launch foot htop ;;
         "Sound mixer (wiremix)") launch foot --app-id wiremix wiremix ;;
         "System info (fastfetch)") launch foot --hold fastfetch ;;

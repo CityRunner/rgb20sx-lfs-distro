@@ -24,11 +24,24 @@ There are two flavours:
 
 | Flavour | What's in it | Download |
 | --- | --- | --- |
-| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, mc, eza, chafa, nano, htop, fastfetch, NetHack | measured in CI |
-| **dev** | Adds compilers (`base-devel`), gdb, git, vim, man pages and SSH | about 320 MB |
+| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, yazi, eza, chafa, nano, htop, fastfetch, NetHack, ssh, 7-Zip | measured in CI |
+| **dev** | Adds compilers (`base-devel`), gdb, git, vim and man pages | about 320 MB |
 
 Anything from the dev list can be added to minimal later:
-`sudo pacman -S base-devel gdb git vim man-db man-pages openssh`.
+`sudo pacman -S base-devel gdb git vim man-db man-pages`.
+
+What the images leave out, through `NoExtract` lines in `/etc/pacman.conf`
+(so updates leave them out too):
+
+- Both: documentation, translations other than English, and firmware other
+  than the RTL8723DS WiFi's (`rtw88/rtw8723d_fw.bin`) and `regulatory.db`.
+  A USB WiFi stick would need its firmware back.
+- Minimal: man pages, GObject introspection data, static libraries, hardware
+  ID lists other than the monitors', iconv modules for 8-bit encodings
+  (UTF-8, -16 and -32 work), locale sources other than the configured
+  locale's, and binutils' files (pacman needs the package; nothing in
+  minimal runs it). To build software on minimal, delete binutils'
+  `NoExtract` lines, then `sudo pacman -S binutils base-devel`.
 
 **From CI:** every push to `main` builds both on GitHub's arm64 runner
 (Actions › Build image › artifacts `rgb20sx-image-minimal` and
@@ -63,11 +76,13 @@ xz -dc out/rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync 
   [`docs/requirements.md`](docs/requirements.md).
 - Colours: R3 › Display › Themes (Gruvbox, Nord, Dracula), or `rgb-theme NAME`.
 - Pictures and music in the terminal: `rgb-media FILE` (no video), or
-  Enter on the file in mc (Menu › Apps › Media opens mc in `~/media`).
+  Enter on the file in yazi (Menu › Apps › Media opens yazi in `~/media`;
+  samples to try are in `~/media/samples`).
 - Updates: `sudo pacman -Syu` for packages. The kernel is ours, not a
   package: a new kernel comes with a new image. **Writing a new image
   replaces the whole card, `/home` included**; copy your files off first.
-- SSH (dev flavour) is installed but off: `sudo systemctl enable --now sshd`.
+- SSH: `ssh` and `scp` work; the server is installed but off:
+  `sudo systemctl enable --now sshd`.
 
 Defaults (user, password, host name, time zone, locale, flavour) are in
 [`config/rgb20sx.env`](config/rgb20sx.env); override any of them when
@@ -99,7 +114,7 @@ uploads the images with their size reports.
 | `pkg/chafa-slim/` | PKGBUILD for chafa with only the PNG, JPEG, GIF and WebP loaders (no SVG, AVIF, HEIF, JPEG XL or TIFF libraries) |
 | `pkg/nethack-curses/` | PKGBUILD for NetHack 3.6.7 with its curses interface (Arch's has tty only, where the d-pad doesn't move you); keeps the theme's colours |
 | `system/` | System files: fstab, autologin into sway, first-boot `/home` resize, udev rules for padd, iwd, zram, journal size |
-| `desktop/` | sway, kanshi, foot and mc configs, status bar, fzf menus, media player wrapper, helper scripts, padd (gamepad daemon), fontconfig |
+| `desktop/` | sway, kanshi, foot and yazi configs, status bar, fzf menus, media player wrapper, helper scripts, padd (gamepad daemon), fontconfig |
 | `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |
 | `boot/extlinux.conf.in` | Boot menu: normal, previous kernel, rescue shell |
 | `docs/requirements.md` | Requirements: decisions, hardware, control map, numbered requirements with status, risks |

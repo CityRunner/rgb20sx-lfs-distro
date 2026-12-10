@@ -61,7 +61,7 @@ else
 fi
 
 # The terminal programs the menus start, and the media players.
-for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop mc nethack iw rfkill rgb-theme; do
+for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop yazi 7z unzip ssh nethack iw rfkill rgb-theme; do
     command -v "$c" >/dev/null || bad "$c is not installed"
 done
 
@@ -186,6 +186,31 @@ if command -v script >/dev/null; then
         sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$rt/nethack.out" | tr -s '\r\n' '\n' | head -n 5 | sed 's/^/    /'
     fi
 fi
+
+# yazi starts with our config and theme (a config error stops it with a
+# message) and lists ~/media, where the samples are.
+if command -v script >/dev/null; then
+    [ -f "$HOME/.config/yazi/theme.toml" ] || bad "yazi: no theme.toml from rgb-theme"
+    TERM=foot timeout 6 script -qec "stty cols 80 rows 33; yazi $HOME/media" "$rt/yazi.out" \
+        </dev/null >/dev/null 2>&1
+    txt=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g; s/\x1b[P\]][^\x1b]*\x1b\\//g' "$rt/yazi.out" | tr -s '\r\n' '\n')
+    if printf '%s' "$txt" | grep -qiE 'error|failed to|invalid'; then
+        bad "yazi reported errors:"
+        printf '%s\n' "$txt" | grep -iE 'error|failed|invalid' | head -n 5 | sed 's/^/    /'
+    elif printf '%s' "$txt" | grep -q samples; then
+        say "yazi: started, lists ~/media/samples"
+    else
+        bad "yazi did not show ~/media:"
+        printf '%s\n' "$txt" | head -n 5 | sed 's/^/    /'
+    fi
+fi
+# The samples: every picture and song is there and of the right type.
+n=0
+for f in "$HOME"/media/samples/pictures/* "$HOME"/media/samples/music/*; do
+    case $(file -b --mime-type "$f") in image/*|audio/*) n=$((n + 1)) ;;
+        *) bad "sample ${f##*/}: $(file -b --mime-type "$f")" ;; esac
+done
+[ "$n" -eq 9 ] && say "samples: 4 pictures, 5 songs" || bad "samples: $n of 9 found"
 
 # Each game in the image's Games list opens a window and stays up (NetHack:
 # its own foot terminal running the game).

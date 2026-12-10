@@ -88,7 +88,7 @@ runs sway with menus and an on-screen keyboard driven by hardware buttons.
 | Status bar | swaybar + `rgbstatus` (POSIX shell, i3bar JSON) | Icons (Symbols Nerd Font): mode badge, Bluetooth, volume, WiFi, battery; clock, short toasts |
 | Menus | fzf in a floating foot window (`rgbmenu-open`), titled "menu", 2 px border | Root, Apps, Games, WiFi, Bluetooth, Display (Themes), Help, Power and window menus as shell scripts; R3 toggles, and brings back a hidden menu |
 | WiFi, Bluetooth, mixer | impala, bluetui, wiremix in terminal tabs | Opened from the menu; letters through the on-screen keyboard |
-| Media | chafa, pw-play (`rgb-media`) | Pictures as sixel graphics in foot, music through PipeWire; mc opens them on Enter |
+| Media | chafa, pw-play (`rgb-media`) | Pictures as sixel graphics in foot, music through PipeWire; yazi previews pictures and opens both on Enter; samples in `~/media/samples` |
 | On-screen keyboard | wvkbd on layer-shell | Its exclusive zone makes sway shrink tiled windows automatically |
 | Terminal | foot | Wayland-native, small, sixel graphics; IBM Plex Mono 15 px, 9 px cells: 80 columns, about 33 rows |
 | HDMI | kanshi | Profiles switch between panel-only and HDMI-only |

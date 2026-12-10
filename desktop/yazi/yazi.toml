@@ -1,0 +1,23 @@
+# yazi, the file manager (Menu › Apps › Files). Installed as
+# ~/.config/yazi/yazi.toml; yazi's own defaults fill in the rest.
+# Its colours are in ~/.config/yazi/theme.toml, written by rgb-theme.
+
+[mgr]
+# Columns on the 80-column screen: parent folder, current folder, preview
+ratio = [1, 3, 4]
+sort_dir_first = true
+show_hidden = false
+
+[opener]
+# Pictures and music: rgb-media shows the picture full size (sixels) or
+# plays the song (PipeWire); any key returns to yazi.
+media = [
+    { run = '"$HOME/.local/bin/rgb-media" %s1', block = true, desc = "Show or play" },
+]
+
+[open]
+prepend_rules = [
+    { mime = "image/*", use = ["media", "reveal"] },
+    { mime = "audio/*", use = ["media", "reveal"] },
+    { mime = "video/*", use = ["media", "reveal"] },
+]

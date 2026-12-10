@@ -123,7 +123,6 @@ build() {
     install -Dm644 "$KIT/desktop/games/games" "$STAGE/usr/share/rgb20sx/games"
     install -Dm644 "$KIT/desktop/help/help.lesskey" "$STAGE/usr/share/rgb20sx/help.lesskey"
     install -Dm644 "$KIT/desktop/shell/bashrc" "$STAGE/usr/share/rgb20sx/bashrc"
-    install -Dm644 "$KIT/desktop/mc/media.ext.ini" "$STAGE/usr/share/rgb20sx/mc-media.ext.ini"
     for f in "$KIT"/desktop/themes/*.theme "$KIT/desktop/themes/README.md"; do
         install -Dm644 "$f" "$STAGE/usr/share/rgb20sx/themes/${f##*/}"
     done
@@ -136,9 +135,13 @@ build() {
     install -Dm644 "$KIT/desktop/shell/inputrc" "$skel/.inputrc"
     install -Dm644 "$KIT/desktop/shell/nanorc" "$skel/.config/nano/nanorc"
     install -Dm644 "$KIT/desktop/fastfetch/config.jsonc" "$skel/.config/fastfetch/config.jsonc"
-    install -Dm644 "$KIT/desktop/mc/ini" "$skel/.config/mc/ini"
-    install -Dm644 "$KIT/desktop/mc/rgb20sx.ini" "$skel/.local/share/mc/skins/rgb20sx.ini"
-    # The first theme, Gruvbox: its colour files for foot, sway and the rest.
+    install -Dm644 "$KIT/desktop/yazi/yazi.toml" "$skel/.config/yazi/yazi.toml"
+    # Pictures and music to try: ~/media/samples (see desktop/samples)
+    for f in "$KIT"/desktop/samples/pictures/* "$KIT"/desktop/samples/music/* \
+             "$KIT/desktop/samples/README.md"; do
+        install -Dm644 "$f" "$skel/media/samples/${f#"$KIT"/desktop/samples/}"
+    done
+    # The first theme, Gruvbox: its colour files for foot, sway, yazi and the rest.
     env -u XDG_CONFIG_HOME HOME="$skel" RGB_THEMES="$KIT/desktop/themes" \
         sh "$KIT/desktop/bin/rgb-theme" --files gruvbox
     mkdir -p "$skel/.local/bin"

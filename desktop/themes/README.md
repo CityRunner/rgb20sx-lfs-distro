@@ -15,8 +15,10 @@ files to `~/.config/rgb20sx/theme`:
 | `foot.ini` | the terminal (`include=` in `~/.config/foot/foot.ini`) |
 | `sway.conf` | window borders, tabs and the bar (`include` in `~/.config/sway/config`) |
 
-mc, htop, eza, nano, less and NetHack use the terminal's 16 colours, so
-they follow the theme too. Open terminals are recoloured at once.
+htop, eza, nano, less and NetHack use the terminal's 16 colours, so they
+follow the theme too, as do yazi's file-type colours. Open terminals are
+recoloured at once; yazi's own colours (`~/.config/yazi/theme.toml`, also
+written by `rgb-theme`) change when it starts again.
 
 ## Names
 

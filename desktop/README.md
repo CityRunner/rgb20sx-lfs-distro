@@ -27,8 +27,8 @@ it into the image: system files to their places, the per-user files into
 | `shell/inputrc` | `~/.inputrc` | Coloured completion lists, case-insensitive completion |
 | `shell/nanorc` | `~/.config/nano/nanorc` | nano: syntax colours, line numbers, yellow bars |
 | `fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` | Small Arch logo, short list for 80 columns |
-| `mc/ini`, `mc/rgb20sx.ini` | `~/.config/mc/ini`, `~/.local/share/mc/skins/` | mc skin on the terminal's own palette, so it follows the theme |
-| `mc/media.ext.ini` | `~/.config/mc/mc.ext.ini` (merged) | Enter or F3 on a picture or song shows or plays it with `rgb-media` |
+| `yazi/yazi.toml` | `~/.config/yazi/yazi.toml` | yazi, the file manager: column widths, Enter on a picture or song shows or plays it with `rgb-media`. Its colours, `~/.config/yazi/theme.toml`, come from `rgb-theme` |
+| `samples/` | `~/media/samples/` | Pictures (JPEG, PNG, GIF, WebP) and music (FLAC, Ogg, Opus, MP3, WAV) made by `make-samples.py`, to try the media support |
 | `games/games` | `/usr/share/rgb20sx/games` | The image's Games menu (`Name\|command` per line): NetHack |
 | `games/nethackrc` | `~/.nethackrc` | NetHack: curses interface (arrow keys move), colour. The game is our build, [`pkg/nethack-curses`](../pkg/nethack-curses) |
 | `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, the theme's colours, radio state, themed fzf menu |
