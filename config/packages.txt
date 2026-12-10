@@ -35,6 +35,7 @@ ttf-nerd-fonts-symbols-mono # status bar icons (Material Design set)
 # Network and Bluetooth
 iwd
 wireless-regdb              # WiFi channel rules (regulatory.db) for cfg80211
+iw                          # WiFi signal level for the status bar
 bluez
 bluez-utils
 
@@ -50,8 +51,8 @@ alsa-utils
 # PipeWire's pw-play (in pipewire, via libsndfile). rgb-media picks one.
 # No video player (mpv and FFmpeg add ~330 MB).
 
-# Games: NetHack (terminal, in the Games menu)
-nethack
+# Games: NetHack with the curses interface is our own build
+# (pkg/nethack-curses; Arch's has tty only, where the d-pad doesn't move you).
 
 # Memory: compressed swap in RAM
 zram-generator

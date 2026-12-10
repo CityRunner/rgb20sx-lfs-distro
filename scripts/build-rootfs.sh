@@ -25,6 +25,8 @@
 #      translations or (minimal) man pages
 #   2b. RGB_MESA=panfrost: build pkg/mesa-panfrost in the image and swap it
 #      in for Arch's mesa (the sweep below then removes llvm-libs)
+#   2c. build pkg/chafa-slim (images: PNG, JPEG, GIF, WebP only) and
+#      pkg/nethack-curses (NetHack with its curses interface)
 #   3. copy system/ (fstab, autologin, first-boot /home resize, iwd, zram),
 #      the desktop staging tree and our kernel modules; build the patched
 #      wvkbd inside; create $RGB_USER (groups wheel, input, video, audio)
@@ -209,6 +211,27 @@ in_root /bin/bash -euo pipefail -c "
     rm -rf $B
 "
 
+# ---------------------------------------------------------------------------
+log "NetHack $NETHACK_VERSION with the curses interface"
+B=/var/tmp/nethack-build
+mkdir -p "$R$B"
+cp "$KIT/pkg/nethack-curses/keep-palette.patch" "$R$B/"
+sed -e "s|@NETHACK_VERSION@|$NETHACK_VERSION|g" -e "s|@NETHACK_COMMIT@|$NETHACK_COMMIT|g" \
+    -e "s|@PATCH_SHA256@|$(sha256sum "$KIT/pkg/nethack-curses/keep-palette.patch" | cut -d' ' -f1)|g" \
+    "$KIT/pkg/nethack-curses/PKGBUILD.in" > "$R$B/PKGBUILD"
+in_root /bin/bash -euo pipefail -c "
+    pacman -S --noconfirm --needed --asdeps git ncurses
+    useradd -r -M -d $B nethackbuild
+    chown -R nethackbuild $B
+    cd $B
+    runuser -u nethackbuild -- env HOME=$B makepkg --nodeps --noconfirm --clean
+    pacman -U --noconfirm nethack-curses-*.pkg.tar.*
+    stat -c '  %A %G %n' /usr/lib/nethack/nethack /var/games/nethack
+    cd /
+    userdel nethackbuild
+    rm -rf $B
+"
+
 # What the tarball had unpacked before NoExtract was set
 rm -rf "$R"/usr/share/doc/* "$R"/usr/share/gtk-doc "$R"/usr/share/help/* "$R"/usr/share/info/*
 find "$R/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alias -exec rm -rf {} +
@@ -305,7 +328,7 @@ in_root /bin/bash -euo pipefail -c "
     # below remove them along with the build tools and what came with the
     # generic kernel (mkinitcpio and friends).
     pacman -D --asdeps \$(pacman -Qqe) >/dev/null
-    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim $pkgs 2>/dev/null || true)
+    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim nethack-curses $pkgs 2>/dev/null || true)
     pacman -D --asexplicit \$keep >/dev/null
     # -tt: also packages that something lists only as an *optional*
     # dependency (compilers, Python, gdb are optdeps of half the system).

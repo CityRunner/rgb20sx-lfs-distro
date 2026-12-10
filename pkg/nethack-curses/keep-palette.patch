@@ -1,0 +1,64 @@
+RGB20SX: keep the terminal's palette (the desktop theme).
+
+NetHack's curses interface redefines terminal colours 3, 7, 9-15 (and 8 for
+dark grey) when the terminal allows it, as foot does. That would override
+the theme inside NetHack. Never redefine them, and draw dark grey in the
+palette's own bright black.
+
+--- a/win/curses/cursinit.c
++++ b/win/curses/cursinit.c
+@@ -357,7 +357,13 @@
+             init_pair(16, COLOR_WHITE + 8, -1);
+         }
+ 
+-        if (can_change_color()) {
++        /* RGB20SX: keep the terminal's palette, which is the desktop
++           theme, and show dark grey in its bright black (colour 8). */
++# ifdef USE_DARKGRAY
++        if (COLORS >= 16)
++            init_pair(1, COLOR_BLACK + 8, -1);
++# endif
++        if (FALSE && can_change_color()) {
+             /* Preserve initial terminal colors */
+             color_content(COLOR_YELLOW, &orig_yellow.r, &orig_yellow.g,
+                           &orig_yellow.b);
+@@ -884,7 +890,7 @@
+ curses_cleanup()
+ {
+ #ifdef TEXTCOLOR
+-    if (has_colors() && can_change_color()) {
++    if (FALSE && has_colors() && can_change_color()) {
+         init_color(COLOR_YELLOW, orig_yellow.r, orig_yellow.g, orig_yellow.b);
+         init_color(COLOR_WHITE, orig_white.r, orig_white.g, orig_white.b);
+ 
+--- a/win/curses/cursmisc.c
++++ b/win/curses/cursmisc.c
+@@ -113,7 +113,7 @@
+     if (color == 0) {           /* make black fg visible */
+ # ifdef USE_DARKGRAY
+         if (iflags.wc2_darkgray) {
+-            if (can_change_color() && (COLORS > 16)) {
++            if (COLORS >= 16) {
+                 /* colorpair for black is already darkgray */
+             } else {            /* Use bold for a bright black */
+                 wattron(win, A_BOLD);
+@@ -148,7 +148,7 @@
+                 wattroff(win, A_BOLD);
+             }
+ # ifdef USE_DARKGRAY
+-            if ((color == 0) && (!can_change_color() || (COLORS <= 16))) {
++            if ((color == 0) && (COLORS < 16)) {
+                 wattroff(win, A_BOLD);
+             }
+ # else
+--- a/win/curses/cursstat.c
++++ b/win/curses/cursstat.c
+@@ -1519,7 +1519,7 @@
+     if (!nh_color) {
+ #ifdef USE_DARKGRAY
+         if (iflags.wc2_darkgray) {
+-            if (!can_change_color() || COLORS <= 16)
++            if (COLORS < 16)
+                 cattr |= A_BOLD;
+         } else
+ #endif

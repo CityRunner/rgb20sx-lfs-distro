@@ -1,0 +1,28 @@
+# Gruvbox dark (github.com/morhetz/gruvbox). A theme for rgb-theme: plain
+# shell assignments, colours as rrggbb without "#". Every colour the desktop
+# draws comes from these names; see README.md here for where each is used.
+THEME_NAME=Gruvbox
+
+# Terminal: background, text, cursor, selection, the 16 colours
+BG=282828 FG=ebdbb2 CURSOR=fabd2f SELECTION=504945
+C0=282828 C1=cc241d C2=98971a C3=d79921 C4=458588 C5=b16286 C6=689d6a C7=a89984
+C8=928374 C9=fb4934 C10=b8bb26 C11=fabd2f C12=83a598 C13=d3869b C14=8ec07c C15=ebdbb2
+
+# Desktop
+BAR=1d2021                 # bar, desktop and keyboard background (bg0_h)
+RAISED=3c3836              # inactive tabs, keyboard's special keys (bg1)
+RAISED2=504945             # tab of the other split, keyboard's letters (bg2)
+DIM=a89984                 # quiet text and icons (fg4)
+BRIGHT=fbf1c7              # strongest text (fg0)
+ACCENT=fabd2f ON_ACCENT=1d2021   # mode badge, prompt arrow, menu, pressed key
+SEL=076678 ON_SEL=fbf1c7         # focused tab, menu selection, workspace
+BORDER=83a598              # focused window and menu border
+INFO=83a598                # keyboard mode, Bluetooth connected
+WARN=fe8019                # game and lock mode, low battery
+URGENT=cc241d OK=b8bb26 ERR=fb4934
+
+# Prompt segments: background and text
+P_USER=cc241d P_USER_FG=fbf1c7
+P_DIR=076678  P_DIR_FG=fbf1c7
+P_GIT=689d6a  P_GIT_FG=1d2021
+P_STAT=3c3836 P_TIME=504945 P_TIME_FG=fbf1c7 P_DUR=fabd2f

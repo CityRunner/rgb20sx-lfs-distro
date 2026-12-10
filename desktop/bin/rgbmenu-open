@@ -1,7 +1,56 @@
 #!/bin/sh
-# rgbmenu-open -- open rgbmenu in a floating terminal window, or close it if
-# it is already open (so R3 toggles the menu). Arguments go to rgbmenu.
-if swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"'; then
-    exec swaymsg '[app_id="^rgbmenu$"] kill' >/dev/null
-fi
-exec foot --app-id rgbmenu --title rgbmenu "$(dirname "$0")/rgbmenu" "$@"
+# rgbmenu-open -- R3: open the menu in a floating terminal window, close it
+# when it is open, or bring it back when it was hidden. Arguments go to
+# rgbmenu (FN+R3 opens "windows", a long Power press "power").
+#
+#   no menu window          open one (and make sure the gamepad isn't left
+#                           in menu mode by a menu that died)
+#   menu focused            close it
+#   menu not focused        bring it to this workspace (or out of the
+#                           scratchpad) and focus it
+# With arguments, an open menu is closed first and the asked one opens.
+. "$(dirname "$0")/rgb-lib.sh"
+
+# "none", "focused" or "hidden"
+state() {
+    swaymsg -t get_tree -r 2>/dev/null | jq -r '
+        [.. | objects | select(.app_id? == "rgbmenu")] |
+        if length == 0 then "none" elif .[0].focused then "focused" else "hidden" end'
+}
+
+gone() { # wait up to 2 s for the menu window to close
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        [ "$(state)" = none ] && return 0
+        sleep 0.2
+    done
+    return 1
+}
+
+open() {
+    # rgbmenu leaves menu mode itself; this covers one killed before it could.
+    padd_ctl mode pop
+    exec foot --app-id rgbmenu --title menu "$(dirname "$0")/rgbmenu" "$@"
+}
+
+case $(state) in
+    none) open "$@" ;;
+    focused)
+        swaymsg '[app_id="^rgbmenu$"] kill' >/dev/null
+        if [ $# -gt 0 ]; then gone && open "$@"; fi
+        gone; padd_ctl mode pop ;;
+    hidden)
+        if [ $# -gt 0 ]; then
+            swaymsg '[app_id="^rgbmenu$"] kill' >/dev/null
+            gone && open "$@"
+        fi
+        # A window in the scratchpad comes back with "scratchpad show";
+        # one on another workspace is moved here.
+        if swaymsg -t get_tree -r | jq -e '.. | objects | select(.name? == "__i3_scratch") |
+               .. | objects | select(.app_id? == "rgbmenu")' >/dev/null 2>&1; then
+            swaymsg '[app_id="^rgbmenu$"] scratchpad show' >/dev/null
+        else
+            swaymsg '[app_id="^rgbmenu$"] move container to workspace current' >/dev/null
+        fi
+        swaymsg '[app_id="^rgbmenu$"] focus' >/dev/null
+        padd_ctl mode menu ;;
+esac

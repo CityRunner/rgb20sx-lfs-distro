@@ -2,20 +2,23 @@
 # rgbmenu -- the RGB20SX menus, as fzf lists in a floating terminal window
 # (requirements NET-2, BT-2, PWR-2). rgbmenu-open starts it; R3 opens the root
 # menu. padd switches the gamepad to menu mode while a list is open: Up/Down
-# move, A, Right or Start choose, B, Left or Select go back.
+# move, A, Right or Start choose, B, Left or Select go back, R3 closes.
 #
 # Programs are started through sway (launch), so they get their own window
 # and the menu window closes behind them.
 #
-# Usage: rgbmenu [root|apps|games|display|help|power|windows]
+# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|themes|help|power|windows]
 . "$(dirname "$0")/rgb-lib.sh"
 
 BIN=$(dirname "$0")
 GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/games   # "Name|command" per line
 SYS_GAMES=/usr/share/rgb20sx/games                           # the image's own, same format
-BACKLIGHT=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n 1)
 HELP_FILE=/usr/share/rgb20sx/controls.txt                    # [section] pages
 HELP_KEYS=/usr/share/rgb20sx/help.lesskey                    # Esc leaves less
+
+# Leave menu mode however this ends: a choice, Esc, or the window closed.
+trap 'padd_ctl mode pop' EXIT
+trap 'exit 1' HUP INT TERM
 
 # Start a command line in its own sway window and close the menu.
 launch() {
@@ -24,16 +27,15 @@ launch() {
 }
 
 root() {
-    c=$(printf '%s\n' "Terminal" "Files (mc)" "Apps ›" "Games ›" "WiFi" \
-        "Bluetooth" "Display ›" "Help ›" "Power ›" |
-        menu "rgb20sx ›") || exit 0
+    c=$(printf '%s\n' "Terminal" "Apps ›" "Games ›" "WiFi ›" "Bluetooth ›" \
+        "Display ›" "Help ›" "Power ›" |
+        menu "menu ›") || exit 0
     case $c in
         Terminal) launch foot ;;
-        "Files (mc)") launch foot mc ;;
         "Apps ›") apps ;;
         "Games ›") games ;;
-        WiFi) launch foot --app-id impala impala ;;
-        Bluetooth) launch foot --app-id bluetui bluetui ;;
+        "WiFi ›") wifi ;;
+        "Bluetooth ›") bluetooth ;;
         "Display ›") display ;;
         "Help ›") help ;;
         "Power ›") power ;;
@@ -43,10 +45,11 @@ root() {
 apps() {
     # vim in the dev image, nano in minimal
     editor=$(command -v vim || command -v vi || command -v nano || echo vi)
-    c=$(printf '%s\n' "Editor (${editor##*/})" "Media (mc in ~/media)" \
+    c=$(printf '%s\n' "Files (mc)" "Editor (${editor##*/})" "Media (mc in ~/media)" \
         "System monitor (htop)" "Sound mixer (wiremix)" "System info (fastfetch)" "‹ Back" |
-        menu "rgb20sx › Apps ›") || { root; exit 0; }
+        menu "menu › Apps ›") || { root; exit 0; }
     case $c in
+        "Files (mc)") launch foot mc ;;
         "Editor ("*) launch foot "$editor" ;;
         "Media ("*) launch foot mc "$HOME/media" ;;
         "System monitor (htop)") launch foot htop ;;
@@ -65,37 +68,108 @@ games() {
         exit 0
     fi
     c=$( { printf '%s\n' "$list" | cut -d'|' -f1; echo "‹ Back"; } |
-         menu "rgb20sx › Games ›") || { root; exit 0; }
+         menu "menu › Games ›") || { root; exit 0; }
     [ "$c" = "‹ Back" ] && { root; exit 0; }
     cmd=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
     [ -n "$cmd" ] && launch "$cmd"
 }
 
-display() {
-    c=$(printf '%s\n' "Brighter" "Dimmer" "Screenshot" "Reload sway" "‹ Back" |
-        menu "rgb20sx › Display ›") || { root; exit 0; }
+# ---- Radios -----------------------------------------------------------------
+# Each submenu offers only the switch that applies: "Turn off" while the
+# radio is on (with its program), "Turn on" while it is off. Off blocks the
+# radio with rfkill, which systemd keeps across reboots.
+
+bt_on() {
+    radio_on bluetooth && timeout 2 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'
+}
+
+radio() { # radio wlan|bluetooth on|off
+    if [ "$1" = wlan ]; then name=WiFi; else name=Bluetooth; fi
+    if [ "$2" = off ]; then
+        [ "$1" = bluetooth ] && timeout 3 bluetoothctl power off >/dev/null 2>&1
+        rfkill block "$1" || { toast "$name: could not switch it off"; return; }
+        [ "$1" = bluetooth ] && echo off > "$RGB_RUN/bt"
+    else
+        rfkill unblock "$1" || { toast "$name: could not switch it on"; return; }
+        if [ "$1" = bluetooth ]; then
+            # The adapter comes back a moment after unblocking; power it.
+            for _ in 1 2 3 4 5 6 7 8 9 10; do
+                timeout 2 bluetoothctl power on >/dev/null 2>&1 && break
+                sleep 0.5
+            done
+            bt_on && echo on > "$RGB_RUN/bt"
+        fi
+        if ! radio_on "$1"; then
+            toast "$name is switched off by hardware"
+            return
+        fi
+    fi
+    toast "$name $2"
+}
+
+wifi() {
+    if radio_on wlan; then set -- "Networks (impala)" "Turn off"
+    else set -- "Turn on"; fi
+    c=$(printf '%s\n' "$@" "‹ Back" | menu "menu › WiFi ›") || { root; exit 0; }
     case $c in
+        "Networks (impala)") launch foot --app-id impala impala ;;
+        "Turn off") radio wlan off ;;
+        "Turn on") radio wlan on ;;
+        *) root; exit 0 ;;
+    esac
+    wifi
+}
+
+bluetooth() {
+    if bt_on; then set -- "Devices (bluetui)" "Turn off"
+    else set -- "Turn on"; fi
+    c=$(printf '%s\n' "$@" "‹ Back" | menu "menu › Bluetooth ›") || { root; exit 0; }
+    case $c in
+        "Devices (bluetui)") launch foot --app-id bluetui bluetui ;;
+        "Turn off") radio bluetooth off ;;
+        "Turn on") radio bluetooth on ;;
+        *) root; exit 0 ;;
+    esac
+    bluetooth
+}
+
+# ---- Display --------------------------------------------------------------------
+# Brightness is on FN+Volume.
+display() {
+    c=$(printf '%s\n' "Themes ›" "Screenshot" "Reload sway" "‹ Back" |
+        menu "menu › Display ›") || { root; exit 0; }
+    case $c in
+        "Themes ›") themes ;;
         # after the menu window has closed, so it isn't in the picture
         Screenshot) launch "sleep 0.5; $BIN/rgb-shot" ;;
         "Reload sway") launch swaymsg reload ;;
-        "‹ Back") root; exit 0 ;;
+        *) root; exit 0 ;;
     esac
-    [ -n "$BACKLIGHT" ] || { toast "No backlight found"; exit 0; }
-    max=$(cat "$BACKLIGHT/max_brightness"); cur=$(cat "$BACKLIGHT/brightness")
-    step=$((max / 10)); [ "$step" -gt 0 ] || step=1
-    case $c in
-        Brighter) new=$((cur + step)); [ "$new" -le "$max" ] || new=$max ;;
-        Dimmer) new=$((cur - step)); [ "$new" -ge "$step" ] || new=$step ;;
-    esac
-    echo "$new" > "$BACKLIGHT/brightness"
-    display
+}
+
+# The themes rgb-theme knows, the current one ticked. Choosing one switches
+# the whole desktop at once, this menu included.
+themes() {
+    cur=$("$BIN/rgb-theme")
+    list=$("$BIN/rgb-theme" --titles)
+    c=$( { printf '%s\n' "$list" | while IFS='|' read -r n t; do
+               if [ "$n" = "$cur" ]; then echo "$t ✓"; else echo "$t"; fi
+           done; echo "‹ Back"; } |
+         menu "menu › Display › Themes ›") || { display; exit 0; }
+    [ "$c" = "‹ Back" ] && { display; exit 0; }
+    name=$(printf '%s\n' "$list" | awk -F'|' -v t="${c% ✓}" '$2 == t { print $1; exit }')
+    if [ -n "$name" ] && [ "$name" != "$cur" ]; then
+        "$BIN/rgb-theme" "$name" >/dev/null 2>"$RGB_RUN/theme.log" ||
+            toast "Theme not switched: $(tail -n 1 "$RGB_RUN/theme.log")"
+    fi
+    themes
 }
 
 # Help: pick a page ([section] of $HELP_FILE), read it in less. The d-pad
 # scrolls; B, Left or Select (Esc) go back to the list.
 help() {
     c=$( { sed -n 's/^\[\(.*\)\]$/\1/p' "$HELP_FILE" 2>/dev/null; echo "‹ Back"; } |
-         menu "rgb20sx › Help ›") || { root; exit 0; }
+         menu "menu › Help ›") || { root; exit 0; }
     [ "$c" = "‹ Back" ] && { root; exit 0; }
     { printf '%s\n%s\n\n' "$c" "$(printf '%s' "$c" | sed 's/./=/g')"
       awk -v s="[$c]" '$0 == s { on = 1; next } /^\[/ { on = 0 } on && !/^#/' "$HELP_FILE"
@@ -106,7 +180,7 @@ help() {
 
 power() {
     c=$(printf '%s\n' "Lock (screen off)" "Reboot" "Shut down" "‹ Back" |
-        menu "rgb20sx › Power ›") || exit 0
+        menu "menu › Power ›") || exit 0
     case $c in
         "Lock (screen off)") padd_ctl lock ;;
         Reboot) systemctl reboot ;;
@@ -121,12 +195,12 @@ windows() {
     list=$(swaymsg -t get_tree -r |
         jq -r '.. | objects | select(.pid != null and .name != null and .app_id != "rgbmenu")
                | "\(.id)\t\(.name)"')
-    c=$(printf '%s\n' "$list" | cut -f2 | menu "Windows ›") || exit 0
+    c=$(printf '%s\n' "$list" | cut -f2 | menu "menu › Windows ›") || exit 0
     id=$(printf '%s\n' "$list" | awk -F'\t' -v t="$c" '$2 == t {print $1; exit}')
     [ -n "$id" ] && swaymsg "[con_id=$id] focus" >/dev/null
 }
 
 case ${1:-root} in
-    root|apps|games|display|help|power|windows) "${1:-root}" ;;
-    *) echo "usage: $0 [root|apps|games|display|help|power|windows]" >&2; exit 2 ;;
+    root|apps|games|wifi|bluetooth|display|themes|help|power|windows) "${1:-root}" ;;
+    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|themes|help|power|windows]" >&2; exit 2 ;;
 esac

@@ -8,6 +8,8 @@
 #   btkbd    present while a Bluetooth keyboard is connected
 #   volume   "45" or "45 muted", written by rgb-volume and every 5 s here
 #   toast    a short message, shown for 4 s after the file changes
+# and writes bt (off, on, connected) and wifi_signal (dBm) every 5 s.
+# Colours come from the theme (rgb-theme); sway restarts the bar on a switch.
 #
 # Icons come from Symbols Nerd Font (ttf-nerd-fonts-symbols-mono), Material
 # Design set; the names below are its glyph names. Each icon is wrapped in a
@@ -15,8 +17,13 @@
 # font: the icon font has no space glyph and drew them as dots.
 . "$(dirname "$0")/rgb-lib.sh"
 
-# Gruvbox: yellow, blue, bg0_h, orange, fg4
-ACCENT='#fabd2f'; TEAL='#83a598'; INK='#1d2021'; WARN='#fe8019'; DIM='#a89984'
+# The theme's colours, as "#rrggbb".
+colours() {
+    theme_load
+    ACCENT="#$TH_ACCENT"; INK="#$TH_ON_ACCENT"; INFO="#$TH_INFO"; WARN="#$TH_WARN"
+    DIM="#$TH_DIM"; FG="#$TH_FG"
+}
+colours
 
 # Mode badge: md-cursor_default, md-keyboard, md-format_list_bulleted,
 # md-gamepad_variant, md-lock
@@ -71,13 +78,18 @@ battery() {
     done
 }
 
-# WiFi icon in four signal steps; crossed out when not connected.
+# WiFi: "off" (radio switched off), "idle" (on, not connected) or the
+# signal step 1-4 while connected. Connected = wlan0's link is up; the
+# signal (dBm from iw, every 5 s) maps -100..-50 dBm to 0..100 %.
 wifi() {
-    # /proc/net/wireless: link quality out of 70 for rtw88.
-    q=$(awk '$1 == "wlan0:" {gsub(/\./, "", $3); print int($3 * 100 / 70)}' /proc/net/wireless 2>/dev/null)
-    if [ -z "$q" ] || [ "$q" -le 0 ]; then echo "$I_WIFI_OFF"; return; fi
-    step=$(((q + 24) / 25)); [ "$step" -le 4 ] || step=4
-    nth "$step" "$I_WIFI"
+    radio_on wlan || { echo off; return; }
+    [ "$(cat "${RGB_SYSFS:-/sys}/class/net/wlan0/operstate" 2>/dev/null)" = up ] || { echo idle; return; }
+    dbm=$(cat "$RGB_RUN/wifi_signal" 2>/dev/null)
+    case $dbm in -[0-9]*) q=$((2 * (dbm + 100))) ;; *) q=100 ;; esac
+    step=$(((q + 24) / 25))
+    [ "$step" -ge 1 ] || step=1
+    [ "$step" -le 4 ] || step=4
+    echo "$step"
 }
 
 volume() {
@@ -102,14 +114,19 @@ slow_probe() {
             awk '{ printf "%d", $2 * 100 + 0.5; if ($3) printf " muted"; print "" }' > "$RGB_RUN/volume.new" &&
             [ -s "$RGB_RUN/volume.new" ] && mv "$RGB_RUN/volume.new" "$RGB_RUN/volume"
     fi
-    # Bluetooth: on, connected (a line "Device <mac> <name>") or off. No
-    # adapter, or bluetoothd not running, counts as off.
+    # Bluetooth: on, connected (a line "Device <mac> <name>") or off. Radio
+    # switched off, no adapter, or bluetoothd not running count as off.
     bt=off
-    if timeout 2 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
+    if radio_on bluetooth && timeout 2 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
         bt=on
         timeout 2 bluetoothctl devices Connected 2>/dev/null | grep -q '^Device ' && bt=connected
     fi
     echo "$bt" > "$RGB_RUN/bt"
+    # WiFi signal while connected, e.g. "signal: -55 dBm"
+    if radio_on wlan; then
+        timeout 2 iw dev wlan0 link 2>/dev/null | awk '$1 == "signal:" {print $2}' > "$RGB_RUN/wifi_signal"
+    fi
+    colours
 }
 
 printf '{"version":1}\n[\n'
@@ -120,36 +137,41 @@ while :; do
     tick=$((tick + 1))
     mode=$(cat "$RGB_RUN/mode" 2>/dev/null || echo PTR)
     case $mode in
-        KBD) mode_bg=$TEAL; icon=$I_KBD ;;
-        MENU) mode_bg='#ebdbb2'; icon=$I_MENU ;;
+        KBD) mode_bg=$INFO; icon=$I_KBD ;;
+        MENU) mode_bg=$FG; icon=$I_MENU ;;
         GAME) mode_bg=$WARN; icon=$I_GAME ;;
         LOCK) mode_bg=$WARN; icon=$I_LOCK ;;
         *) mode_bg=$ACCENT; icon=$I_PTR ;;
     esac
     line=$(block mode "$(ic "$icon")" "$INK" "$mode_bg")
     if [ -s "$RGB_RUN/mods" ]; then
-        line="$line,$(block mods "$(clean < "$RGB_RUN/mods")" "$TEAL")"
+        line="$line,$(block mods "$(clean < "$RGB_RUN/mods")" "$INFO")"
     fi
     if [ -e "$RGB_RUN/btkbd" ]; then
-        line="$line,$(block btkbd "$(ic "$I_BT")$(ic "$I_KBD")" "$INK" "$TEAL")"
+        line="$line,$(block btkbd "$(ic "$I_BT")$(ic "$I_KBD")" "$INK" "$INFO")"
     fi
     if [ -s "$RGB_RUN/toast" ] && [ $((now - $(stat -c %Y "$RGB_RUN/toast"))) -lt 4 ]; then
-        line="$line,$(block toast "$(clean < "$RGB_RUN/toast")" "$TEAL")"
+        line="$line,$(block toast "$(clean < "$RGB_RUN/toast")" "$INFO")"
     fi
     vol=$(volume)
     [ -n "$vol" ] && line="$line,$(block volume "$vol")"
     case $(cat "$RGB_RUN/bt" 2>/dev/null) in
-        connected) line="$line,$(block bluetooth "$(ic "$I_BT")" "$TEAL")" ;;
+        connected) line="$line,$(block bluetooth "$(ic "$I_BT")" "$INFO")" ;;
         on) line="$line,$(block bluetooth "$(ic "$I_BT")")" ;;
         *) line="$line,$(block bluetooth "$(ic "$I_BT_OFF")" "$DIM")" ;;
     esac
-    w=$(wifi)
-    if [ "$w" = "$I_WIFI_OFF" ]; then wc=$DIM; else wc=''; fi
+    ws=$(wifi)
+    case $ws in
+        off) w=$I_WIFI_OFF; wc=$DIM ;;
+        idle) w=$(nth 0 "$I_WIFI"); wc=$DIM ;;
+        *) w=$(nth "$ws" "$I_WIFI"); wc='' ;;
+    esac
     w=$(ic "$w")
     bat=$(battery)
     cap=$(cat "$RGB_RUN/battery" 2>/dev/null || echo 100)
     if [ "$cap" -le 10 ]; then batc=$WARN; else batc=''; fi
     line="$line,$(block wifi "$w" "$wc"),$(block battery "${bat:-$(ic "$(nth 0 "$I_BAT")") ?}" "$batc"),$(block clock "$(date +%H:%M)")"
     printf '[%s],\n' "$line"
+    [ -n "${RGBSTATUS_ONCE:-}" ] && exit 0   # tests: one status line
     sleep 1
 done

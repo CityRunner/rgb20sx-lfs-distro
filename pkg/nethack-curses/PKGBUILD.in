@@ -1,0 +1,71 @@
+# nethack-curses -- NetHack with its curses interface, for the RGB20SX.
+# Filled in and built by scripts/build-rootfs.sh inside the image.
+#
+# Arch's nethack has only the tty interface, where the d-pad's arrow keys
+# don't move you (only h/j/k/l do). The curses interface reads them, and
+# its menus and status lines fit the 80-column screen. Built with upstream's
+# Linux hints, which include curses; installed like Arch's package:
+#   /usr/bin/nethack          wrapper script
+#   /usr/lib/nethack          the game (setgid games) and its data
+#   /var/games/nethack        scores and saved games, group games
+# keep-palette.patch: never redefine the terminal's colours (the theme).
+pkgname=nethack-curses
+pkgver=@NETHACK_VERSION@
+pkgrel=1
+pkgdesc="Single player dungeon exploration game (curses and tty interfaces)"
+arch=(aarch64)
+url="https://www.nethack.org/"
+license=(custom:NGPL)
+depends=(ncurses gzip)
+makedepends=(git)
+provides=("nethack=$pkgver")
+conflicts=(nethack)
+backup=(usr/lib/nethack/sysconf)
+options=(!debug !lto)
+source=("nethack::git+https://github.com/NetHack/NetHack.git#commit=@NETHACK_COMMIT@"
+        keep-palette.patch)
+sha256sums=('SKIP'
+            '@PATCH_SHA256@')
+
+prepare() {
+  cd nethack
+  patch -p1 < ../keep-palette.patch
+  # Paths, set-group-id games, and the variable files outside /usr.
+  sed -i \
+    -e 's|^PREFIX=.*|PREFIX=/usr|' \
+    -e 's|^HACKDIR=.*|HACKDIR=/usr/lib/nethack|' \
+    -e 's|^SHELLDIR = .*|SHELLDIR=/usr/bin|' \
+    -e 's|^VARDIR = .*|VARDIR=/var/games/nethack|' \
+    -e 's|^CFLAGS=-g -O |CFLAGS=-O2 -std=gnu17 |' \
+    -e 's|^CFLAGS+=-DTIMED_DELAY|&\nCFLAGS+=-DVAR_PLAYGROUND=\\"$(VARDIR)\\"|' \
+    -e 's|^CHGRP=true|CHGRP=chgrp|' \
+    -e 's|^VARDIRPERM = .*|VARDIRPERM = 0775|' \
+    -e 's|^VARFILEPERM = .*|VARFILEPERM = 0664|' \
+    -e 's|^GAMEPERM = .*|GAMEPERM = 02755|' \
+    sys/unix/hints/linux
+  grep -q 'CURSES_GRAPHICS' sys/unix/hints/linux
+  grep -q 'VAR_PLAYGROUND' sys/unix/hints/linux
+  (cd sys/unix && sh setup.sh hints/linux)
+  # The level and dungeon compilers' parsers, pre-generated upstream, so
+  # no lex or yacc is needed.
+  cp sys/share/{lev,dgn}_{lex,yacc}.c util/
+  cp sys/share/{lev,dgn}_comp.h include/
+  touch util/*_{lex,yacc}.c include/*_comp.h
+}
+
+build() {
+  cd nethack
+  make
+}
+
+package() {
+  cd nethack
+  # No DESTDIR in NetHack's makefiles: install into $pkgdir by path. The
+  # paths built into the game stay the real ones.
+  make INSTDIR="$pkgdir/usr/lib/nethack" VARDIR="$pkgdir/var/games/nethack" \
+       SHELLDIR="$pkgdir/usr/bin" GAMEGRP=games install
+  chgrp root "$pkgdir/usr/lib/nethack/sysconf"
+  chmod 644 "$pkgdir/usr/lib/nethack/sysconf"
+  install -Dm644 doc/nethack.6 "$pkgdir/usr/share/man/man6/nethack.6"
+  install -Dm644 dat/license "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

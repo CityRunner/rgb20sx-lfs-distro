@@ -1,0 +1,159 @@
+#!/bin/sh
+# rgb-theme -- switch the desktop's colour theme (Display › Themes).
+#
+# A theme is one palette file, NAME.theme, in ~/.config/rgb20sx/themes or
+# /usr/share/rgb20sx/themes (Gruvbox, Nord, Dracula; see the README there).
+# Switching writes the active theme's files to ~/.config/rgb20sx/theme:
+#   colors.sh   the palette as TH_* variables, one per line: read by the
+#               prompt, the bar (rgbstatus), the menus and the keyboard
+#   foot.ini    the terminal's colours, included by ~/.config/foot/foot.ini
+#   sway.conf   $th_* variables for window borders, tabs and the bar,
+#               included by ~/.config/sway/config
+# then recolours what is running: sway reloads (borders, tabs, bar), open
+# terminals get the new palette by escape sequences (so do mc, htop and the
+# prompt inside them), and the on-screen keyboard restarts.
+#
+# Usage: rgb-theme                print the current theme's file name
+#        rgb-theme --list         list the themes, the current one marked *
+#        rgb-theme --titles       "name|Title" per theme (for the menu)
+#        rgb-theme NAME           switch to NAME
+#        rgb-theme --files NAME   only write the files (the image build)
+set -u
+
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx
+OUT=$CONF/theme
+THEMES=${RGB_THEMES:-$CONF/themes /usr/share/rgb20sx/themes}
+
+# Every name a theme must set, in the order colors.sh lists them.
+VARS='THEME_NAME BG FG CURSOR SELECTION
+C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C14 C15
+BAR RAISED RAISED2 DIM BRIGHT ACCENT ON_ACCENT SEL ON_SEL BORDER INFO WARN
+URGENT OK ERR P_USER P_USER_FG P_DIR P_DIR_FG P_GIT P_GIT_FG P_STAT P_TIME
+P_TIME_FG P_DUR'
+
+die() { echo "rgb-theme: $*" >&2; exit 1; }
+
+find_theme() { # find_theme NAME: print the path of NAME.theme
+    for d in $THEMES; do
+        [ -f "$d/$1.theme" ] && { echo "$d/$1.theme"; return 0; }
+    done
+    return 1
+}
+
+current() { cat "$OUT/name" 2>/dev/null || echo gruvbox; }
+
+names() { # every theme's file name, once
+    for d in $THEMES; do ls "$d" 2>/dev/null; done | sed -n 's/\.theme$//p' | sort -u
+}
+
+list() {
+    cur=$(current)
+    names | while read -r t; do
+        if [ "$t" = "$cur" ]; then echo "* $t"; else echo "  $t"; fi
+    done
+}
+
+# "name|Title" per theme, for the menu (Title is the theme's THEME_NAME).
+titles() {
+    names | while read -r t; do
+        title=$(sed -n 's/^THEME_NAME=//p' "$(find_theme "$t")" | head -n 1)
+        echo "$t|${title:-$t}"
+    done
+}
+
+# The palette as TH_NAME=value lines, checked: every name set, colours
+# rrggbb. Read in a subshell, so a theme can't change this script.
+palette() { # palette FILE
+    ( set +u
+      . "$1" || exit 1
+      for v in $VARS; do
+          eval "x=\${$v-}"
+          [ -n "$x" ] || { echo "rgb-theme: $1 does not set $v" >&2; exit 1; }
+          case $v in
+              THEME_NAME) ;;
+              *) printf '%s' "$x" | grep -qx '[0-9a-fA-F]\{6\}' ||
+                     { echo "rgb-theme: $v=$x in $1 is not rrggbb" >&2; exit 1; } ;;
+          esac
+          case $x in *"'"*) echo "rgb-theme: $v in $1 has a quote" >&2; exit 1 ;;
+          esac
+          printf "TH_%s='%s'\n" "$v" "$x"
+      done )
+}
+
+write_files() { # write_files NAME
+    src=$(find_theme "$1") || die "no theme '$1' (rgb-theme --list shows them)"
+    pal=$(palette "$src") || exit 1
+    mkdir -p "$OUT"
+    eval "$pal"
+    from="# $TH_THEME_NAME, written by rgb-theme from ${src##*/}. Switch with rgb-theme."
+
+    { echo "$from"; printf '%s\n' "$pal"; } > "$OUT/colors.sh.new"
+
+    { echo "$from"
+      echo "[colors-dark]"
+      echo "background=$TH_BG"
+      echo "foreground=$TH_FG"
+      echo "cursor=$TH_BG $TH_CURSOR"
+      echo "selection-foreground=$TH_BRIGHT"
+      echo "selection-background=$TH_SELECTION"
+      i=0
+      for n in regular0 regular1 regular2 regular3 regular4 regular5 regular6 regular7 \
+               bright0 bright1 bright2 bright3 bright4 bright5 bright6 bright7; do
+          eval "echo \"$n=\$TH_C$i\""
+          i=$((i + 1))
+      done
+    } > "$OUT/foot.ini.new"
+
+    { echo "$from"
+      for v in $VARS; do
+          [ "$v" = THEME_NAME ] && continue
+          eval "x=\$TH_$v"
+          echo "set \$th_$(echo "$v" | tr 'A-Z' 'a-z') #$x"
+      done
+    } > "$OUT/sway.conf.new"
+
+    for f in colors.sh foot.ini sway.conf; do mv "$OUT/$f.new" "$OUT/$f"; done
+    echo "$1" > "$OUT/name"
+}
+
+# Escape sequences that set a terminal's palette (OSC 4), text, background
+# and cursor colours (OSC 10, 11, 12) and selection (OSC 17, 19). foot
+# takes them from programs, so writing them to each foot window's terminal
+# recolours it at once.
+spec() { echo "$1" | sed 's|\(..\)\(..\)\(..\)|rgb:\1/\2/\3|'; }  # rrggbb -> rgb:rr/gg/bb
+
+recolour_terminals() {
+    seq=''
+    i=0
+    while [ $i -lt 16 ]; do
+        eval "c=\$TH_C$i"
+        seq="$seq$(printf '\033]4;%d;%s\033\\' "$i" "$(spec "$c")")"
+        i=$((i + 1))
+    done
+    for x in "10 $TH_FG" "11 $TH_BG" "12 $TH_CURSOR" "17 $TH_SELECTION" "19 $TH_BRIGHT"; do
+        seq="$seq$(printf '\033]%s;%s\033\\' "${x% *}" "$(spec "${x#* }")")"
+    done
+    for f in $(pgrep -u "$(id -u)" -x foot); do
+        for c in $(pgrep -P "$f"); do
+            t=$(readlink "/proc/$c/fd/0" 2>/dev/null) || continue
+            case $t in /dev/pts/*) [ -w "$t" ] && printf '%s' "$seq" > "$t" ;; esac
+        done
+    done
+}
+
+case ${1:-} in
+    '') current ;;
+    --list) list ;;
+    --titles) titles ;;
+    --files)
+        [ -n "${2:-}" ] || die "usage: rgb-theme --files NAME"
+        write_files "$2" ;;
+    -*) echo "usage: rgb-theme [--list | NAME | --files NAME]" >&2; exit 2 ;;
+    *)
+        write_files "$1"
+        recolour_terminals
+        bin=$(dirname "$0")
+        swaymsg reload >/dev/null 2>&1
+        "$bin/rgb-osk" restart >/dev/null 2>&1
+        echo "Theme: $TH_THEME_NAME" ;;
+esac
