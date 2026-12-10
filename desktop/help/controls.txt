@@ -35,7 +35,23 @@ Select/Start   Esc / Enter
 [Menus (MENU)]
 D-pad up/down  Move through the list
 Right, A       Open or choose (Start too)
-Left, B        Back one level (Select, R3 too)
+Left, B        Back one level (Select too)
+R3             Close the menu; brings it back if
+               it was hidden behind a window
+
+[WiFi and Bluetooth switches]
+Menu › WiFi and Menu › Bluetooth show the one
+switch that applies: Turn off while the radio is
+on, Turn on while it is off. Off cuts the radio
+completely and stays off after a reboot.
+While on, Networks (impala) and Devices (bluetui)
+open their programs.
+
+[Themes]
+Menu › Display › Themes: Gruvbox, Nord, Dracula.
+The ticked one is in use. Choosing another
+recolours the bar, windows, menus, keyboard and
+open terminals at once, and stays after reboot.
 
 [WiFi, Bluetooth, sound mixer]
 These are terminal programs: impala (WiFi),

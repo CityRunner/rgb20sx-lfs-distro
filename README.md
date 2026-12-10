@@ -57,11 +57,13 @@ xz -dc out/rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync 
 - It logs in as **`rgb`** on its own and starts sway. The password is
   **`rgb20sx`** (needed for `sudo`); change it with `passwd`.
 - `/home` grows to fill the card on the first boot.
-- R3 opens the menu. WiFi (impala) and Bluetooth (bluetui) are in it; L3
-  shows the on-screen keyboard for passwords. Controls: R3 › Help, or the
-  control map in [`docs/requirements.md`](docs/requirements.md).
+- R3 opens the menu. WiFi › and Bluetooth › switch the radios off and on
+  and open impala and bluetui; L3 shows the on-screen keyboard for
+  passwords. Controls: R3 › Help, or the control map in
+  [`docs/requirements.md`](docs/requirements.md).
+- Colours: R3 › Display › Themes (Gruvbox, Nord, Dracula), or `rgb-theme NAME`.
 - Pictures and music in the terminal: `rgb-media FILE` (no video), or
-  Enter on the file in mc (R3 › Apps › Media opens mc in `~/media`).
+  Enter on the file in mc (Menu › Apps › Media opens mc in `~/media`).
 - Updates: `sudo pacman -Syu` for packages. The kernel is ours, not a
   package: a new kernel comes with a new image. **Writing a new image
   replaces the whole card, `/home` included**; copy your files off first.
@@ -95,6 +97,7 @@ uploads the images with their size reports.
 | `config/packages*.txt` | Arch packages: `packages.txt` in every image, `packages-dev.txt` for dev, `packages-build.txt` and `packages-mesa-build.txt` only while building |
 | `pkg/mesa-panfrost/` | PKGBUILD for Mesa with only the Mali (Panfrost) driver, no LLVM at run time |
 | `pkg/chafa-slim/` | PKGBUILD for chafa with only the PNG, JPEG, GIF and WebP loaders (no SVG, AVIF, HEIF, JPEG XL or TIFF libraries) |
+| `pkg/nethack-curses/` | PKGBUILD for NetHack 3.6.7 with its curses interface (Arch's has tty only, where the d-pad doesn't move you); keeps the theme's colours |
 | `system/` | System files: fstab, autologin into sway, first-boot `/home` resize, udev rules for padd, iwd, zram, journal size |
 | `desktop/` | sway, kanshi, foot and mc configs, status bar, fzf menus, media player wrapper, helper scripts, padd (gamepad daemon), fontconfig |
 | `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |

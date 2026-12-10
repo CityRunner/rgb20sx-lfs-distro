@@ -5,7 +5,7 @@
 # for user, folder and git branch on the left; exit status, run time and
 # clock on the right; the command goes on the second line, so it gets all
 # 80 columns. Icons and segment arrows come from Symbols Nerd Font, colours
-# are Gruvbox dark (foot runs in 24-bit colour).
+# from the desktop theme (foot runs in 24-bit colour).
 
 [[ $- == *i* ]] || return
 
@@ -15,12 +15,13 @@ _rgb_fg() { printf '\e[38;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
 _rgb_bg() { printf '\e[48;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
 _RGB_RESET=$'\e[0m'
 
-# Segment colours: background, text
-_RGB_USER=(cc241d fbf1c7)   # red
-_RGB_DIR=(076678 fbf1c7)    # faded blue, as the sway tabs
-_RGB_GIT=(689d6a 1d2021)    # aqua
-_RGB_STAT=(3c3836 b8bb26)   # bg1; green tick (red cross: fb4934)
-_RGB_TIME=(504945 fbf1c7)   # bg2
+# Segment colours come from the theme's TH_* variables (P_USER, P_DIR,
+# P_GIT, P_STAT, P_TIME, OK, ERR, ACCENT ...), read again before each
+# prompt, so a theme switch shows at the next one. Gruvbox if none is set.
+_RGB_THEME=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/theme/colors.sh
+TH_P_USER=cc241d TH_P_USER_FG=fbf1c7 TH_P_DIR=076678 TH_P_DIR_FG=fbf1c7
+TH_P_GIT=689d6a TH_P_GIT_FG=1d2021 TH_P_STAT=3c3836 TH_P_TIME=504945
+TH_P_TIME_FG=fbf1c7 TH_P_DUR=fabd2f TH_OK=b8bb26 TH_ERR=fb4934 TH_ACCENT=fabd2f
 
 _RGB_I_ARCH='' _RGB_I_DIR='' _RGB_I_HOME='' _RGB_I_GIT=''
 _RGB_I_OK='' _RGB_I_BAD='' _RGB_I_DUR='' _RGB_I_CLOCK=''
@@ -73,6 +74,7 @@ trap _rgb_preexec DEBUG
 _rgb_prompt() {
     local st=$? now=${EPOCHREALTIME/[.,]/} left='' plain='' right='' rplain=''
     local prev='' bg fg text dur git
+    [[ -r $_RGB_THEME ]] && . "$_RGB_THEME"
 
     # Left: a segment is " text " on its colour, joined by arrows.
     seg() { # seg <bg> <fg> <text>
@@ -82,24 +84,24 @@ _rgb_prompt() {
         left+="\[$(_rgb_bg "$1")$(_rgb_fg "$2")\] $3 "; plain+=" $3 "
         prev=$1
     }
-    seg "${_RGB_USER[@]}" "$_RGB_I_ARCH $USER"
-    if [[ $PWD == "$HOME" ]]; then seg "${_RGB_DIR[@]}" "$_RGB_I_HOME ~"
-    else seg "${_RGB_DIR[@]}" "$_RGB_I_DIR $(_rgb_dir)"; fi
+    seg "$TH_P_USER" "$TH_P_USER_FG" "$_RGB_I_ARCH $USER"
+    if [[ $PWD == "$HOME" ]]; then seg "$TH_P_DIR" "$TH_P_DIR_FG" "$_RGB_I_HOME ~"
+    else seg "$TH_P_DIR" "$TH_P_DIR_FG" "$_RGB_I_DIR $(_rgb_dir)"; fi
     git=$(_rgb_git)
-    [[ -n $git ]] && seg "${_RGB_GIT[@]}" "$_RGB_I_GIT $git"
+    [[ -n $git ]] && seg "$TH_P_GIT" "$TH_P_GIT_FG" "$_RGB_I_GIT $git"
     left+="\[$_RGB_RESET$(_rgb_fg "$prev")\]$_RGB_SEP\[$_RGB_RESET\]"; plain+="$_RGB_SEP"
 
     # Right: exit status, how long the last command took, the time.
     rseg() { # rseg <bg> <fg> <text>
         right+="$(_rgb_fg "$1")$_RGB_RSEP$(_rgb_bg "$1")$(_rgb_fg "$2") $3 "; rplain+="$_RGB_RSEP $3 "
     }
-    if (( st == 0 )); then rseg "${_RGB_STAT[@]}" "$_RGB_I_OK"
-    else rseg "${_RGB_STAT[0]}" fb4934 "$_RGB_I_BAD $st"; fi
+    if (( st == 0 )); then rseg "$TH_P_STAT" "$TH_OK" "$_RGB_I_OK"
+    else rseg "$TH_P_STAT" "$TH_ERR" "$_RGB_I_BAD $st"; fi
     if [[ -n ${_rgb_t0:-} ]]; then
         dur=$(_rgb_dur $((now - _rgb_t0)))
-        rseg 3c3836 fabd2f "$_RGB_I_DUR $dur"
+        rseg "$TH_P_STAT" "$TH_P_DUR" "$_RGB_I_DUR $dur"
     fi
-    rseg "${_RGB_TIME[@]}" "$_RGB_I_CLOCK $(printf '%(%H:%M)T' -1)"
+    rseg "$TH_P_TIME" "$TH_P_TIME_FG" "$_RGB_I_CLOCK $(printf '%(%H:%M)T' -1)"
     right+=$_RGB_RESET
     unset _rgb_t0
 
@@ -108,7 +110,7 @@ _rgb_prompt() {
     if (( ${#plain} + ${#rplain} + 1 <= cols )); then
         line1="\[\e7\e[$((cols - ${#rplain} + 1))G$right\e8\]$left"
     fi
-    local arrow=fabd2f; (( st == 0 )) || arrow=fb4934
+    local arrow=$TH_ACCENT; (( st == 0 )) || arrow=$TH_ERR
     PS1="$line1\n\[$(_rgb_fg "$arrow")\]❯\[$_RGB_RESET\] "
 
     # The tab title: the folder.

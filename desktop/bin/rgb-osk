@@ -3,9 +3,10 @@
 # wvkbd hides on SIGUSR1 and shows on SIGUSR2; padd is told so the gamepad
 # switches between Pointer and Keyboard mode with it.
 #
-# Usage: rgb-osk start|show|hide|toggle [--force]
+# Usage: rgb-osk start|show|hide|toggle|restart [--force]
 #   start   runs wvkbd hidden (sway does this at login), logging to
 #           $RGB_RUN/wvkbd.log. show/toggle start it too if it isn't running.
+#   restart starts it again, hidden (rgb-theme does this for new colours).
 #   --force shows it even while a Bluetooth keyboard is connected (FN+L3).
 . "$(dirname "$0")/rgb-lib.sh"
 
@@ -24,10 +25,18 @@ running() {
 
 start() {
     rm -f "$state"
+    # Colours from the theme: keys on the bar's colour, letters on RAISED2,
+    # special keys on RAISED, the pressed key (and focus ring) in ACCENT.
+    theme_load
+    set -- --bg "$TH_BAR" --fg "$TH_RAISED2" --fg-sp "$TH_RAISED" \
+        --press "$TH_ACCENT" --press-sp "$TH_ACCENT" \
+        --swipe "${TH_ACCENT}40" --swipe-sp "${TH_ACCENT}40" \
+        --text "$TH_FG" --text-sp "$TH_DIM" \
+        --text-press "$TH_ON_ACCENT" --text-press-sp "$TH_ON_ACCENT"
     # The subshell adds wvkbd's exit status to the log (139 = crashed).
     # --no-popup: no preview of the pressed key one row up (it read as a
-    # doubled key); the key itself still flashes yellow.
-    ( wvkbd-rgb20sx --hidden --no-popup -L 300 -H 300 --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl" </dev/null
+    # doubled key); the key itself still flashes in the accent colour.
+    ( wvkbd-rgb20sx --hidden --no-popup -L 300 -H 300 "$@" --ctl "$XDG_RUNTIME_DIR/wvkbd.ctl" </dev/null
       echo "wvkbd exited with status $?" ) >"$log" 2>&1 &
     sleep 1
     running >/dev/null && return 0
@@ -38,8 +47,18 @@ start() {
 }
 
 action=${1:-toggle}
+force=${2:-}
 if [ "$action" = start ]; then
     running >/dev/null || start
+    exit
+fi
+if [ "$action" = restart ]; then
+    if pid=$(running); then
+        kill "$pid"
+        for _ in 1 2 3 4 5 6 7 8 9 10; do running >/dev/null || break; sleep 0.1; done
+    fi
+    [ -e "$state" ] && padd_ctl osk off
+    start
     exit
 fi
 pid=$(running) || { start || exit 1; pid=$(running); }
@@ -50,7 +69,7 @@ fi
 
 case $action in
     show)
-        if [ -e "$RGB_RUN/btkbd" ] && [ "$2" != --force ]; then
+        if [ -e "$RGB_RUN/btkbd" ] && [ "$force" != --force ]; then
             toast "Bluetooth keyboard connected; FN+L3 shows the keyboard anyway"
             exit 0
         fi
@@ -58,5 +77,5 @@ case $action in
     hide)
         kill -USR1 $pid && rm -f "$state" && padd_ctl osk off ;;
     *)
-        echo "usage: $0 start|show|hide|toggle [--force]" >&2; exit 2 ;;
+        echo "usage: $0 start|show|hide|toggle|restart [--force]" >&2; exit 2 ;;
 esac

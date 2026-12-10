@@ -61,7 +61,7 @@ else
 fi
 
 # The terminal programs the menus start, and the media players.
-for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop mc nethack; do
+for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop mc nethack iw rfkill rgb-theme; do
     command -v "$c" >/dev/null || bad "$c is not installed"
 done
 
@@ -78,6 +78,84 @@ else
     bad "rgbmenu-open did not open the menu window"
 fi
 
+# The menu's gamepad mode. rgbmenu tells padd "mode menu" while a list is
+# open and "mode pop" when it ends, however it ends. Without padd here (no
+# input devices), a FIFO reader stands in and logs what padd would get.
+menu_state() {
+    swaymsg -t get_tree -r | jq -r '[.. | objects | select(.app_id? == "rgbmenu")] |
+        if length == 0 then "none" elif .[0].focused then "focused" else "hidden" end'
+}
+if pgrep -x padd >/dev/null; then
+    padd_mode() { cat "$rt/rgb20sx/mode" 2>/dev/null; }
+else
+    rm -f "$rt/padd.ctl"; mkfifo "$rt/padd.ctl"
+    ( while :; do cat "$rt/padd.ctl"; done ) >> "$rt/ctl.log" 2>/dev/null &
+    ctl_reader=$!
+    padd_mode() { grep '^mode ' "$rt/ctl.log" | tail -n 1 | sed -e 's/^mode menu$/MENU/' -e 's/^mode pop$/PTR/'; }
+fi
+rgbmenu-open >/dev/null 2>&1 &
+sleep 2
+[ "$(padd_mode)" = MENU ] && say "menu open: gamepad in menu mode" ||
+    bad "menu open, but the gamepad mode is '$(padd_mode)'"
+swaymsg '[app_id="^rgbmenu$"] kill' >/dev/null; sleep 1
+[ "$(padd_mode)" = PTR ] && say "menu window killed: gamepad left menu mode" ||
+    bad "menu window killed, but the gamepad mode stayed '$(padd_mode)'"
+# R3 brings back a menu hidden in the scratchpad (FN+X) instead of nothing.
+rgbmenu-open >/dev/null 2>&1 &
+sleep 2
+swaymsg '[app_id="^rgbmenu$"] move scratchpad' >/dev/null; sleep 0.5
+st=$(menu_state)
+rgbmenu-open >/dev/null 2>&1; sleep 1
+if [ "$st" = hidden ] && [ "$(menu_state)" = focused ]; then say "hidden menu brought back by R3"
+else bad "hidden menu: '$st' before R3, '$(menu_state)' after (want hidden, focused)"; fi
+rgbmenu-open >/dev/null 2>&1; sleep 1
+[ "$(menu_state)" = none ] && say "menu closed by R3" || bad "menu not closed by R3: $(menu_state)"
+[ -n "${ctl_reader:-}" ] && { kill "$ctl_reader" 2>/dev/null; rm -f "$rt/padd.ctl"; }
+
+# Themes: each one switches the running desktop (sway reloads with its
+# colours, the keyboard restarts) and leaves valid sway and foot configs.
+for t in nord dracula gruvbox; do
+    if ! rgb-theme "$t" >/dev/null 2>"$rt/theme.err"; then
+        bad "rgb-theme $t: $(cat "$rt/theme.err")"; continue
+    fi
+    sleep 2
+    errs=""
+    [ "$(rgb-theme)" = "$t" ] || errs="$errs current is $(rgb-theme);"
+    out=$(sway --validate -c "$cfg" 2>&1) || errs="$errs sway: $out;"
+    out=$(foot --check-config 2>&1) || errs="$errs foot: $out;"
+    kill -0 "$sway_pid" 2>/dev/null || errs="$errs sway exited;"
+    pgrep -x wvkbd-rgb20sx >/dev/null || errs="$errs keyboard not running;"
+    [ -z "$errs" ] && say "theme $t: applied" || bad "theme $t:$errs"
+done
+grep -E '^\[.*\] \[sway/(config|commands)' "$rt/sway.log" | grep -iE 'error|invalid|unknown' |
+    sed 's/^/    /' | grep . && bad "sway reported errors after a theme switch"
+
+# The bar's WiFi and Bluetooth icons from a fake sysfs and iw: connected
+# with a -58 dBm signal (4 bars), on but not connected, switched off.
+fake=$rt/fakesys
+mkdir -p "$fake/class/rfkill/rfkill0" "$fake/class/rfkill/rfkill1" "$fake/class/net/wlan0" "$rt/fakebin"
+echo wlan > "$fake/class/rfkill/rfkill0/type"; echo bluetooth > "$fake/class/rfkill/rfkill1/type"
+echo 0 > "$fake/class/rfkill/rfkill0/hard"; echo 0 > "$fake/class/rfkill/rfkill1/hard"
+echo 0 > "$fake/class/rfkill/rfkill0/soft"; echo 1 > "$fake/class/rfkill/rfkill1/soft"
+printf '#!/bin/sh\necho "Connected to 00:11:22:33:44:55 (on wlan0)"\necho "\tsignal: -58 dBm"\n' > "$rt/fakebin/iw"
+chmod +x "$rt/fakebin/iw"
+bar_icon() { # bar_icon BLOCK: the icon's code point, as hex
+    RGB_SYSFS=$fake PATH="$rt/fakebin:$PATH" RGBSTATUS_ONCE=1 timeout 8 rgbstatus 2>/dev/null |
+        sed -n 3p | sed 's/,$//' | jq -j --arg b "$1" '.[] | select(.name == $b) | .full_text' |
+        sed 's/<[^>]*>//g; s/ //g' | iconv -f UTF-8 -t UTF-32BE 2>/dev/null | od -An -tx1 | tr -d ' \n' | sed 's/^0*//'
+}
+check_icon() { # check_icon BLOCK WANT_HEX WHAT
+    got=$(bar_icon "$1")
+    [ "$got" = "$2" ] && say "bar $1: $3" || bad "bar $1 should show $3 (U+$2), shows U+$got"
+}
+echo up > "$fake/class/net/wlan0/operstate"
+check_icon wifi f0928 "connected, 4 bars"
+check_icon bluetooth f00b2 "off (radio switched off)"
+echo down > "$fake/class/net/wlan0/operstate"
+check_icon wifi f092f "on, not connected"
+echo 1 > "$fake/class/rfkill/rfkill0/soft"
+check_icon wifi f092e "off (radio switched off)"
+
 # Media: chafa draws a screenshot as sixels (they start with ESC P).
 if grim "$rt/shot.png" 2>/dev/null; then
     chafa --format sixels -s 40x12 "$rt/shot.png" > "$rt/chafa.out" 2>&1
@@ -91,6 +169,23 @@ case $out in
     *$(printf '\342\235\257')*) say "shell prompt built" ;;
     *) bad "shell prompt not built: $(printf '%s' "$out" | tail -c 200)" ;;
 esac
+
+# NetHack starts in its curses interface: its screen must show no option
+# errors (Arch's tty-only build said "Window type curses not recognized").
+if command -v script >/dev/null; then
+    TERM=foot timeout 5 script -qec "stty cols 80 rows 33; nethack" "$rt/nethack.out" \
+        </dev/null >/dev/null 2>&1
+    if grep -aqiE 'not recognized|error[s]? in|Hit return' "$rt/nethack.out"; then
+        bad "NetHack reported errors:"
+        sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$rt/nethack.out" | tr -s '\r\n' '\n' |
+            grep -aiE 'recognized|error|return' | head -n 5 | sed 's/^/    /'
+    elif grep -aqE 'Shall I pick|Who are you|NetHack, Copyright' "$rt/nethack.out"; then
+        say "NetHack: curses interface, no errors"
+    else
+        bad "NetHack showed neither its start screen nor errors:"
+        sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$rt/nethack.out" | tr -s '\r\n' '\n' | head -n 5 | sed 's/^/    /'
+    fi
+fi
 
 # Each game in the image's Games list opens a window and stays up (NetHack:
 # its own foot terminal running the game).
