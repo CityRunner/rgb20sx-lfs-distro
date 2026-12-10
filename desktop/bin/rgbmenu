@@ -7,7 +7,7 @@
 # Programs are started through sway (launch), so they get their own window
 # and the menu window closes behind them.
 #
-# Usage: rgbmenu [root|apps|games|wifi|bluetooth|display|themes|help|power|windows]
+# Usage: rgbmenu [root|apps|games|fiction|wifi|bluetooth|display|themes|help|power|windows]
 . "$(dirname "$0")/rgb-lib.sh"
 
 BIN=$(dirname "$0")
@@ -15,6 +15,7 @@ GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/games   # "Name|command" pe
 SYS_GAMES=/usr/share/rgb20sx/games                           # the image's own, same format
 HELP_FILE=/usr/share/rgb20sx/controls.txt                    # [section] pages
 HELP_KEYS=/usr/share/rgb20sx/help.lesskey                    # Esc leaves less
+IF_DIR=/usr/share/rgb20sx/if                                 # bundled stories, "stories" index
 
 # Leave menu mode however this ends: a choice, Esc, or the window closed.
 trap 'padd_ctl mode pop' EXIT
@@ -63,15 +64,32 @@ apps() {
 # lines from $GAMES_FILE.
 games() {
     list=$(cat "$SYS_GAMES" "$GAMES_FILE" 2>/dev/null | grep -v '^#' | grep '|')
-    if [ -z "$list" ]; then
+    fiction=""
+    command -v frotz >/dev/null && fiction="Interactive fiction ›"
+    if [ -z "$list" ] && [ -z "$fiction" ]; then
         toast "No games yet: add 'Name|command' lines to $GAMES_FILE"
         exit 0
     fi
-    c=$( { printf '%s\n' "$list" | cut -d'|' -f1; echo "‹ Back"; } |
+    c=$( { printf '%s\n' "$list" | cut -d'|' -f1 | grep .; [ -n "$fiction" ] && echo "$fiction"; echo "‹ Back"; } |
          menu "menu › Games ›") || { root; exit 0; }
     [ "$c" = "‹ Back" ] && { root; exit 0; }
+    [ "$c" = "Interactive fiction ›" ] && { fiction; exit 0; }
     cmd=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
     [ -n "$cmd" ] && launch "$cmd"
+}
+
+# Interactive fiction: the bundled stories (by title), then story files in
+# ~/games/if (by file name). frotz runs in its own terminal window.
+fiction() {
+    list=$( { grep -v '^#' "$IF_DIR/stories" 2>/dev/null | grep '|' |
+                while IFS='|' read -r t f; do echo "$t|$IF_DIR/$f"; done
+              find "$HOME/games/if" -maxdepth 1 -type f \( -name '*.z[1-8]' -o -name '*.zblorb' \) 2>/dev/null |
+                sort | while read -r f; do echo "${f##*/}|$f"; done; } )
+    c=$( { printf '%s\n' "$list" | cut -d'|' -f1 | grep .; echo "‹ Back"; } |
+         menu "menu › Games › Interactive fiction ›") || { games; exit 0; }
+    [ "$c" = "‹ Back" ] && { games; exit 0; }
+    f=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
+    [ -n "$f" ] && launch "foot --app-id frotz --title '$c' $BIN/rgb-if '$f'"
 }
 
 # ---- Radios -----------------------------------------------------------------
@@ -201,6 +219,6 @@ windows() {
 }
 
 case ${1:-root} in
-    root|apps|games|wifi|bluetooth|display|themes|help|power|windows) "${1:-root}" ;;
-    *) echo "usage: $0 [root|apps|games|wifi|bluetooth|display|themes|help|power|windows]" >&2; exit 2 ;;
+    root|apps|games|fiction|wifi|bluetooth|display|themes|help|power|windows) "${1:-root}" ;;
+    *) echo "usage: $0 [root|apps|games|fiction|wifi|bluetooth|display|themes|help|power|windows]" >&2; exit 2 ;;
 esac

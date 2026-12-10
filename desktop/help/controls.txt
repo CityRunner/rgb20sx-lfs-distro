@@ -78,6 +78,16 @@ Select         Esc
 L3, then type  Letters, Space, passwords
 q (keyboard)   Quit
 
+[Interactive fiction (frotz)]
+Menu › Games › Interactive fiction:
+Zork I, II and III, and story files
+(.z1-.z8, .zblorb) you put in ~/games/if.
+Type commands with the keyboard (L3),
+Start (Enter) to send them.
+look, inventory, n/s/e/w, take lamp
+save, restore: files go to ~/games/if
+quit: ends the game, then any key
+
 [Files (yazi)]
 Menu › Apps › Files; Media opens ~/media.
 D-pad up/down  Move; Start (Enter) opens

@@ -1,0 +1,10 @@
+#!/bin/sh
+# rgb-if -- play a story file in frotz (Menu › Games › Interactive fiction).
+# Runs in ~/games/if, so saved games (frotz's save command) land there.
+# Usage: rgb-if STORY-FILE
+set -eu
+story=${1:?usage: rgb-if STORY-FILE}
+case $story in /*) ;; *) story=$PWD/$story ;; esac
+mkdir -p "$HOME/games/if"
+cd "$HOME/games/if"
+exec frotz "$story"

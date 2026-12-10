@@ -141,6 +141,13 @@ build() {
              "$KIT/desktop/samples/README.md"; do
         install -Dm644 "$f" "$skel/media/samples/${f#"$KIT"/desktop/samples/}"
     done
+    # Interactive fiction: Zork I-III (MIT, see desktop/if/README.md); saves
+    # and your own story files go in ~/games/if
+    for f in "$KIT"/desktop/if/*.z3 "$KIT/desktop/if/stories" "$KIT/desktop/if/README.md" \
+             "$KIT/desktop/if/LICENSE-zork"; do
+        install -Dm644 "$f" "$STAGE/usr/share/rgb20sx/if/${f##*/}"
+    done
+    mkdir -p "$skel/games/if"
     # The first theme, Gruvbox: its colour files for foot, sway, yazi and the rest.
     env -u XDG_CONFIG_HOME HOME="$skel" RGB_THEMES="$KIT/desktop/themes" \
         sh "$KIT/desktop/bin/rgb-theme" --files gruvbox

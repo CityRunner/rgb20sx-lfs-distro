@@ -61,7 +61,7 @@ else
 fi
 
 # The terminal programs the menus start, and the media players.
-for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop yazi 7z unzip ssh nethack iw rfkill rgb-theme; do
+for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop yazi 7z unzip ssh nethack frotz iw rfkill rgb-theme; do
     command -v "$c" >/dev/null || bad "$c is not installed"
 done
 
@@ -185,6 +185,18 @@ if command -v script >/dev/null; then
         bad "NetHack showed neither its start screen nor errors:"
         sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$rt/nethack.out" | tr -s '\r\n' '\n' | head -n 5 | sed 's/^/    /'
     fi
+fi
+
+# frotz plays the bundled Zork I (its opening text shows) from ~/games/if.
+if command -v script >/dev/null && command -v frotz >/dev/null; then
+    TERM=foot timeout 5 script -qec "stty cols 80 rows 33; rgb-if /usr/share/rgb20sx/if/zork1.z3" \
+        "$rt/frotz.out" </dev/null >/dev/null 2>&1
+    if grep -aq 'West of House' "$rt/frotz.out"; then say "frotz: Zork I starts"
+    else bad "frotz: Zork I did not start:"
+         sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$rt/frotz.out" | tr -s '\r\n' '\n' | head -n 5 | sed 's/^/    /'; fi
+    n=$(grep -cv '^#' /usr/share/rgb20sx/if/stories)
+    [ "$n" -eq 3 ] && [ -f /usr/share/rgb20sx/if/zork3.z3 ] && say "interactive fiction: 3 stories" ||
+        bad "interactive fiction: $n stories listed"
 fi
 
 # yazi starts with our config and theme (a config error stops it with a
