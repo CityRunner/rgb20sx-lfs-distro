@@ -37,8 +37,8 @@ What the images leave out, through `NoExtract` lines in `/etc/pacman.conf`
   than the RTL8723DS WiFi's (`rtw88/rtw8723d_fw.bin`) and `regulatory.db`.
   A USB WiFi stick would need its firmware back.
 - Minimal: man pages, GObject introspection data, static libraries, hardware
-  ID lists other than the monitors', iconv modules for 8-bit encodings
-  (UTF-8, -16 and -32 work), locale sources other than the configured
+  ID lists other than the monitors', iconv modules other than Unicode's
+  and the common Western encodings, locale sources other than the configured
   locale's, and binutils' files (pacman needs the package; nothing in
   minimal runs it). To build software on minimal, delete binutils'
   `NoExtract` lines, then `sudo pacman -S binutils base-devel`.

@@ -128,8 +128,9 @@ in_root() {
 # dozens of chips) and the WiFi channel rules; Bluetooth's is ours, below.
 # The minimal flavour also leaves out man pages, introspection data (only
 # for building programs), hardware ID lists other than the monitors' (the
-# display code reads pnp.ids) and iconv's modules for old 8-bit encodings
-# (UTF-8, -16 and -32 are built into glibc). The slimming step after the
+# display code reads pnp.ids) and iconv's modules for encodings other than
+# Unicode's and the common Western ones (Latin-1 and -9, Windows-1252, the
+# DOS code pages zip uses for file names). The slimming step after the
 # sweep adds what the builds below still need: static libraries, locale
 # sources and binutils' files.
 noextract='NoExtract = usr/share/doc/* usr/share/gtk-doc/* usr/share/help/* usr/share/info/*
@@ -139,7 +140,8 @@ NoExtract = usr/lib/firmware/* !usr/lib/firmware/rtw88/ !usr/lib/firmware/rtw88/
 NoExtract = usr/share/man/*
 NoExtract = usr/share/gir-1.0/*
 NoExtract = usr/share/hwdata/* !usr/share/hwdata/pnp.ids
-NoExtract = usr/lib/gconv/* !usr/lib/gconv/gconv-modules !usr/lib/gconv/gconv-modules.d/ !usr/lib/gconv/gconv-modules.d/*"
+NoExtract = usr/lib/gconv/* !usr/lib/gconv/gconv-modules !usr/lib/gconv/gconv-modules.d/ !usr/lib/gconv/gconv-modules.d/*
+NoExtract = !usr/lib/gconv/UTF-7.so !usr/lib/gconv/UTF-16.so !usr/lib/gconv/UTF-32.so !usr/lib/gconv/UNICODE.so !usr/lib/gconv/ISO8859-1.so !usr/lib/gconv/ISO8859-15.so !usr/lib/gconv/CP1252.so !usr/lib/gconv/IBM437.so !usr/lib/gconv/IBM850.so"
 awk -v add="$noextract" '{ print } /^\[options\]/ { print add }' "$R/etc/pacman.conf" > "$R/etc/pacman.conf.new"
 mv "$R/etc/pacman.conf.new" "$R/etc/pacman.conf"
 # Only for the build: pacman's free-space check can't see the chroot's
@@ -375,7 +377,11 @@ if [ "$RGB_FLAVOUR" = minimal ]; then
     noextract_add "# Static libraries: only for building programs." "NoExtract = usr/lib/*.a"
     find "$R/usr/lib" -name '*.a' ! -type d -delete
     find "$R/usr/share/hwdata" -mindepth 1 ! -name pnp.ids -delete
-    find "$R/usr/lib/gconv" -mindepth 1 -maxdepth 1 ! -name 'gconv-modules*' -exec rm -rf {} +
+    find "$R/usr/lib/gconv" -mindepth 1 -maxdepth 1 ! -name 'gconv-modules*' \
+        ! -name UTF-7.so ! -name UTF-16.so ! -name UTF-32.so ! -name UNICODE.so ! -name ISO8859-1.so ! -name ISO8859-15.so ! -name CP1252.so ! -name IBM437.so ! -name IBM850.so -exec rm -rf {} +
+    for e in UTF-16LE UTF-32BE ISO-8859-1 ISO-8859-15 CP1252 CP437 CP850; do
+        echo é | in_root iconv -f UTF-8 -t "$e" >/dev/null || die "iconv can't convert to $e"
+    done
     echo "  introspection data, hardware IDs, iconv modules: ${before} MB -> $(mb "$R/usr/share/gir-1.0" "$R/usr/share/hwdata" "$R/usr/lib/gconv") MB; static libraries removed"
 
     # Locale sources: only what locale-gen needs for the locales in
