@@ -335,6 +335,16 @@ in_root /bin/bash -euo pipefail -c "
 "
 
 # ---------------------------------------------------------------------------
+# Programs and libraries that miss a shared library, as "file library".
+lib_gaps() {
+    in_root /bin/bash -c '
+        find /usr/bin /usr/lib -path /usr/lib/modules -prune -o -path /usr/lib/firmware -prune -o \
+            -type f \( -perm -u+x -o -name "*.so*" \) -print0 |
+        xargs -0 -r -n 64 ldd /dev/null 2>/dev/null |
+        awk "/^\// { f = \$1 } /not found/ { sub(/:\$/, \"\", f); print f, \$1 }" | sort -u'
+}
+gaps_before=$(lib_gaps)
+
 log "Leaving out what the image doesn't use"
 # NoExtract lines go into the build's pacman.conf and the image's, so
 # updates on the device leave the same files out.
@@ -417,15 +427,23 @@ if [ "$RGB_FLAVOUR" = minimal ]; then
     fi
 fi
 
-# Nothing may now miss a shared library. (/dev/null: ldd names each file
-# only when given two or more.)
-missing=$(in_root /bin/bash -c '
-    find /usr/bin /usr/lib -path /usr/lib/modules -prune -o -path /usr/lib/firmware -prune -o \
-        -type f \( -perm -u+x -o -name "*.so*" \) -print0 |
-    xargs -0 -r -n 64 ldd /dev/null 2>/dev/null |
-    awk "/^\// { f = \$1 } /not found/ { print f, \$1 }" | sort -u')
-[ -z "$missing" ] || { printf '%s\n' "$missing" | sed 's/^/    /'; die "files miss shared libraries (above)"; }
-echo "  every program and library finds its shared libraries"
+# Shared libraries (ldd /dev/null: ldd names each file only when given two
+# or more):
+# - leaving files out must not make anything miss a library;
+# - our own packages and programs must find all of theirs;
+# - the rest that miss one are extras for optional features whose libraries
+#   Arch lists as optional dependencies (FIDO keys for ssh, HEIF pictures,
+#   GTK and Qt pinentry, JACK and SDL output ...): listed, not fatal.
+gaps=$(lib_gaps)
+new=$(comm -13 <(printf '%s\n' "$gaps_before") <(printf '%s\n' "$gaps") | grep . || true)
+[ -z "$new" ] || { printf '%s\n' "$new" | sed 's/^/    /'; die "leaving files out broke these (above)"; }
+ours=$( { in_root pacman -Qlq mesa-panfrost chafa-slim nethack-curses 2>/dev/null
+          echo /usr/bin/wvkbd-rgb20sx; echo /usr/bin/padd; } | grep -v '/$' |
+        while read -r f; do printf '%s\n' "$gaps" | grep "^$f " || true; done)
+[ -z "$ours" ] || { printf '%s\n' "$ours" | sed 's/^/    /'; die "our packages miss shared libraries (above)"; }
+echo "  shared libraries: nothing new missing; our packages complete"
+[ -z "$gaps" ] || { echo "  optional extras without their libraries (not used here):"
+                    printf '%s\n' "$gaps" | sed 's/^/    /'; }
 [ -x "$R/usr/bin/wvkbd-rgb20sx" ] || die "wvkbd-rgb20sx was not installed"
 
 # Headless run of the real desktop session as the desktop user (sway config,

@@ -15,7 +15,9 @@ pkgdesc="Mesa with only the Panfrost (Mali) driver, without LLVM at run time"
 arch=(aarch64)
 url="https://www.mesa3d.org/"
 license=(MIT)
-depends=(glibc gcc-libs expat libdrm libglvnd wayland zlib zstd)
+# spirv-tools: libgallium links libSPIRV-Tools (-Dspirv-tools=enabled). Without
+# it the driver fails to load and wlroots falls back to software rendering.
+depends=(glibc gcc-libs expat libdrm libglvnd wayland zlib zstd spirv-tools)
 provides=("mesa=1:$pkgver" "mesa-libgl=1:$pkgver" opengl-driver)
 conflicts=(mesa mesa-libgl)
 options=(!debug !lto)
