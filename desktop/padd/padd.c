@@ -79,6 +79,7 @@ static struct {
     unsigned char sway_buf[1 << 16];
     size_t sway_len;
     size_t sway_skip;
+    char badge_mode[16]; /* the mode shown at the top left (sway workspace) */
 } G;
 
 static void
@@ -307,6 +308,8 @@ o_grab(void *c, bool on)
         set_grab(&G.dev[i], want_grab(&G.dev[i]));
 }
 
+static void badge_send(void);
+
 static void
 o_state(void *c, const char *name, const char *value)
 {
@@ -325,6 +328,10 @@ o_state(void *c, const char *name, const char *value)
     fprintf(f, "%s\n", value);
     fclose(f);
     rename(tmp, path);
+    if (!strcmp(name, "mode")) {
+        snprintf(G.badge_mode, sizeof G.badge_mode, "%s", value);
+        badge_send();
+    }
 }
 
 static void
@@ -576,6 +583,7 @@ ctl_read(void)
 
 /* ---- sway IPC: window focus for automatic game mode ------------------------ */
 
+#define IPC_COMMAND 0
 #define IPC_SUBSCRIBE 2
 #define IPC_EVENT_WINDOW 0x80000003u
 
@@ -619,6 +627,39 @@ sway_connect(void)
     G.sway_skip = 0;
     sway_send(IPC_SUBSCRIBE, "[\"window\"]");
     logv("connected to sway");
+    badge_send();
+}
+
+/* The mode badge at the top left of the bar is sway's one workspace button:
+ * rgb-theme writes, per mode, the sway command that names the workspace
+ * after the mode's icon and colours the button
+ * ($XDG_CONFIG_HOME/rgb20sx/theme/badges, "MODE command" per line). */
+static void
+badge_send(void)
+{
+    const char *xdg = getenv("XDG_CONFIG_HOME"), *home = getenv("HOME");
+    char path[512], line[512];
+    size_t n = strlen(G.badge_mode);
+    FILE *f;
+
+    if (G.sway_fd < 0 || !n)
+        return;
+    if (xdg && *xdg)
+        snprintf(path, sizeof path, "%s/rgb20sx/theme/badges", xdg);
+    else if (home && *home)
+        snprintf(path, sizeof path, "%s/.config/rgb20sx/theme/badges", home);
+    else
+        return;
+    if (!(f = fopen(path, "r")))
+        return;
+    while (fgets(line, sizeof line, f)) {
+        if (strncmp(line, G.badge_mode, n) || line[n] != ' ')
+            continue;
+        line[strcspn(line, "\n")] = '\0';
+        sway_send(IPC_COMMAND, line + n + 1);
+        break;
+    }
+    fclose(f);
 }
 
 /* Value of the first "key": "string" after `from` (NULL if null/absent). */

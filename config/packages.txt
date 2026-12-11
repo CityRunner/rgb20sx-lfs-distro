@@ -48,6 +48,7 @@ wireplumber
 pipewire-alsa
 pipewire-pulse
 alsa-utils
+rtkit                    # real-time priority for PipeWire (fewer audio dropouts)
 
 # Media in the terminal: chafa draws images as sixel graphics in foot (our
 # own slim build, pkg/chafa-slim: PNG, JPEG, GIF, WebP); audio plays through

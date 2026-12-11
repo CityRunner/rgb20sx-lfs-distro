@@ -43,7 +43,7 @@ written by `rgb-theme`) change when it starts again.
 | `RAISED`, `RAISED2`, `RAISED3` | inactive tabs and the keyboard's special keys; the other split's tab and the letter keys; the keyboard's numpad |
 | `DIM`, `BRIGHT` | quiet text and icons; the strongest text |
 | `ACCENT`, `ON_ACCENT` | mode badge, prompt arrow, menu prompt, pressed key; text on it |
-| `SEL`, `ON_SEL` | focused tab, menu selection, current workspace; text on it |
+| `SEL`, `ON_SEL` | focused tab, menu selection; text on it |
 | `BORDER` | focused window border (the menu's) |
 | `INFO`, `WARN` | keyboard mode and Bluetooth connected; game or lock mode and low battery |
 | `URGENT`, `OK`, `ERR` | urgent windows; the prompt's ✔ and ✖ |

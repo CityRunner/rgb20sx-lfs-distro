@@ -21,6 +21,7 @@
 #        /usr/bin/padd, /etc/padd.conf, /etc/padd/games,
 #        /usr/share/fonts/ibm-plex-mono/*.ttf + LICENSE.txt,
 #        /etc/fonts/local.conf (Plex Mono as monospace, sans-serif, serif),
+#        /etc/wireplumber/wireplumber.conf.d/60-rgb20sx.conf (speaker before HDMI),
 #        /etc/skel/.config/{sway,kanshi}/config, /etc/skel/.config/foot/foot.ini,
 #        /etc/skel/.local/bin/rgb*
 #
@@ -92,6 +93,9 @@ build() {
     if [ "$NO_TEST" != 1 ]; then
         "$KIT/patches/wvkbd/run-nav-test.sh" "$WVKBD_SRC" | tail -n 1
         "$KIT/patches/wvkbd/run-layout-test.sh" "$WVKBD_SRC" | tail -n 1
+        "$KIT/patches/wvkbd/run-mod-test.sh" "$WVKBD_SRC" | tail -n 1
+        bash "$KIT/desktop/tests/test-audio-default.sh" "$KIT/desktop/bin" ||
+            die "rgb-audio-default picks the wrong sound output"
     fi
 
     log "IBM Plex Mono"
@@ -119,6 +123,8 @@ build() {
     done
     install -m644 "$D/build/plex/ibm-plex-mono/LICENSE.txt" "$fdir/LICENSE.txt"
     install -Dm644 "$KIT/desktop/fontconfig/local.conf" "$STAGE/etc/fonts/local.conf"
+    install -Dm644 "$KIT/desktop/wireplumber/60-rgb20sx.conf" \
+        "$STAGE/etc/wireplumber/wireplumber.conf.d/60-rgb20sx.conf"
     install -Dm644 "$KIT/desktop/help/controls.txt" "$STAGE/usr/share/rgb20sx/controls.txt"
     install -Dm644 "$KIT/desktop/games/games" "$STAGE/usr/share/rgb20sx/games"
     install -Dm644 "$KIT/desktop/help/help.lesskey" "$STAGE/usr/share/rgb20sx/help.lesskey"

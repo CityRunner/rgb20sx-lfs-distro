@@ -1,2 +1,5 @@
 .work/
 out/
+desktop/padd/padd
+desktop/padd/test_map
+desktop/padd/*.o

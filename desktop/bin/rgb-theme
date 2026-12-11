@@ -121,11 +121,37 @@ write_files() { # write_files NAME
     } > "$OUT/sway.conf.new"
 
     yazi_theme > "$OUT/yazi.toml.new"
+    badges > "$OUT/badges.new"
 
-    for f in colors.sh foot.ini sway.conf; do mv "$OUT/$f.new" "$OUT/$f"; done
+    for f in colors.sh foot.ini sway.conf badges; do mv "$OUT/$f.new" "$OUT/$f"; done
     mkdir -p "$CONFIG/yazi"
     mv "$OUT/yazi.toml.new" "$CONFIG/yazi/theme.toml"
     echo "$1" > "$OUT/name"
+}
+
+# The mode badge at the top left of the bar: sway's one workspace, named
+# after padd's mode (an icon, Symbols Nerd Font: md-cursor_default,
+# md-keyboard, md-format_list_bulleted, md-gamepad_variant, md-lock) and its
+# button coloured to match. padd sends the line for each mode to sway.
+badges() {
+    b() { # b MODE ICON BG
+        printf '%s rename workspace to "%s"; bar rgbbar colors focused_workspace #%s #%s #%s\n' \
+            "$1" "$2" "$3" "$3" "$TH_ON_ACCENT"
+    }
+    echo "# $TH_THEME_NAME, written by rgb-theme: MODE sway-command, read by padd."
+    b PTR '󰇀' "$TH_ACCENT"
+    b KBD '󰌌' "$TH_INFO"
+    b MENU '󰉹' "$TH_FG"
+    b GAME '󰊗' "$TH_WARN"
+    b LOCK '󰌾' "$TH_WARN"
+}
+
+# Show the badge for padd's current mode now (after sway reloads, which
+# resets the bar's colours).
+badge_now() {
+    mode=$(cat "${XDG_RUNTIME_DIR:-/tmp}/rgb20sx/mode" 2>/dev/null)
+    cmd=$(sed -n "s/^${mode:-PTR} //p" "$OUT/badges" 2>/dev/null)
+    [ -n "$cmd" ] && swaymsg "$cmd" >/dev/null 2>&1
 }
 
 # yazi's colours. Its own theme already uses the terminal's 16 colours (file
@@ -155,6 +181,10 @@ unset_main = { fg = $(q "$TH_ON_ACCENT"), bg = $(q "$TH_WARN"), bold = true }
 unset_alt = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
 
 [indicator]
+# Square ends: block elements foot draws itself, exactly one cell each. The
+# default rounded Nerd Font caps come out narrow in IBM Plex Mono and cover
+# part of the hovered file's icon.
+padding = { open = "▐", close = "▌" }
 current = { fg = $(q "$TH_ON_SEL"), bg = $(q "$TH_SEL"), bold = true }
 parent = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
 preview = { fg = $(q "$TH_FG"), bg = $(q "$TH_RAISED2") }
@@ -232,6 +262,7 @@ case ${1:-} in
         recolour_terminals
         bin=$(dirname "$0")
         swaymsg reload >/dev/null 2>&1
+        badge_now
         "$bin/rgb-osk" restart >/dev/null 2>&1
         echo "Theme: $TH_THEME_NAME" ;;
 esac

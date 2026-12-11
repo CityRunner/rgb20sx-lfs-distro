@@ -98,19 +98,20 @@ runs sway with menus and an on-screen keyboard driven by hardware buttons.
 
 ## Control map
 
-All 20 buttons and both sticks are used. `padd` owns the mapping and the top
-bar always shows the active mode. R2 held in pointer mode is a terminal layer,
+All 20 buttons but FN+B and both sticks are used. `padd` owns the mapping
+and the top bar always shows the active mode, as an icon at the top left
+(sway's one workspace; there are no other workspaces). R2 held in pointer mode is a terminal layer,
 and FN held is a window layer in every mode but Game.
 
 | Control | Pointer (PTR, default) | Keyboard (KBD, OSK shown) | Menu (a menu open) | Game (GAME) |
 | --- | --- | --- | --- | --- |
-| D-pad | Arrow keys; R2+D-pad = PgUp / PgDn / Home / End | Move key focus | Up/down items, right opens submenu, left goes back | Raw |
+| D-pad | Arrow keys; R2+D-pad = PgUp / PgDn / Home / End; with the shift lock, all with Shift (select text) | Move key focus | Up/down items, right opens submenu, left goes back | Raw |
 | Left stick | Pointer, accelerated | Pointer | Pointer | Raw |
 | Right stick | Scroll, both axes | Scroll | — | Raw |
 | A | Left click, hold to drag; R2+A = Ctrl+C | Type focused key | Activate item | Raw |
 | B | Right click; R2+B = Ctrl+D | Backspace | Close menu level | Raw |
 | X | Middle click (paste); R2+X = Ctrl+Z | Space | — | Raw |
-| Y | Tab; R2+Y = Ctrl+L | Shift; twice = caps lock | — | Raw |
+| Y | Ends the shift lock; R2+Y = Ctrl+L | Shift; twice = shift lock (kept after hiding); again = off | — | Raw |
 | L1 / R1 | Previous / next tab | Previous / next layer (abc, symbols, F-keys) | — | Raw |
 | L2 | Hold: precise pointer, ¼ speed | Ctrl, sticky | — | Raw |
 | R2 | Hold: terminal layer (above) | Alt, sticky | — | Raw |
@@ -125,11 +126,11 @@ FN layer (hold FN; works in Pointer, Keyboard and Menu modes):
 
 | Combo | Action |
 | --- | --- |
-| FN + A / B | Toggle tabbed / split layout; close window |
+| FN + L1 / R1 | Close the tab (window); open a new terminal |
+| FN + L2 / R2 | Tab (Shift+Tab while Shift is on); Caps Lock on / off |
+| FN + A | Toggle tabbed / split layout (FN + B is free) |
 | FN + X / Y | Send window to the scratchpad (hide), show it again; toggle full screen |
-| FN + L2 / R2 | Toggle floating; resize mode (d-pad resizes, A finishes) |
-| FN + L1 / R1 | Previous / next workspace |
-| FN + D-pad | Move window in that direction (split layouts) |
+| FN + D-pad | Move window in that direction (tab order, split layouts) |
 | FN + Volume + / − | Brightness up / down |
 | FN + R3 | Window list (menu) |
 | FN + L3 | Force the on-screen keyboard while a Bluetooth keyboard is connected |
@@ -165,8 +166,8 @@ Each requirement has an ID so issues and commits can refer to it.
 **On-screen keyboard**
 
 - **OSK-1** Provided by wvkbd on layer-shell, typing through the virtual-keyboard protocol, patched with a focus cursor that `padd` moves over a control FIFO (d-pad moves, A presses).
-- **OSK-2** Layers, 10 columns: US English letters; "123" with programmer symbols (braces, brackets, angle brackets, pipe, backslash, tilde and backtick one press away, bracket pairs side by side) and a numpad (7890 / 456- / 123+ / \ / * =); F1–F12 with Esc/Tab/arrows.
-- **OSK-3** Sticky Ctrl and Alt shown in the top bar; shift once or caps lock.
+- **OSK-2** Layers, 10 columns: US English letters; "123" with programmer symbols (braces, brackets, angle brackets, pipe, backslash, tilde and backtick one press away, bracket pairs side by side) and a numpad (7890 / 456- / 123+ / \ / * =); F1–F12 with Esc and arrows. The bottom row's two keys per layer: `~ '` (abc), `, ?` (123), `^C ^D` (Fn). Tab is FN+L2.
+- **OSK-3** Sticky Ctrl and Alt shown in the top bar; Shift once, or a shift lock (Y twice) that also gives Shift to the d-pad's keys in pointer mode, for selecting text; Caps Lock on FN+R2.
 - **OSK-4** Docks at the bottom; its exclusive zone makes sway shrink the tiled windows, and they grow back on hide.
 - **OSK-5** Hidden automatically while a Bluetooth keyboard is connected; FN+L3 overrides.
 
@@ -178,7 +179,7 @@ Each requirement has an ID so issues and commits can refer to it.
 
 **Audio**
 
-- **AU-1** PipeWire's default output; volume keys change it with `wpctl` (plain ALSA as the fallback).
+- **AU-1** PipeWire's default output; volume keys change it with `wpctl` (plain ALSA as the fallback). Without a chosen default, WirePlumber picks Bluetooth, then the built-in speaker/headphones, then HDMI (only TV mode chooses HDMI); a new output starts at 60 %. rtkit gives PipeWire real-time priority.
 - **AU-2** PipeWire's BlueZ support routes playback to a connected A2DP device; the default output follows the connection and falls back to the speaker on disconnect.
 - **AU-3** Output-only system: no capture path required.
 - **AU-4** Media in the terminal: pictures with chafa (sixel graphics), music with pw-play (WAV, FLAC, Ogg Vorbis, Opus, MP3). No video: a player with FFmpeg adds about 330 MB.

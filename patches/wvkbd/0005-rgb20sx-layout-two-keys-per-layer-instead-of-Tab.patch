@@ -1,0 +1,105 @@
+From 1b0fb41273e6ca6f5b951b3b88c9c1fccc79d2e0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 15:20:14 +0200
+Subject: [PATCH 5/5] rgb20sx layout: two keys per layer instead of Tab
+
+Tab moves to the gamepad (FN+L2). Its two units on the bottom row become
+two keys of each layer's own: ~ and ' on Full, , and ? on Symbols (its
+only comma, next to the numpad), ^C and ^D on Function.
+---
+ layout.rgb20sx.h | 40 +++++++++++++++++++++++++++-------------
+ 1 file changed, 27 insertions(+), 13 deletions(-)
+
+diff --git a/layout.rgb20sx.h b/layout.rgb20sx.h
+index 10e6483..3d8e6eb 100644
+--- a/layout.rgb20sx.h
++++ b/layout.rgb20sx.h
+@@ -1,17 +1,18 @@
+ /* Powkiddy RGB20SX layout: driven from the d-pad through --ctl (no touch).
+  *
+  * The gamepad already gives Space (X), Backspace (B), Shift (Y, twice for
+- * Caps), Ctrl (L2), Alt (R2), Esc (Select), Enter (Start) and layer
+- * switching (L1/R1), so those keys are left off to keep d-pad travel short.
++ * a shift lock), Ctrl (L2), Alt (R2), Esc (Select), Enter (Start), Tab
++ * (FN+L2), Caps Lock (FN+R2) and layer switching (L1/R1), so those keys are
++ * left off to keep d-pad travel short.
+  * Every layer is 5 rows of 10 units (72 px keys on the 720 px panel), so the
+  * focus ring lands on the same spot when the layer changes.
+  *
+- *   Full      digits, US letters, - , . /, Tab, arrows
++ *   Full      digits, US letters, - , . / ~ ', arrows
+  *   Symbols   ("123") symbols in groups, the brackets, and a numpad; each
+  *             one press, no Shift needed
+- *   Function  F1-F12, Esc, Ins/Del, Home/End, PgUp/PgDn
++ *   Function  F1-F12, Esc, Ins/Del, Home/End, PgUp/PgDn, ^C ^D
+  *
+- * Scheme 0: letters and symbols; 1: layer, Tab, arrows, F-keys and
++ * Scheme 0: letters and symbols; 1: layer, arrows, F-keys, ^C/^D and
+  * navigation; 2: the numpad (lighter, --fg-num/--text-num).
+  */
+ 
+@@ -48,10 +49,13 @@ static struct layout layouts[NumLayouts] = {
+  * type what they show whatever is latched. */
+ #define SHIFTED .code_mod = Shift, .reset_mod = true
+ 
+-/* Bottom row, shared shape: layer key, Tab, Space, arrows (10 units). */
+-#define BOTTOM_ROW(label, target)                                      \
+-  {label, label, 2.0, Layout, 0, &layouts[target], .scheme = 1},       \
+-  {"Tab", "Tab", 2.0, Code, KEY_TAB, .scheme = 1},                     \
++/* Bottom row, shared shape: layer key, two keys of the layer's own, Space,
++ * arrows (10 units). Full: ~ and ' (home paths, quoting); Symbols: , and ?
++ * (its only comma, beside the numpad); Function: ^C and ^D. The two keys
++ * are written out between BOTTOM_LAYER and BOTTOM_REST. */
++#define BOTTOM_LAYER(label, target)                                    \
++  {label, label, 2.0, Layout, 0, &layouts[target], .scheme = 1}
++#define BOTTOM_REST                                                    \
+   {"␣", "␣", 2.0, Code, KEY_SPACE},                                    \
+   {"←", "←", 1.0, Code, KEY_LEFT, .scheme = 1},                        \
+   {"↓", "↓", 1.0, Code, KEY_DOWN, .scheme = 1},                        \
+@@ -110,7 +114,10 @@ static struct key keys_full[] = {
+   {"/", "?", 1.0, Code, KEY_SLASH},
+   {"", "", 0.0, EndRow},
+ 
+-  BOTTOM_ROW("123", Symbols),
++  BOTTOM_LAYER("123", Symbols),
++  {"~", "~", 1.0, Code, KEY_GRAVE, SHIFTED},
++  {"'", "\"", 1.0, Code, KEY_APOSTROPHE},
++  BOTTOM_REST,
+   {"", "", 0.0, Last},
+ };
+ 
+@@ -166,7 +173,10 @@ static struct key keys_symbols[] = {
+   NUM("=", "+", KEY_EQUAL),
+   {"", "", 0.0, EndRow},
+ 
+-  BOTTOM_ROW("Fn", Function),
++  BOTTOM_LAYER("Fn", Function),
++  {",", "<", 1.0, Code, KEY_COMMA},
++  {"?", "?", 1.0, Code, KEY_SLASH, SHIFTED},
++  BOTTOM_REST,
+   {"", "", 0.0, Last},
+ };
+ 
+@@ -199,7 +209,10 @@ static struct key keys_function[] = {
+   {"PgDn", "PgDn", 1.0, Code, KEY_PAGEDOWN, .scheme = 1},
+   {"", "", 0.0, EndRow},
+ 
+-  BOTTOM_ROW("Abc", Full),
++  BOTTOM_LAYER("Abc", Full),
++  {"^C", "^C", 1.0, Code, KEY_C, .code_mod = Ctrl, .reset_mod = true, .scheme = 1},
++  {"^D", "^D", 1.0, Code, KEY_D, .code_mod = Ctrl, .reset_mod = true, .scheme = 1},
++  BOTTOM_REST,
+   {"", "", 0.0, Last},
+ };
+ 
+@@ -212,5 +225,6 @@ static struct key keys_index[] = {
+ };
+ 
+ #undef SHIFTED
+-#undef BOTTOM_ROW
++#undef BOTTOM_LAYER
++#undef BOTTOM_REST
+ #undef NUM
+-- 
+2.43.0
+

@@ -40,14 +40,43 @@ toast() { # shown in the bar for 4 s (rgbstatus reads "EPOCH MESSAGE")
     printf '%s %s\n' "$(date +%s)" "$*" > "$RGB_RUN/toast"
 }
 
-# The menu window's size: fit COLS x ROWS character cells (IBM Plex Mono
-# 15 px in foot: 9 x 20 px), centred. Only inside rgbmenu's window.
+# The terminal's character cell in pixels, as foot reports it (CSI 16 t:
+# ESC [ 6 ; height ; width t). Sets cw and ch; 9 x 21 if there is no answer.
+cell_size() {
+    cw=9 ch=21
+    old=$(stty -g </dev/tty 2>/dev/null) || return 0
+    stty raw -echo min 0 time 3 </dev/tty
+    printf '\033[16t' >/dev/tty
+    r=$(dd bs=64 count=1 2>/dev/null </dev/tty)
+    stty "$old" </dev/tty
+    case $r in *'[6;'*';'*t*) ;; *) return 0 ;; esac
+    r=${r#*\[6;}; r=${r%%t*}
+    h_=${r%%;*} w_=${r#*;}
+    case $h_$w_ in ''|*[!0-9]*) return 0 ;; esac
+    [ "$h_" -gt 0 ] && [ "$w_" -gt 0 ] && ch=$h_ cw=$w_
+}
+
+# The menu window's size: room for COLS x ROWS character cells, centred.
+# Only inside rgbmenu's window. The cell size comes from foot; then the
+# rows the terminal really got are counted (stty size) and any that are
+# missing (borders, rounding) are added, so no list line is cut off.
 menu_fit() { # menu_fit COLS ROWS
     [ -n "${RGB_MENU_WINDOW:-}" ] || return 0
-    w=$(( $1 * 9 + 8 )); h=$(( $2 * 20 + 8 ))
+    cell_size
+    w=$(( $1 * cw + 8 )); h=$(( $2 * ch + 4 ))
     [ $w -ge 240 ] || w=240; [ $w -le 700 ] || w=700
-    [ $h -le 660 ] || h=660
-    swaymsg "[app_id=\"^rgbmenu\$\"] resize set $w $h, move position center" >/dev/null 2>&1
+    tries=0
+    while :; do
+        [ $h -le 660 ] || h=660
+        swaymsg "[app_id=\"^rgbmenu\$\"] resize set $w $h, move position center" >/dev/null 2>&1
+        tries=$((tries + 1))
+        [ $tries -le 3 ] && [ $h -lt 660 ] || return 0
+        sleep 0.05
+        rows=$(stty size </dev/tty 2>/dev/null) || return 0
+        rows=${rows%% *}
+        [ "${rows:-0}" -lt "$2" ] || return 0
+        h=$(( h + ($2 - rows) * ch ))
+    done
 }
 
 # A menu: fzf in the current terminal (rgbmenu's floating window), in the

@@ -117,7 +117,7 @@ test_pointer_mode(void)
     press(BTN_NORTH);
     EXPECT("X = middle click", "btn 274 1|btn 274 0|");
     press(BTN_WEST);
-    EXPECT("Y = Tab", "key 15 1|key 15 0|");
+    EXPECT("Y does nothing without a shift lock (Tab is FN+L2)", "");
     press(BTN_TL);
     EXPECT("L1 = previous tab (F15)", "key 185 1|key 185 0|");
     press(BTN_TR);
@@ -164,20 +164,22 @@ test_fn_layer(void)
     press(BTN_EAST);
     EXPECT("FN+A = layout toggle (F17)", "key 187 1|key 187 0|");
     press(BTN_SOUTH);
-    EXPECT("FN+B = close (F18)", "key 188 1|key 188 0|");
+    EXPECT("FN+B is free", "");
     press(BTN_NORTH);
     press(BTN_NORTH);
     EXPECT("FN+X hides then shows (F19, F20)", "key 189 1|key 189 0|key 190 1|key 190 0|");
     press(BTN_WEST);
     EXPECT("FN+Y = fullscreen (F21)", "key 191 1|key 191 0|");
     press(BTN_TL2);
-    EXPECT("FN+L2 = floating (F22)", "key 192 1|key 192 0|");
+    EXPECT("FN+L2 = Tab", "key 15 1|key 15 0|");
     press(BTN_TR2);
-    EXPECT("FN+R2 = resize (F23)", "key 193 1|key 193 0|");
+    EXPECT("FN+R2 = caps lock on", "wvkbd mod caps|state mods CAPS|");
+    press(BTN_TR2);
+    EXPECT("FN+R2 again = caps lock off", "wvkbd mod caps|state mods -|");
     press(BTN_TL);
-    EXPECT("FN+L1 = workspace prev (Shift+F13)", "key 42 1|key 183 1|key 183 0|key 42 0|");
+    EXPECT("FN+L1 = close the tab (F18)", "key 188 1|key 188 0|");
     press(BTN_TR);
-    EXPECT("FN+R1 = workspace next (Shift+F14)", "key 42 1|key 184 1|key 184 0|key 42 0|");
+    EXPECT("FN+R1 = new terminal (F22)", "key 192 1|key 192 0|");
     press(BTN_DPAD_LEFT);
     EXPECT("FN+Left = move left (Shift+F15)", "key 42 1|key 185 1|key 185 0|key 42 0|");
     press(BTN_DPAD_DOWN);
@@ -235,11 +237,22 @@ test_keyboard_mode(void)
     EXPECT("Y = shift", "wvkbd mod shift|state mods SHIFT|");
     now += 200;
     press(BTN_WEST);
-    EXPECT("Y twice quickly = caps lock",
-           "wvkbd mod shift|state mods -|wvkbd mod caps|state mods CAPS|");
+    EXPECT("Y twice quickly = shift lock", "wvkbd shiftlock on|state mods SHIFT LOCK|");
+    press(BTN_EAST);
+    EXPECT("typing keeps the shift lock", "wvkbd press|spawn rgb-sound key|wvkbd release|");
     now += 1000;
     press(BTN_WEST);
-    EXPECT("Y with caps on turns caps off", "wvkbd mod caps|state mods -|");
+    EXPECT("Y again ends the shift lock", "wvkbd shiftlock off|state mods -|");
+    press(BTN_WEST);
+    now += 1000;
+    press(BTN_WEST);
+    EXPECT("Y, then Y after a pause: Shift on and off", "wvkbd mod shift|state mods SHIFT|wvkbd mod shift|state mods -|");
+    press(BTN_WEST);
+    down(BTN_MODE);
+    press(BTN_TL2);
+    up(BTN_MODE);
+    EXPECT("latched Shift + FN+L2 = Shift+Tab, Shift used up",
+           "wvkbd mod shift|state mods SHIFT|key 42 1|key 15 1|wvkbd mod shift|state mods -|key 15 0|key 42 0|");
     press(BTN_START);
     press(BTN_SELECT);
     EXPECT("Start/Select = Enter/Esc", "key 28 1|key 28 0|key 1 1|key 1 0|");
@@ -247,6 +260,44 @@ test_keyboard_mode(void)
     EXPECT("L3 asks sway to toggle the keyboard", "key 184 1|key 184 0|");
     map_ctl(&P, "osk off", now);
     EXPECT("osk off: back to pointer", "state mods -|state mode PTR|");
+}
+
+/* The shift lock outlives the keyboard: the d-pad selects in pointer mode,
+ * and Y there ends it. Caps lock and the lock survive "osk off"; latched
+ * Ctrl does not. A restarted wvkbd gets the locks again. */
+static void
+test_shift_lock(void)
+{
+    fresh();
+    map_ctl(&P, "osk on", now);
+    press(BTN_TL2);
+    press(BTN_WEST);
+    now += 100;
+    press(BTN_WEST);
+    down(BTN_MODE);
+    press(BTN_TR2);
+    up(BTN_MODE);
+    clear();
+    map_ctl(&P, "osk off", now);
+    EXPECT("osk off drops latched Ctrl, keeps the shift lock and caps",
+           "wvkbd mod ctrl|state mods SHIFT LOCK CAPS|state mode PTR|");
+    press(BTN_DPAD_RIGHT);
+    EXPECT("pointer mode: Right with the lock = Shift+Right", "key 42 1|key 106 1|key 106 0|key 42 0|");
+    down(BTN_TR2);
+    press(BTN_DPAD_RIGHT);
+    up(BTN_TR2);
+    EXPECT("R2+Right with the lock = Shift+End", "key 42 1|key 107 1|key 107 0|key 42 0|");
+    down(BTN_MODE);
+    press(BTN_TL2);
+    up(BTN_MODE);
+    EXPECT("FN+L2 with the lock = Shift+Tab, lock stays", "key 42 1|key 15 1|key 15 0|key 42 0|");
+    map_ctl(&P, "osk restart", now);
+    EXPECT("osk restart gives the new wvkbd the locks",
+           "wvkbd mod caps|wvkbd shiftlock on|state mods SHIFT LOCK CAPS|");
+    press(BTN_WEST);
+    EXPECT("pointer mode: Y ends the lock", "wvkbd shiftlock off|state mods CAPS|");
+    press(BTN_DPAD_RIGHT);
+    EXPECT("then Right is plain again", "key 106 1|key 106 0|");
 }
 
 static void
@@ -451,6 +502,7 @@ main(void)
     test_fn_layer();
     test_volume();
     test_keyboard_mode();
+    test_shift_lock();
     test_keyboard_repeat();
     test_menu_mode();
     test_game_mode();
