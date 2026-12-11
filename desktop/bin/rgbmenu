@@ -7,7 +7,7 @@
 # Programs are started through sway (launch), so they get their own window
 # and the menu window closes behind them.
 #
-# Usage: rgbmenu [root|apps|games|fiction|wifi|bluetooth|display|themes|help|power|windows]
+# Usage: rgbmenu [root|apps|games|fiction|wifi|bluetooth|system|themes|help|power|windows]
 . "$(dirname "$0")/rgb-lib.sh"
 
 BIN=$(dirname "$0")
@@ -16,9 +16,41 @@ SYS_GAMES=/usr/share/rgb20sx/games                           # the image's own, 
 HELP_FILE=/usr/share/rgb20sx/controls.txt                    # [section] pages
 HELP_KEYS=/usr/share/rgb20sx/help.lesskey                    # Esc leaves less
 IF_DIR=/usr/share/rgb20sx/if                                 # bundled stories, "stories" index
+export RGB_MENU_WINDOW=1                                     # menu() may resize this window
 
-# Leave menu mode however this ends: a choice, Esc, or the window closed.
-trap 'padd_ctl mode pop' EXIT
+# Menu icons (Symbols Nerd Font): a line is "icon<TAB>label" (item).
+I_TERM=''
+I_APPS=''
+I_GAMES=''
+I_WIFI=''
+I_BT=''
+I_SYS=''
+I_HELP=''
+I_POWER=''
+I_BACK=''
+I_FILES=''
+I_EDIT=''
+I_MEDIA=''
+I_MON=''
+I_MIX=''
+I_INFO=''
+I_BOOK=''
+I_ON=''
+I_OFF=''
+I_THEME=''
+I_SND_ON=''
+I_SND_OFF=''
+I_CAM=''
+I_RELOAD=''
+I_LOCK=''
+I_REBOOT=''
+I_PAGE=''
+I_WIN=''
+item() { printf '%s\t%s\n' "$1" "$2"; }
+
+# Leave menu mode however this ends: a choice, Esc, or the window closed;
+# and play the closing sound.
+trap 'padd_ctl mode pop; "$BIN/rgb-sound" menu-close' EXIT
 trap 'exit 1' HUP INT TERM
 
 # Start a command line in its own sway window and close the menu.
@@ -28,16 +60,17 @@ launch() {
 }
 
 root() {
-    c=$(printf '%s\n' "Terminal" "Apps ›" "Games ›" "WiFi ›" "Bluetooth ›" \
-        "Display ›" "Help ›" "Power ›" |
+    c=$( { item "$I_TERM" "Terminal"; item "$I_APPS" "Apps ›"; item "$I_GAMES" "Games ›"
+           item "$I_WIFI" "WiFi ›"; item "$I_BT" "Bluetooth ›"; item "$I_SYS" "System ›"
+           item "$I_HELP" "Help ›"; item "$I_POWER" "Power ›"; } |
         menu "menu ›") || exit 0
     case $c in
-        Terminal) launch foot ;;
+        Terminal) launch "$BIN/rgb-term" ;;
         "Apps ›") apps ;;
         "Games ›") games ;;
         "WiFi ›") wifi ;;
         "Bluetooth ›") bluetooth ;;
-        "Display ›") display ;;
+        "System ›") system ;;
         "Help ›") help ;;
         "Power ›") power ;;
     esac
@@ -46,16 +79,18 @@ root() {
 apps() {
     # vim in the dev image, nano in minimal
     editor=$(command -v vim || command -v vi || command -v nano || echo vi)
-    c=$(printf '%s\n' "Files (yazi)" "Editor (${editor##*/})" "Media (yazi in ~/media)" \
-        "System monitor (htop)" "Sound mixer (wiremix)" "System info (fastfetch)" "‹ Back" |
+    c=$( { item "$I_FILES" "Files (yazi)"; item "$I_EDIT" "Editor (${editor##*/})"
+           item "$I_MEDIA" "Media (yazi in ~/media)"; item "$I_MON" "System monitor (htop)"
+           item "$I_MIX" "Sound mixer (wiremix)"; item "$I_INFO" "System info (fastfetch)"
+           item "$I_BACK" "Back"; } |
         menu "menu › Apps ›") || { root; exit 0; }
     case $c in
-        "Files (yazi)") launch foot yazi ;;
-        "Editor ("*) launch foot "$editor" ;;
-        "Media ("*) mkdir -p "$HOME/media"; launch foot yazi "$HOME/media" ;;
-        "System monitor (htop)") launch foot htop ;;
-        "Sound mixer (wiremix)") launch foot --app-id wiremix wiremix ;;
-        "System info (fastfetch)") launch foot --hold fastfetch ;;
+        "Files (yazi)") launch "$BIN/rgb-term" yazi ;;
+        "Editor ("*) launch "$BIN/rgb-term" "$editor" ;;
+        "Media ("*) mkdir -p "$HOME/media"; launch "$BIN/rgb-term" yazi "$HOME/media" ;;
+        "System monitor (htop)") launch "$BIN/rgb-term" htop ;;
+        "Sound mixer (wiremix)") launch "$BIN/rgb-term" --app-id wiremix wiremix ;;
+        "System info (fastfetch)") launch "$BIN/rgb-term" --hold fastfetch ;;
         *) root ;;
     esac
 }
@@ -70,9 +105,10 @@ games() {
         toast "No games yet: add 'Name|command' lines to $GAMES_FILE"
         exit 0
     fi
-    c=$( { printf '%s\n' "$list" | cut -d'|' -f1 | grep .; [ -n "$fiction" ] && echo "$fiction"; echo "‹ Back"; } |
+    c=$( { printf '%s\n' "$list" | cut -d'|' -f1 | grep . | while read -r g; do item "$I_GAMES" "$g"; done
+           [ -n "$fiction" ] && item "$I_BOOK" "$fiction"; item "$I_BACK" "Back"; } |
          menu "menu › Games ›") || { root; exit 0; }
-    [ "$c" = "‹ Back" ] && { root; exit 0; }
+    [ "$c" = "Back" ] && { root; exit 0; }
     [ "$c" = "Interactive fiction ›" ] && { fiction; exit 0; }
     cmd=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
     [ -n "$cmd" ] && launch "$cmd"
@@ -85,11 +121,12 @@ fiction() {
                 while IFS='|' read -r t f; do echo "$t|$IF_DIR/$f"; done
               find "$HOME/games/if" -maxdepth 1 -type f \( -name '*.z[1-8]' -o -name '*.zblorb' \) 2>/dev/null |
                 sort | while read -r f; do echo "${f##*/}|$f"; done; } )
-    c=$( { printf '%s\n' "$list" | cut -d'|' -f1 | grep .; echo "‹ Back"; } |
-         menu "menu › Games › Interactive fiction ›") || { games; exit 0; }
-    [ "$c" = "‹ Back" ] && { games; exit 0; }
+    c=$( { printf '%s\n' "$list" | cut -d'|' -f1 | grep . | while read -r g; do item "$I_BOOK" "$g"; done
+           item "$I_BACK" "Back"; } |
+         menu "menu › Interactive fiction ›") || { games; exit 0; }
+    [ "$c" = "Back" ] && { games; exit 0; }
     f=$(printf '%s\n' "$list" | grep -m1 -F "$c|" | cut -d'|' -f2-)
-    [ -n "$f" ] && launch "foot --app-id frotz --title '$c' $BIN/rgb-if '$f'"
+    [ -n "$f" ] && launch "$BIN/rgb-term --app-id frotz --title '$c' $BIN/rgb-if '$f'"
 }
 
 # ---- Radios -----------------------------------------------------------------
@@ -126,11 +163,11 @@ radio() { # radio wlan|bluetooth on|off
 }
 
 wifi() {
-    if radio_on wlan; then set -- "Networks (impala)" "Turn off"
-    else set -- "Turn on"; fi
-    c=$(printf '%s\n' "$@" "‹ Back" | menu "menu › WiFi ›") || { root; exit 0; }
+    c=$( { if radio_on wlan; then item "$I_WIFI" "Networks (impala)"; item "$I_OFF" "Turn off"
+           else item "$I_ON" "Turn on"; fi; item "$I_BACK" "Back"; } |
+         menu "menu › WiFi ›") || { root; exit 0; }
     case $c in
-        "Networks (impala)") launch foot --app-id impala impala ;;
+        "Networks (impala)") launch "$BIN/rgb-term" --app-id impala impala ;;
         "Turn off") radio wlan off ;;
         "Turn on") radio wlan on ;;
         *) root; exit 0 ;;
@@ -139,11 +176,11 @@ wifi() {
 }
 
 bluetooth() {
-    if bt_on; then set -- "Devices (bluetui)" "Turn off"
-    else set -- "Turn on"; fi
-    c=$(printf '%s\n' "$@" "‹ Back" | menu "menu › Bluetooth ›") || { root; exit 0; }
+    c=$( { if bt_on; then item "$I_BT" "Devices (bluetui)"; item "$I_OFF" "Turn off"
+           else item "$I_ON" "Turn on"; fi; item "$I_BACK" "Back"; } |
+         menu "menu › Bluetooth ›") || { root; exit 0; }
     case $c in
-        "Devices (bluetui)") launch foot --app-id bluetui bluetui ;;
+        "Devices (bluetui)") launch "$BIN/rgb-term" --app-id bluetui bluetui ;;
         "Turn off") radio bluetooth off ;;
         "Turn on") radio bluetooth on ;;
         *) root; exit 0 ;;
@@ -151,13 +188,18 @@ bluetooth() {
     bluetooth
 }
 
-# ---- Display --------------------------------------------------------------------
-# Brightness is on FN+Volume.
-display() {
-    c=$(printf '%s\n' "Themes ›" "Screenshot" "Reload sway" "‹ Back" |
-        menu "menu › Display ›") || { root; exit 0; }
+# ---- System ---------------------------------------------------------------------
+# Brightness is on FN+Volume. Sounds shows the switch that applies.
+system() {
+    c=$( { item "$I_THEME" "Themes ›"
+           if [ "$("$BIN/rgb-sound" status)" = on ]; then item "$I_SND_OFF" "Sounds off"
+           else item "$I_SND_ON" "Sounds on"; fi
+           item "$I_CAM" "Screenshot"; item "$I_RELOAD" "Reload sway"; item "$I_BACK" "Back"; } |
+        menu "menu › System ›") || { root; exit 0; }
     case $c in
         "Themes ›") themes ;;
+        "Sounds off") "$BIN/rgb-sound" off; toast "Sounds off"; system ;;
+        "Sounds on") "$BIN/rgb-sound" on; "$BIN/rgb-sound" click; toast "Sounds on"; system ;;
         # after the menu window has closed, so it isn't in the picture
         Screenshot) launch "sleep 0.5; $BIN/rgb-shot" ;;
         "Reload sway") launch swaymsg reload ;;
@@ -172,9 +214,9 @@ themes() {
     list=$("$BIN/rgb-theme" --titles)
     c=$( { printf '%s\n' "$list" | while IFS='|' read -r n t; do
                if [ "$n" = "$cur" ]; then echo "$t ✓"; else echo "$t"; fi
-           done; echo "‹ Back"; } |
-         menu "menu › Display › Themes ›") || { display; exit 0; }
-    [ "$c" = "‹ Back" ] && { display; exit 0; }
+           done | while read -r t; do item "$I_THEME" "$t"; done; item "$I_BACK" "Back"; } |
+         menu "menu › Themes ›") || { system; exit 0; }
+    [ "$c" = "Back" ] && { system; exit 0; }
     name=$(printf '%s\n' "$list" | awk -F'|' -v t="${c% ✓}" '$2 == t { print $1; exit }')
     if [ -n "$name" ] && [ "$name" != "$cur" ]; then
         "$BIN/rgb-theme" "$name" >/dev/null 2>"$RGB_RUN/theme.log" ||
@@ -186,9 +228,11 @@ themes() {
 # Help: pick a page ([section] of $HELP_FILE), read it in less. The d-pad
 # scrolls; B, Left or Select (Esc) go back to the list.
 help() {
-    c=$( { sed -n 's/^\[\(.*\)\]$/\1/p' "$HELP_FILE" 2>/dev/null; echo "‹ Back"; } |
+    c=$( { sed -n 's/^\[\(.*\)\]$/\1/p' "$HELP_FILE" 2>/dev/null | while read -r p; do item "$I_PAGE" "$p"; done
+           item "$I_BACK" "Back"; } |
          menu "menu › Help ›") || { root; exit 0; }
-    [ "$c" = "‹ Back" ] && { root; exit 0; }
+    [ "$c" = "Back" ] && { root; exit 0; }
+    menu_fit 56 24   # room for a page: 55 columns, 17 lines + title and footer
     { printf '%s\n%s\n\n' "$c" "$(printf '%s' "$c" | sed 's/./=/g')"
       awk -v s="[$c]" '$0 == s { on = 1; next } /^\[/ { on = 0 } on && !/^#/' "$HELP_FILE"
       printf '\n(B or Select: back)\n'
@@ -197,7 +241,8 @@ help() {
 }
 
 power() {
-    c=$(printf '%s\n' "Lock (screen off)" "Reboot" "Shut down" "‹ Back" |
+    c=$( { item "$I_LOCK" "Lock (screen off)"; item "$I_REBOOT" "Reboot"; item "$I_POWER" "Shut down"
+           item "$I_BACK" "Back"; } |
         menu "menu › Power ›") || exit 0
     case $c in
         "Lock (screen off)") padd_ctl lock ;;
@@ -213,12 +258,12 @@ windows() {
     list=$(swaymsg -t get_tree -r |
         jq -r '.. | objects | select(.pid != null and .name != null and .app_id != "rgbmenu")
                | "\(.id)\t\(.name)"')
-    c=$(printf '%s\n' "$list" | cut -f2 | menu "menu › Windows ›") || exit 0
+    c=$(printf '%s\n' "$list" | cut -f2 | while read -r t; do item "$I_WIN" "$t"; done | menu "menu › Windows ›") || exit 0
     id=$(printf '%s\n' "$list" | awk -F'\t' -v t="$c" '$2 == t {print $1; exit}')
     [ -n "$id" ] && swaymsg "[con_id=$id] focus" >/dev/null
 }
 
 case ${1:-root} in
-    root|apps|games|fiction|wifi|bluetooth|display|themes|help|power|windows) "${1:-root}" ;;
-    *) echo "usage: $0 [root|apps|games|fiction|wifi|bluetooth|display|themes|help|power|windows]" >&2; exit 2 ;;
+    root|apps|games|fiction|wifi|bluetooth|system|themes|help|power|windows) "${1:-root}" ;;
+    *) echo "usage: $0 [root|apps|games|fiction|wifi|bluetooth|system|themes|help|power|windows]" >&2; exit 2 ;;
 esac

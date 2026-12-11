@@ -4,4 +4,6 @@
 # <file system>            <dir>  <type> <options>                                  <dump> <pass>
 PARTUUID=@DISK_ID_HEX@-02  /      ext4   rw,noatime                                 0      1
 PARTUUID=@DISK_ID_HEX@-01  /boot  vfat   rw,noatime,umask=0022,fmask=0133,noauto,x-systemd.automount  0  2
-PARTUUID=@DISK_ID_HEX@-03  /home  ext4   rw,noatime                                 0      2
+# /home: commit=60 writes changes out every 60 s instead of 5 (less wear,
+# less power); a sudden power loss can lose up to a minute of changes.
+PARTUUID=@DISK_ID_HEX@-03  /home  ext4   rw,noatime,commit=60                       0      2

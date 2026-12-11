@@ -1,0 +1,26 @@
+# nudoku: Sudoku in the terminal (ncurses), by Michael Vetter (GPL-3.0).
+# Filled in and built by scripts/build-rootfs.sh (build_pkg) inside the image.
+pkgname=nudoku
+pkgver=@NUDOKU_VERSION@
+pkgrel=1
+pkgdesc="ncurses based sudoku game"
+arch=(aarch64)
+url="https://github.com/jubalh/nudoku"
+license=(GPL-3.0-or-later)
+depends=(ncurses)
+makedepends=(git autoconf automake gettext)
+options=(!debug)
+source=("nudoku::git+https://github.com/jubalh/nudoku.git#commit=@NUDOKU_COMMIT@")
+sha256sums=('SKIP')
+
+build() {
+  cd nudoku
+  autoreconf -fi
+  ./configure --prefix=/usr --disable-cairo
+  make
+}
+
+package() {
+  cd nudoku
+  make DESTDIR="$pkgdir" install
+}

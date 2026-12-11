@@ -29,7 +29,8 @@ gone() { # wait up to 2 s for the menu window to close
 open() {
     # rgbmenu leaves menu mode itself; this covers one killed before it could.
     padd_ctl mode pop
-    exec foot --app-id rgbmenu --title menu "$(dirname "$0")/rgbmenu" "$@"
+    "$(dirname "$0")/rgb-sound" menu-open
+    exec "$(dirname "$0")/rgb-term" --app-id rgbmenu --title menu "$(dirname "$0")/rgbmenu" "$@"
 }
 
 case $(state) in

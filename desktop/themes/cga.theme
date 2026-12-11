@@ -1,0 +1,29 @@
+# CGA: the IBM Color Graphics Adapter's 16 colours, light grey on black as
+# in DOS, a cyan selection bar as in Norton Commander. A theme for
+# rgb-theme, as gruvbox.theme.
+THEME_NAME="CGA"
+
+# Terminal: the 16 CGA colours, in ANSI order (brown for yellow)
+BG=000000 FG=aaaaaa CURSOR=aaaaaa SELECTION=0000aa
+C0=000000 C1=aa0000 C2=00aa00 C3=aa5500 C4=0000aa C5=aa00aa C6=00aaaa C7=aaaaaa
+C8=555555 C9=ff5555 C10=55ff55 C11=ffff55 C12=5555ff C13=ff55ff C14=55ffff C15=ffffff
+
+# Desktop
+BAR=000000
+RAISED=555555              # dark grey
+RAISED2=0000aa             # blue
+RAISED3=aa00aa             # magenta: keyboard's numpad
+DIM=55ffff                 # light cyan
+BRIGHT=ffffff
+ACCENT=ffff55 ON_ACCENT=000000   # yellow
+SEL=00aaaa ON_SEL=000000         # cyan
+BORDER=55ffff
+INFO=55ffff
+WARN=ff5555
+URGENT=aa0000 OK=55ff55 ERR=ff5555
+
+# Prompt segments: background and text
+P_USER=aa0000 P_USER_FG=ffffff
+P_DIR=00aaaa  P_DIR_FG=000000
+P_GIT=00aa00  P_GIT_FG=000000
+P_STAT=0000aa P_TIME=aaaaaa P_TIME_FG=000000 P_DUR=ffff55

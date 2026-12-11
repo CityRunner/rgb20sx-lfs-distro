@@ -61,7 +61,7 @@ else
 fi
 
 # The terminal programs the menus start, and the media players.
-for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop yazi 7z unzip ssh nethack frotz iw rfkill rgb-theme; do
+for c in fzf impala bluetui wiremix fastfetch chafa eza pw-play htop yazi 7z unzip ssh nethack frotz vitetris nudoku 2048 footclient iw rfkill rgb-theme rgb-sound rgb-term; do
     command -v "$c" >/dev/null || bad "$c is not installed"
 done
 
@@ -71,6 +71,12 @@ rgbmenu-open >/dev/null 2>&1 &
 sleep 2
 if swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"'; then
     say "menu window opened"
+    # sized to its list (8 short lines), not the old 600 x 540
+    size=$(swaymsg -t get_tree -r | jq -r '[.. | objects | select(.app_id? == "rgbmenu")][0].rect | "\(.width)x\(.height)"')
+    case $size in
+        [1-3][0-9][0-9]x[1-3][0-9][0-9]) say "menu window fits its list: $size" ;;
+        *) bad "menu window is $size, not fitted to its list" ;;
+    esac
     rgbmenu-open; sleep 1
     swaymsg -t get_tree -r | grep -q '"app_id": "rgbmenu"' &&
         bad "menu window did not close on the second R3" || say "menu window closed"
@@ -114,7 +120,7 @@ rgbmenu-open >/dev/null 2>&1; sleep 1
 
 # Themes: each one switches the running desktop (sway reloads with its
 # colours, the keyboard restarts) and leaves valid sway and foot configs.
-for t in nord dracula gruvbox; do
+for t in catppuccin tokyonight gameboy cga bw dracula gruvbox; do
     if ! rgb-theme "$t" >/dev/null 2>"$rt/theme.err"; then
         bad "rgb-theme $t: $(cat "$rt/theme.err")"; continue
     fi
@@ -186,6 +192,29 @@ if command -v script >/dev/null; then
         sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$rt/nethack.out" | tr -s '\r\n' '\n' | head -n 5 | sed 's/^/    /'
     fi
 fi
+
+# One foot server for all terminals: rgb-term opens a footclient window.
+if pgrep -f 'foot --server' >/dev/null; then
+    say "foot server running"
+    rgb-term --app-id smoke-client sleep 5 >/dev/null 2>&1 &
+    sleep 2
+    if swaymsg -t get_tree -r | grep -q '"app_id": "smoke-client"' && pgrep -x footclient >/dev/null; then
+        say "rgb-term: footclient window opened"
+    else bad "rgb-term did not open a footclient window"; fi
+else
+    bad "foot server not running"
+fi
+
+# Sounds: all seven are there, and the switch works.
+n=$(ls /usr/share/rgb20sx/sounds/*.wav 2>/dev/null | wc -l)
+[ "$n" -eq 7 ] && say "sounds: 7 files" || bad "sounds: $n of 7 files"
+for w in /usr/share/rgb20sx/sounds/*.wav; do
+    [ "$(head -c 4 "$w")" = RIFF ] || bad "sound ${w##*/} is not a WAV file"
+done
+[ "$(rgb-sound status)" = on ] || bad "sounds are not on by default"
+rgb-sound off; [ "$(rgb-sound status)" = off ] || bad "rgb-sound off did not switch them off"
+rgb-sound key || bad "rgb-sound fails while off"
+rgb-sound on; [ "$(rgb-sound status)" = on ] && say "sounds: switch works" || bad "rgb-sound on did not switch them on"
 
 # frotz plays the bundled Zork I (its opening text shows) from ~/games/if.
 if command -v script >/dev/null && command -v frotz >/dev/null; then

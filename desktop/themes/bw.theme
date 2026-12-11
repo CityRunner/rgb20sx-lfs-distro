@@ -1,0 +1,29 @@
+# Black & White: white on black with a few greys. Colour-coded output
+# shows as white or grey; selections are inverted. A theme for rgb-theme,
+# as gruvbox.theme.
+THEME_NAME="Black & White"
+
+# Terminal: every colour white or grey
+BG=000000 FG=ffffff CURSOR=ffffff SELECTION=404040
+C0=000000 C1=ffffff C2=ffffff C3=ffffff C4=ffffff C5=ffffff C6=ffffff C7=c0c0c0
+C8=808080 C9=ffffff C10=ffffff C11=ffffff C12=ffffff C13=ffffff C14=ffffff C15=ffffff
+
+# Desktop
+BAR=000000
+RAISED=262626
+RAISED2=404040
+RAISED3=595959             # keyboard's numpad
+DIM=a0a0a0
+BRIGHT=ffffff
+ACCENT=ffffff ON_ACCENT=000000
+SEL=ffffff ON_SEL=000000
+BORDER=ffffff
+INFO=ffffff
+WARN=ffffff
+URGENT=808080 OK=ffffff ERR=ffffff
+
+# Prompt segments: background and text
+P_USER=ffffff P_USER_FG=000000
+P_DIR=404040  P_DIR_FG=ffffff
+P_GIT=c0c0c0  P_GIT_FG=000000
+P_STAT=262626 P_TIME=404040 P_TIME_FG=ffffff P_DUR=ffffff

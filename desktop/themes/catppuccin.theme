@@ -1,0 +1,28 @@
+# Catppuccin Mocha (catppuccin.com): the darkest flavour. A theme for
+# rgb-theme, as gruvbox.theme.
+THEME_NAME="Catppuccin"
+
+# Terminal: Catppuccin's own Mocha terminal palette
+BG=1e1e2e FG=cdd6f4 CURSOR=f5e0dc SELECTION=585b70
+C0=45475a C1=f38ba8 C2=a6e3a1 C3=f9e2af C4=89b4fa C5=f5c2e7 C6=94e2d5 C7=bac2de
+C8=585b70 C9=f38ba8 C10=a6e3a1 C11=f9e2af C12=89b4fa C13=f5c2e7 C14=94e2d5 C15=a6adc8
+
+# Desktop
+BAR=181825                 # mantle
+RAISED=313244              # surface0
+RAISED2=45475a             # surface1
+RAISED3=585b70             # surface2: keyboard's numpad
+DIM=9399b2                 # overlay2
+BRIGHT=f5e0dc              # rosewater
+ACCENT=cba6f7 ON_ACCENT=1e1e2e   # mauve
+SEL=89b4fa ON_SEL=1e1e2e         # blue
+BORDER=b4befe              # lavender
+INFO=94e2d5                # teal
+WARN=fab387                # peach
+URGENT=d20f39 OK=a6e3a1 ERR=f38ba8   # urgent: Latte's red, dark enough for text
+
+# Prompt segments: background and text
+P_USER=cba6f7 P_USER_FG=1e1e2e
+P_DIR=45475a  P_DIR_FG=cdd6f4
+P_GIT=a6e3a1  P_GIT_FG=1e1e2e
+P_STAT=313244 P_TIME=45475a P_TIME_FG=cdd6f4 P_DUR=f9e2af

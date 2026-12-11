@@ -249,8 +249,12 @@ hold_btn(struct padd *p, int pad, int btn)
 static void
 hold_wvkbd(struct padd *p, int pad)
 {
-    if (held_new(p, pad, HELD_WVKBD))
+    if (held_new(p, pad, HELD_WVKBD)) {
         wvkbd(p, "press");
+        /* the key click (rgb-sound checks whether sounds are on) */
+        const char *argv[] = {"rgb-sound", "key", NULL};
+        p->out.spawn(p->out.ctx, argv);
+    }
 }
 
 static void

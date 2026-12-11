@@ -43,7 +43,12 @@ find_theme() { # find_theme NAME: print the path of NAME.theme
     return 1
 }
 
-current() { cat "$OUT/name" 2>/dev/null || echo gruvbox; }
+# The current theme's name; Gruvbox when none was chosen or the chosen one
+# is gone (Nord was dropped in December 2026).
+current() {
+    c=$(cat "$OUT/name" 2>/dev/null)
+    if [ -n "$c" ] && find_theme "$c" >/dev/null; then echo "$c"; else echo gruvbox; fi
+}
 
 names() { # every theme's file name, once
     for d in $THEMES; do ls "$d" 2>/dev/null; done | sed -n 's/\.theme$//p' | sort -u
@@ -59,7 +64,7 @@ list() {
 # "name|Title" per theme, for the menu (Title is the theme's THEME_NAME).
 titles() {
     names | while read -r t; do
-        title=$(sed -n 's/^THEME_NAME=//p' "$(find_theme "$t")" | head -n 1)
+        title=$( (THEME_NAME=''; . "$(find_theme "$t")" >/dev/null 2>&1; printf '%s' "$THEME_NAME") )
         echo "$t|${title:-$t}"
     done
 }

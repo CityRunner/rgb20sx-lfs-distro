@@ -1,0 +1,30 @@
+# 2048 in the terminal: Maurits van der Schee's 2048.c (MIT), one C file.
+# Filled in and built by scripts/build-rootfs.sh (build_pkg) inside the image.
+pkgname=2048-c
+pkgver=@GAME2048_VERSION@
+pkgrel=1
+pkgdesc="2048, the sliding-tile game, in the terminal"
+arch=(aarch64)
+url="https://github.com/mevdschee/2048.c"
+license=(MIT)
+depends=(glibc)
+makedepends=(git)
+options=(!debug)
+source=("2048.c::git+https://github.com/mevdschee/2048.c.git#commit=@GAME2048_COMMIT@")
+sha256sums=('SKIP')
+
+build() {
+  cd 2048.c
+  make
+}
+
+check() {
+  cd 2048.c
+  ./2048 test
+}
+
+package() {
+  cd 2048.c
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

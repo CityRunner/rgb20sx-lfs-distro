@@ -225,6 +225,37 @@ in_root /bin/bash -euo pipefail -c "
 "
 
 # ---------------------------------------------------------------------------
+# build_pkg NAME [MAKEDEPENDS...]: build pkg/NAME/PKGBUILD.in with makepkg
+# as a throwaway user and install the package. @VAR@ in the PKGBUILD is
+# the value of $VAR (pinned in config/rgb20sx.env).
+build_pkg() {
+    local name=$1; shift
+    local B=/var/tmp/build-$name in=$KIT/pkg/$name/PKGBUILD.in v
+    mkdir -p "$R$B"
+    cp "$in" "$R$B/PKGBUILD"
+    for v in $(grep -o '@[A-Z0-9_]*@' "$in" | sort -u | tr -d @); do
+        [ -n "${!v:-}" ] || die "pkg/$name: $v is not set (config/rgb20sx.env)"
+        sed -i "s|@$v@|${!v}|g" "$R$B/PKGBUILD"
+    done
+    in_root /bin/bash -euo pipefail -c "
+        pacman -S --noconfirm --needed --asdeps git $*
+        useradd -r -M -d $B pkgbuild
+        chown -R pkgbuild $B
+        cd $B
+        runuser -u pkgbuild -- env HOME=$B makepkg --nodeps --noconfirm --clean
+        pacman -U --noconfirm $name-*.pkg.tar.*
+        cd /
+        userdel pkgbuild
+        rm -rf $B
+    "
+}
+
+log "Terminal games: 2048, vitetris (Tetris), nudoku (Sudoku)"
+build_pkg 2048-c
+build_pkg vitetris
+build_pkg nudoku autoconf automake gettext ncurses
+
+# ---------------------------------------------------------------------------
 log "NetHack $NETHACK_VERSION with the curses interface"
 B=/var/tmp/nethack-build
 mkdir -p "$R$B"
@@ -325,7 +356,7 @@ in_root /bin/bash -euo pipefail -c "
     # below remove them along with the build tools and what came with the
     # generic kernel (mkinitcpio and friends).
     pacman -D --asdeps \$(pacman -Qqe) >/dev/null
-    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim nethack-curses $pkgs 2>/dev/null || true)
+    keep=\$(pacman -Qq base archlinuxarm-keyring archlinux-keyring linux-firmware-realtek linux-firmware mesa-panfrost chafa-slim nethack-curses 2048-c vitetris nudoku $pkgs 2>/dev/null || true)
     pacman -D --asexplicit \$keep >/dev/null
     # -tt: also packages that something lists only as an *optional*
     # dependency (compilers, Python, gdb are optdeps of half the system).
@@ -432,6 +463,12 @@ if [ "$RGB_FLAVOUR" = minimal ]; then
         echo "  binutils: $before of files left out, the package stays for pacman"
     fi
 fi
+
+# The font cache, so the first program after boot doesn't scan the fonts
+# (IBM Plex Mono is copied in by build-desktop.sh, not by pacman, whose
+# fontconfig hook would have done this).
+in_root fc-cache -s -f >/dev/null || die "fc-cache failed"
+echo "  font cache built"
 
 # Shared libraries (ldd /dev/null: ldd names each file only when given two
 # or more):

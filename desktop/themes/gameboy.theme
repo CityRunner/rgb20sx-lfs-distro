@@ -1,0 +1,30 @@
+# Game Boy: the original DMG screen's four greens, dark pixels on a light
+# screen. All 16 terminal colours fold onto them, so colour-coded output
+# (errors, diffs) shows as shades, as on the real thing. A theme for
+# rgb-theme, as gruvbox.theme.
+THEME_NAME="Game Boy"
+
+# Terminal: lightest green screen, darkest green text
+BG=9bbc0f FG=0f380f CURSOR=306230 SELECTION=8bac0f
+C0=0f380f C1=306230 C2=306230 C3=306230 C4=306230 C5=306230 C6=306230 C7=306230
+C8=306230 C9=0f380f C10=0f380f C11=0f380f C12=0f380f C13=0f380f C14=0f380f C15=0f380f
+
+# Desktop: light frame, dark text, selections inverted
+BAR=8bac0f
+RAISED=8bac0f
+RAISED2=9bbc0f
+RAISED3=8bac0f             # keyboard's numpad
+DIM=306230
+BRIGHT=0f380f
+ACCENT=306230 ON_ACCENT=9bbc0f
+SEL=0f380f ON_SEL=9bbc0f
+BORDER=0f380f
+INFO=306230
+WARN=0f380f
+URGENT=8bac0f OK=306230 ERR=0f380f
+
+# Prompt segments: background and text
+P_USER=0f380f P_USER_FG=9bbc0f
+P_DIR=306230  P_DIR_FG=9bbc0f
+P_GIT=8bac0f  P_GIT_FG=0f380f
+P_STAT=8bac0f P_TIME=306230 P_TIME_FG=9bbc0f P_DUR=0f380f

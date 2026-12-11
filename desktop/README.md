@@ -18,7 +18,8 @@ it into the image: system files to their places, the per-user files into
 | `sway/config` | `~/.config/sway/config` | Tabbed layout, the theme's colours (`$th_*`), `bindcode` table for padd, bar |
 | `kanshi/config` | `~/.config/kanshi/config` | Panel-only and HDMI-only (TV mode) profiles |
 | `foot/foot.ini` | `~/.config/foot/foot.ini` | Terminal: IBM Plex Mono 15 px, 80 columns (about 33 rows); colours from the theme |
-| `themes/*.theme` | `/usr/share/rgb20sx/themes/` | Colour themes: Gruvbox, Nord, Dracula (see [`themes/README.md`](themes/README.md)) |
+| `themes/*.theme` | `/usr/share/rgb20sx/themes/` | Colour themes: Gruvbox, Catppuccin Mocha, Tokyo Night, Dracula, Game Boy, CGA, Black & White (see [`themes/README.md`](themes/README.md)) |
+| `sounds/*.wav` | `/usr/share/rgb20sx/sounds/` | Interface sounds (CC0) made by `make-sounds.py`: startup, menu-open, menu-close, osk-open, osk-close, key, click (see [`sounds/README.md`](sounds/README.md)) |
 | `fontconfig/local.conf` | `/etc/fonts/local.conf` | IBM Plex Mono as the system default (monospace, sans-serif, serif) |
 | `help/controls.txt` | `/usr/share/rgb20sx/controls.txt` | The control scheme, one `[section]` per mode; shown by Help in the menu |
 | `help/help.lesskey` | `/usr/share/rgb20sx/help.lesskey` | Esc leaves the Help pages in less (B or Select) |
@@ -31,14 +32,16 @@ it into the image: system files to their places, the per-user files into
 | `if/` | `/usr/share/rgb20sx/if/` | Interactive fiction for frotz: Zork I–III (MIT, see [`if/README.md`](if/README.md)) and the `stories` index; saves and your own story files go in `~/games/if` |
 | `bin/rgb-if` | `~/.local/bin/` | Plays a story file in frotz from `~/games/if` (Menu › Games › Interactive fiction) |
 | `samples/` | `~/media/samples/` | Pictures (JPEG, PNG, GIF, WebP) and music (FLAC, Ogg, Opus, MP3, WAV) made by `make-samples.py`, to try the media support |
-| `games/games` | `/usr/share/rgb20sx/games` | The image's Games menu (`Name\|command` per line): NetHack |
+| `games/games` | `/usr/share/rgb20sx/games` | The image's Games menu (`Name\|command` per line): NetHack, Tetris ([`pkg/vitetris`](../pkg/vitetris)), Sudoku ([`pkg/nudoku`](../pkg/nudoku)), 2048 ([`pkg/2048-c`](../pkg/2048-c)) |
 | `games/nethackrc` | `~/.nethackrc` | NetHack: curses interface (arrow keys move), colour. The game is our build, [`pkg/nethack-curses`](../pkg/nethack-curses) |
 | `bin/rgb-lib.sh` | `~/.local/bin/` | Shared helpers: talk to padd, toasts, the theme's colours, radio state, themed fzf menu |
 | `bin/rgb-theme` | `~/.local/bin/` | Switch the colour theme: writes `~/.config/rgb20sx/theme/`, reloads sway, recolours open terminals, restarts the keyboard |
-| `bin/rgbmenu` | `~/.local/bin/` | The menus as fzf lists: Root, Apps (Files, editor, media, htop, wiremix, fastfetch), Games, WiFi and Bluetooth (Turn on / Turn off with rfkill; impala, bluetui), Display (Themes, Screenshot, Reload sway), Help (pages in less), Power, window list |
+| `bin/rgbmenu` | `~/.local/bin/` | The menus as fzf lists: Root, Apps (Files, editor, media, htop, wiremix, fastfetch), Games, WiFi and Bluetooth (Turn on / Turn off with rfkill; impala, bluetui), System (Themes, Sounds on/off, Screenshot, Reload sway), Help (pages in less), Power, window list. Each line has a Symbols Nerd Font icon; the window shrinks to fit the list |
 | `bin/rgbmenu-open` | `~/.local/bin/` | R3: opens rgbmenu in a floating terminal (app_id `rgbmenu`, title "menu"), closes it, or brings back a hidden one |
+| `bin/rgb-term` | `~/.local/bin/` | Opens a terminal: a `footclient` window of the one `foot --server` started by sway (faster to open, less memory), in the current theme's colours; plain `foot` if the server is not running |
+| `bin/rgb-sound` | `~/.local/bin/` | `rgb-sound NAME` plays an interface sound unless sounds are off; `rgb-sound on\|off\|status` (Menu › System) |
 | `bin/rgb-media` | `~/.local/bin/` | Show or play a file in the terminal: chafa (pictures, as sixels), pw-play (music: WAV, FLAC, Ogg, Opus, MP3); no video |
-| `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON): mode, modifiers, Bluetooth, volume, WiFi (rfkill, link state, signal from iw), battery and clock as Symbols Nerd Font icons |
+| `bin/rgbstatus` | `~/.local/bin/` | swaybar status line (i3bar JSON): mode, modifiers, Bluetooth, volume, WiFi (rfkill, link state, signal from iw), battery and clock as Symbols Nerd Font icons. Pure bash: the once-a-second loop starts no programs (`iw` and `wpctl` run every 10 s) |
 | `bin/rgb-osk` | `~/.local/bin/` | Show / hide / toggle / restart `wvkbd-rgb20sx` (in the theme's colours) and tell padd |
 | `bin/rgb-shot` | `~/.local/bin/` | Screenshot with grim |
 | `bin/rgb-audio-default` | `~/.local/bin/` | Make the built-in speaker or HDMI the default output (PipeWire; ALSA fallback) |
@@ -70,11 +73,14 @@ mode it drives wvkbd's focus cursor through `$XDG_RUNTIME_DIR/wvkbd.ctl`
 
 ## Colours
 
-From the theme: Gruvbox (the default), Nord or Dracula, switched in Menu ›
-Display › Themes or with `rgb-theme NAME`. One palette file per theme
+From the theme: Gruvbox (the default), Catppuccin Mocha, Tokyo Night,
+Dracula, Game Boy, CGA or Black & White, switched in Menu › System › Themes
+or with `rgb-theme NAME`. One palette file per theme
 names every colour the desktop draws; see [`themes/README.md`](themes/README.md).
 Text and background pairs are at least 4.5:1, apart from dimmed icons,
-inactive tab text and the prompt's ✖ (3.4:1 or more).
+inactive tab text and the prompt's ✖ (3.4:1 or more; Game Boy's dimmed
+text 2.7:1, the price of four greens). Nord was dropped; a saved Nord
+choice falls back to Gruvbox.
 
 ## Status
 
