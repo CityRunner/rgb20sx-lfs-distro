@@ -1,0 +1,158 @@
+From b31a043452608e0d10571381a8ad20a8fa9777b8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 15:19:34 +0200
+Subject: [PATCH 4/5] Add a shift lock, and modifier commands while hidden
+
+ctl "shiftlock on" keeps Shift on after each key until "shiftlock off"
+(a gamepad's Shift+arrow selection); the latched Shift still ends after
+one key. "mod ..." and "shiftlock ..." now also work while the keyboard
+is hidden: the state changes and is drawn when it is shown again.
+---
+ keyboard.c | 32 ++++++++++++++++++++++++++++----
+ keyboard.h |  3 +++
+ main.c     | 36 +++++++++++++++++++++++++++---------
+ 3 files changed, 58 insertions(+), 13 deletions(-)
+
+diff --git a/keyboard.c b/keyboard.c
+index 1a91642..4793119 100644
+--- a/keyboard.c
++++ b/keyboard.c
+@@ -323,7 +323,7 @@ kbd_unpress_key(struct kbd *kb, uint32_t time)
+     bool unlatch_shift, unlatch_ctrl, unlatch_alt, unlatch_super, unlatch_altgr, unlatch_tab;
+     unlatch_shift = unlatch_ctrl = unlatch_alt = unlatch_super = unlatch_altgr = unlatch_tab = false;
+     if (kb->last_press) {
+-        unlatch_shift = (kb->mods & Shift) == Shift;
++        unlatch_shift = (kb->mods & Shift) == Shift && !kb->shift_locked;
+         unlatch_ctrl = (kb->mods & Ctrl) == Ctrl;
+         unlatch_alt = (kb->mods & Alt) == Alt;
+         unlatch_super = (kb->mods & Super) == Super;
+@@ -498,6 +498,8 @@ kbd_press_key(struct kbd *kb, struct key *k, uint32_t time)
+         break;
+     case Mod:
+         kb->mods ^= k->code;
++        if (k->code == Shift && !(kb->mods & Shift))
++            kb->shift_locked = false;
+         if (kb->mods & k->code) {
+             if (kb->debug)
+                 fprintf(stderr, "mod pressed\n");
+@@ -991,10 +993,32 @@ kbd_focus_release(struct kbd *kb, uint32_t time)
+ void
+ kbd_toggle_mod(struct kbd *kb, uint8_t code, uint32_t time)
+ {
++    kbd_set_mod(kb, code, !(kb->mods & code), time);
++    kbd_draw_layout(kb);
++}
++
++/* Set a modifier on or off without drawing, so it also works while the
++ * keyboard is hidden (padd's FN+R2 caps lock); the caller draws if shown.
++ * Shift going off ends a shift lock. */
++void
++kbd_set_mod(struct kbd *kb, uint8_t code, bool on, uint32_t time)
++{
++    if (code == Shift && !on)
++        kb->shift_locked = false;
++    if (((kb->mods & code) != 0) == on)
++        return;
+     kb->mods ^= code;
+     zwp_virtual_keyboard_v1_key_mods(kb->vkbd, time, code,
+-                                     (kb->mods & code) ? WL_KEYBOARD_KEY_STATE_PRESSED
+-                                                       : WL_KEYBOARD_KEY_STATE_RELEASED);
++                                     on ? WL_KEYBOARD_KEY_STATE_PRESSED
++                                        : WL_KEYBOARD_KEY_STATE_RELEASED);
+     zwp_virtual_keyboard_v1_modifiers(kb->vkbd, kb->mods, 0, 0, 0);
+-    kbd_draw_layout(kb);
++}
++
++/* Shift lock: Shift stays on after each key until unlocked (for Shift+arrow
++ * selection), unlike the latched Shift, which ends after one key. */
++void
++kbd_shift_lock(struct kbd *kb, bool on, uint32_t time)
++{
++    kbd_set_mod(kb, Shift, on, time);
++    kb->shift_locked = on;
+ }
+diff --git a/keyboard.h b/keyboard.h
+index 4b553bd..59ac0c5 100644
+--- a/keyboard.h
++++ b/keyboard.h
+@@ -112,6 +112,7 @@ struct kbd {
+ 	double preferred_scale, preferred_fractional_scale;
+ 	bool landscape;
+ 	bool shift_space_is_tab;
++	bool shift_locked; /* Shift stays on after each key (ctl "shiftlock on") */
+ 	bool exclusive;
+ 	uint8_t mods;
+ 	uint8_t compose;
+@@ -169,6 +170,8 @@ void kbd_focus_move(struct kbd *kb, int dx, int dy);
+ void kbd_focus_press(struct kbd *kb, uint32_t time);
+ void kbd_focus_release(struct kbd *kb, uint32_t time);
+ void kbd_toggle_mod(struct kbd *kb, uint8_t code, uint32_t time);
++void kbd_set_mod(struct kbd *kb, uint8_t code, bool on, uint32_t time);
++void kbd_shift_lock(struct kbd *kb, bool on, uint32_t time);
+ void create_and_upload_keymap(struct kbd *kb, const char *name, uint32_t comp_unichr);
+ int64_t monotime();
+ 
+diff --git a/main.c b/main.c
+index 8274e1a..11b63bf 100644
+--- a/main.c
++++ b/main.c
+@@ -695,7 +695,7 @@ usage(char *argv0)
+                     "(created if missing): up, down, left, right, press,\n"
+                     "                           release, tap, layer next, layer prev, "
+                     "mod shift|caps|ctrl|alt,\n"
+-                    "                           focus on, focus off, show, hide\n");
++                    "                           shiftlock on|off, focus on, focus off, show, hide\n");
+     fprintf(stderr, "  --no-popup             - Disable the key-press popup\n");
+     fprintf(stderr, "  --no-highlight         - Don't highlight a key while pressed\n");
+     fprintf(stderr, "  --no-feedback          - Disable all key-press feedback "
+@@ -932,6 +932,32 @@ ctl_command(char *cmd)
+             hide();
+         return;
+     }
++    /* Modifiers change while hidden too (caps lock from the gamepad, a shift
++     * lock kept while the keyboard is away); they are drawn when shown. */
++    if (!strncmp(cmd, "mod ", 4) || !strncmp(cmd, "shiftlock ", 10)) {
++        uint8_t code = 0;
++        if (!strcmp(cmd, "mod shift"))
++            code = Shift;
++        else if (!strcmp(cmd, "mod caps"))
++            code = CapsLock;
++        else if (!strcmp(cmd, "mod ctrl"))
++            code = Ctrl;
++        else if (!strcmp(cmd, "mod alt"))
++            code = Alt;
++        if (code)
++            kbd_set_mod(&keyboard, code, !(keyboard.mods & code), time);
++        else if (!strcmp(cmd, "shiftlock on"))
++            kbd_shift_lock(&keyboard, true, time);
++        else if (!strcmp(cmd, "shiftlock off"))
++            kbd_shift_lock(&keyboard, false, time);
++        else {
++            fprintf(stderr, "ctl: unknown command '%s'\n", cmd);
++            return;
++        }
++        if (!hidden && layer_surface_configured)
++            kbd_draw_layout(&keyboard);
++        return;
++    }
+     /* Everything else draws on the surface, which only exists while shown. */
+     if (hidden || !layer_surface_configured)
+         return;
+@@ -955,14 +981,6 @@ ctl_command(char *cmd)
+         kbd_cycle_layer(&keyboard, 1);
+     else if (!strcmp(cmd, "layer prev"))
+         kbd_cycle_layer(&keyboard, -1);
+-    else if (!strcmp(cmd, "mod shift"))
+-        kbd_toggle_mod(&keyboard, Shift, time);
+-    else if (!strcmp(cmd, "mod caps"))
+-        kbd_toggle_mod(&keyboard, CapsLock, time);
+-    else if (!strcmp(cmd, "mod ctrl"))
+-        kbd_toggle_mod(&keyboard, Ctrl, time);
+-    else if (!strcmp(cmd, "mod alt"))
+-        kbd_toggle_mod(&keyboard, Alt, time);
+     else if (!strcmp(cmd, "focus on")) {
+         keyboard.focus_visible = true;
+         if (!keyboard.focus)
+-- 
+2.43.0
+

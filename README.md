@@ -76,11 +76,11 @@ xz -dc out/rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync 
   [`docs/requirements.md`](docs/requirements.md).
 - Colours: R3 › System › Themes (Gruvbox, Catppuccin, Tokyo Night, Dracula,
   Game Boy, CGA, Black & White), or `rgb-theme NAME`. Sounds: R3 › System ›
-  Sounds off / on.
+  Turn sounds off / on.
 - Games: R3 › Games: NetHack, Tetris, Sudoku, 2048 and Zork I–III.
 - Pictures and music in the terminal: `rgb-media FILE` (no video), or
-  Enter on the file in yazi (Menu › Apps › Media opens yazi in `~/media`;
-  samples to try are in `~/media/samples`).
+  Enter on the file in yazi (Menu › Apps › Files; samples to try are in
+  `~/media/samples`).
 - Updates: `sudo pacman -Syu` for packages. The kernel is ours, not a
   package: a new kernel comes with a new image. **Writing a new image
   replaces the whole card, `/home` included**; copy your files off first.
@@ -118,7 +118,7 @@ uploads the images with their size reports.
 | `pkg/nethack-curses/` | PKGBUILD for NetHack 3.6.7 with its curses interface (Arch's has tty only, where the d-pad doesn't move you); keeps the theme's colours |
 | `system/` | System files: fstab, autologin into sway, first-boot `/home` resize, udev rules for padd, iwd, zram, journal size |
 | `desktop/` | sway, kanshi, foot and yazi configs, status bar, fzf menus, media player wrapper, helper scripts, padd (gamepad daemon), fontconfig |
-| `patches/wvkbd/` | On-screen keyboard: d-pad navigation patch and the RGB20SX layout, with tests |
+| `patches/wvkbd/` | On-screen keyboard: d-pad navigation, the RGB20SX layout, the shift lock, with tests |
 | `boot/extlinux.conf.in` | Boot menu: normal, previous kernel, rescue shell |
 | `docs/requirements.md` | Requirements: decisions, hardware, control map, numbered requirements with status, risks |
 | `scripts/` | The build steps above |

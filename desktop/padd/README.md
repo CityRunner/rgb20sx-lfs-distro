@@ -10,10 +10,11 @@ GM-*, PWR-1/2).
 
 ```
 built-in controls (evdev) → padd → "padd keyboard" + "padd pointer" (uinput) → sway → apps
-                                 → $XDG_RUNTIME_DIR/wvkbd.ctl  (focus ring, layers, Shift/Ctrl/Alt)
+                                 → $XDG_RUNTIME_DIR/wvkbd.ctl  (focus ring, layers, Shift/Ctrl/Alt, locks)
                                  → $XDG_RUNTIME_DIR/rgb20sx/   (mode, mods, btkbd for the status bar)
            padd.ctl (FIFO)      → padd   ← menus and rgb-osk say "mode menu", "osk on", "lock", …
-           sway IPC (--sway)    → padd   ← window focus, for automatic game mode
+           sway IPC (--sway)    ↔ padd   ← window focus, for automatic game mode
+                                         → the mode badge (renames the workspace)
 ```
 
 - It finds the built-in devices by what they can do (pad buttons, sticks, FN,
@@ -24,6 +25,13 @@ built-in controls (evdev) → padd → "padd keyboard" + "padd pointer" (uinput)
 - Window commands go to sway as F13–F24 (alone or with Shift), bound with
   `bindcode` in [`../sway/config`](../sway/config). The table is at the top of
   `map.c`.
+- The mode shows at the top left of the bar: on each change padd sends sway
+  that mode's line from `~/.config/rgb20sx/theme/badges` (written by
+  `rgb-theme`), which renames sway's one workspace to the mode's icon and
+  colours its button.
+- The shift lock (Y twice on the keyboard) outlives the keyboard: in pointer
+  mode the d-pad's keys then go out with Shift, for selecting text, and Y
+  ends it. Caps lock (FN+R2) also survives hiding the keyboard.
 - A Bluetooth or USB keyboard is noticed through inotify: the status bar shows
   `BT KBD` and the on-screen keyboard is hidden (OSK-5).
 - No libraries beyond libc and libm: plain evdev and uinput ioctls.
@@ -33,7 +41,7 @@ built-in controls (evdev) → padd → "padd keyboard" + "padd pointer" (uinput)
 | `map.c` | The control map as a state machine. No I/O, fully unit-tested |
 | `padd.c` | Devices, uinput, inotify, FIFOs, sway IPC, sysfs |
 | `padd.h` | The interface between the two |
-| `test_map.c` | 91 checks covering every mode, the FN and R2 layers, sticks, power, game mode |
+| `test_map.c` | 105 checks covering every mode, the FN and R2 layers, the shift lock, sticks, power, game mode |
 | `padd.conf` | Settings: dead zone, pointer and scroll speed, timings |
 | `games` | Windows that get game mode, by Wayland app_id or X11 class |
 

@@ -161,11 +161,31 @@ int main(void)
                            "Esc","Ins","Del","Home","End","PgUp","PgDn"};
     for (size_t i = 0; i < sizeof fkeys / sizeof fkeys[0]; i++)
         CHECK(find(&layouts[Function], fkeys[i]), "Function lacks %s", fkeys[i]);
-    const char *everywhere[] = {"Tab", "←", "↓", "↑", "→", "␣"};
+    const char *everywhere[] = {"←", "↓", "↑", "→", "␣"};
     for (int li = 0; layers[li] != NumLayouts; li++)
         for (size_t i = 0; i < sizeof everywhere / sizeof everywhere[0]; i++)
             CHECK(find(&layouts[layers[li]], everywhere[i]), "%s lacks %s",
                   layouts[layers[li]].name, everywhere[i]);
+
+    /* ---- the bottom row's two keys per layer (Tab is FN+L2 on the gamepad) ---- */
+    for (int li = 0; layers[li] != NumLayouts; li++)
+        CHECK(!find(&layouts[layers[li]], "Tab"), "%s still has Tab", layouts[layers[li]].name);
+    struct { int layer; const char *label; int ch; } two[] = {
+        {Full, "~", '~'}, {Full, "'", '\''}, {Symbols, ",", ','}, {Symbols, "?", '?'}};
+    for (size_t i = 0; i < sizeof two / sizeof two[0]; i++) {
+        struct key *k = find(&layouts[two[i].layer], two[i].label);
+        CHECK(k && k->y == 4 * layouts[two[i].layer].keyheight && k->w == 72,
+              "%s: '%s' not a 1-unit key on the bottom row", layouts[two[i].layer].name, two[i].label);
+        CHECK(k && typed(k, 0) == two[i].ch, "%s: '%s' types '%c'", layouts[two[i].layer].name,
+              two[i].label, k ? typed(k, 0) : '-');
+    }
+    const char *ctl[][2] = {{"^C", "c"}, {"^D", "d"}};
+    for (int i = 0; i < 2; i++) {
+        struct key *k = find(&layouts[Function], ctl[i][0]);
+        CHECK(k && k->code_mod == Ctrl && k->reset_mod && typed(k, 0) == ctl[i][1][0] &&
+              k->y == 4 * layouts[Function].keyheight && k->w == 72,
+              "Function: %s is not Ctrl+%s on the bottom row", ctl[i][0], ctl[i][1]);
+    }
 
     /* ---- control FIFO layer cycle ignores latched modifiers ---- */
     kb.layer_index = 0;
@@ -215,7 +235,8 @@ int main(void)
     expect_move(&kb, 0, 1, "s");
     expect_move(&kb, 1, 0, "d");
     expect_move(&kb, 0, 1, "c");
-    expect_move(&kb, 0, 1, "Tab");   /* c centre 180 px is inside Tab (144-288) */
+    expect_move(&kb, 0, 1, "~");     /* c centre 180 px is inside ~ (144-216) */
+    expect_move(&kb, 1, 0, "'");
     expect_move(&kb, 1, 0, "␣");     /* space, 288-432 px */
     expect_move(&kb, 1, 0, "←");     /* left arrow, 432-504 px */
     expect_move(&kb, 0, -1, "m");    /* same column */
@@ -223,7 +244,8 @@ int main(void)
     expect_move(&kb, 0, 1, "7");     /* wraps bottom -> top, same column */
     expect_move(&kb, 0, -1, "←");    /* wraps top -> bottom */
     expect_move(&kb, -1, 0, "␣");
-    expect_move(&kb, -1, 0, "Tab");
+    expect_move(&kb, -1, 0, "'");
+    expect_move(&kb, -1, 0, "~");
     expect_move(&kb, -1, 0, "123");
     expect_move(&kb, -1, 0, "→");    /* wraps along the row to right arrow */
     expect_move(&kb, 0, -1, "/");

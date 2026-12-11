@@ -3,13 +3,14 @@
 # PWR-3). Speaks the i3bar JSON protocol on stdout, one update per second.
 #
 # Reads state that other parts of the desktop leave in $XDG_RUNTIME_DIR/rgb20sx:
-#   mode     padd's mode: PTR, KBD, MENU, GAME or LOCK (shown as an icon)
 #   mods     sticky modifiers shown on the keyboard, e.g. "CTRL" (optional)
 #   btkbd    present while a Bluetooth keyboard is connected
 #   volume   "45" or "45 muted", written by rgb-volume and every 5 s here
 #   toast    "EPOCH MESSAGE" (rgb-lib's toast), shown for 4 s from EPOCH
 # and writes bt (off, on, connected) and wifi_signal (dBm) every 5 s.
 # Colours come from the theme (rgb-theme); sway restarts the bar on a switch.
+# padd's mode is not here: it is the workspace button at the top left (padd
+# renames sway's one workspace, see rgb-theme's badges).
 #
 # The one-second loop starts no programs: it reads files with bash's read
 # and formats with printf -v, so the CPU can stay asleep (battery). Only
@@ -29,9 +30,8 @@ colours() {
 }
 colours
 
-# Mode badge: md-cursor_default, md-keyboard, md-format_list_bulleted,
-# md-gamepad_variant, md-lock
-I_PTR='󰇀'; I_KBD='󰌌'; I_MENU='󰉹'; I_GAME='󰊗'; I_LOCK='󰌾'
+# md-keyboard (with md-bluetooth: a Bluetooth keyboard is connected)
+I_KBD='󰌌'
 # md-bluetooth (on; blue while a device is connected), md-bluetooth_off
 I_BT='󰂯'; I_BT_OFF='󰂲'
 # md-wifi_strength_off_outline, _outline (no signal), _1 .. _4
@@ -158,15 +158,6 @@ while :; do
     (( tick % 5 == 0 )) && slow_probe
     tick=$((tick + 1))
     line=''
-    rd mode "$RGB_RUN/mode"
-    case $mode in
-        KBD) mode_bg=$INFO; icon=$I_KBD ;;
-        MENU) mode_bg=$FG; icon=$I_MENU ;;
-        GAME) mode_bg=$WARN; icon=$I_GAME ;;
-        LOCK) mode_bg=$WARN; icon=$I_LOCK ;;
-        *) mode_bg=$ACCENT; icon=$I_PTR ;;
-    esac
-    ic m "$icon"; block mode "$m" "$INK" "$mode_bg"
     rd mods "$RGB_RUN/mods"
     if [ -n "$mods" ]; then clean m "$mods"; block mods "$m" "$INFO"; fi
     if [ -e "$RGB_RUN/btkbd" ]; then

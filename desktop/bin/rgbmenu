@@ -30,7 +30,6 @@ I_POWER=''
 I_BACK=''
 I_FILES=''
 I_EDIT=''
-I_MEDIA=''
 I_MON=''
 I_MIX=''
 I_INFO=''
@@ -80,14 +79,13 @@ apps() {
     # vim in the dev image, nano in minimal
     editor=$(command -v vim || command -v vi || command -v nano || echo vi)
     c=$( { item "$I_FILES" "Files (yazi)"; item "$I_EDIT" "Editor (${editor##*/})"
-           item "$I_MEDIA" "Media (yazi in ~/media)"; item "$I_MON" "System monitor (htop)"
+           item "$I_MON" "System monitor (htop)"
            item "$I_MIX" "Sound mixer (wiremix)"; item "$I_INFO" "System info (fastfetch)"
            item "$I_BACK" "Back"; } |
         menu "menu › Apps ›") || { root; exit 0; }
     case $c in
         "Files (yazi)") launch "$BIN/rgb-term" yazi ;;
         "Editor ("*) launch "$BIN/rgb-term" "$editor" ;;
-        "Media ("*) mkdir -p "$HOME/media"; launch "$BIN/rgb-term" yazi "$HOME/media" ;;
         "System monitor (htop)") launch "$BIN/rgb-term" htop ;;
         "Sound mixer (wiremix)") launch "$BIN/rgb-term" --app-id wiremix wiremix ;;
         "System info (fastfetch)") launch "$BIN/rgb-term" --hold fastfetch ;;
@@ -192,14 +190,14 @@ bluetooth() {
 # Brightness is on FN+Volume. Sounds shows the switch that applies.
 system() {
     c=$( { item "$I_THEME" "Themes ›"
-           if [ "$("$BIN/rgb-sound" status)" = on ]; then item "$I_SND_OFF" "Sounds off"
-           else item "$I_SND_ON" "Sounds on"; fi
+           if [ "$("$BIN/rgb-sound" status)" = on ]; then item "$I_SND_OFF" "Turn sounds off"
+           else item "$I_SND_ON" "Turn sounds on"; fi
            item "$I_CAM" "Screenshot"; item "$I_RELOAD" "Reload sway"; item "$I_BACK" "Back"; } |
         menu "menu › System ›") || { root; exit 0; }
     case $c in
         "Themes ›") themes ;;
-        "Sounds off") "$BIN/rgb-sound" off; toast "Sounds off"; system ;;
-        "Sounds on") "$BIN/rgb-sound" on; "$BIN/rgb-sound" click; toast "Sounds on"; system ;;
+        "Turn sounds off") "$BIN/rgb-sound" off; toast "Sounds off"; system ;;
+        "Turn sounds on") "$BIN/rgb-sound" on; "$BIN/rgb-sound" click; toast "Sounds on"; system ;;
         # after the menu window has closed, so it isn't in the picture
         Screenshot) launch "sleep 0.5; $BIN/rgb-shot" ;;
         "Reload sway") launch swaymsg reload ;;

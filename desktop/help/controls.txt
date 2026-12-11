@@ -3,14 +3,14 @@
 # characters, the width of the menu.
 
 [Pointer (PTR)]
-D-pad          Arrow keys
+D-pad          Arrow keys (Shift+arrows: shift lock)
 R2+D-pad       PgUp, PgDn, Home, End
 Left stick     Move the pointer
 Right stick    Scroll
 A              Left click, hold to drag (R2+A: Ctrl+C)
 B              Right click (R2+B: Ctrl+D)
 X              Middle click, pastes (R2+X: Ctrl+Z)
-Y              Tab (R2+Y: Ctrl+L)
+Y              Ends the shift lock (R2+Y: Ctrl+L)
 L1 / R1        Previous / next tab
 L2 (hold)      Slow, precise pointer
 R2 (hold)      Terminal layer, see the R2+ lines
@@ -25,7 +25,9 @@ D-pad          Move the focus ring
 A              Type the focused key
 B              Backspace
 X              Space
-Y              Shift, twice for caps lock
+Y              Shift; twice: shift lock (SHIFT LOCK
+               in the bar, also for the d-pad
+               after hiding); once more: off
 L1 / R1        Previous / next layer: abc, 123, Fn
 L2 / R2        Ctrl / Alt, held for the next key
 L3             Hide the keyboard
@@ -33,18 +35,21 @@ Left stick     Move the pointer
 Select/Start   Esc / Enter
 
 [Keyboard layers]
-abc  digits, letters, - , . /
-     Shift (Y): ! @ # ... _ < > ?
+abc  digits, letters, - , . / ~ '
+     Shift (Y): ! @ # ... _ < > ? "
 123  symbols, brackets, numpad:
      ' " ` . ( )  7 8 9 0
      ~ $ & | [ ]  4 5 6 -
      ! # @ _ { }  1 2 3 +
      : ; % ^ < >  \ / * =
+     , ?  (bottom row)
 Fn   F1-F12, Esc, Ins, Del,
-     Home, End, PgUp, PgDn
-Bottom row: layer, Tab, Space,
+     Home, End, PgUp, PgDn,
+     ^C ^D (bottom row)
+Bottom row: layer, two keys, Space,
 arrows. The bottom-left key goes
 to the next layer, like R1.
+Tab: FN+L2. Caps Lock: FN+R2.
 
 [Menus (MENU)]
 D-pad up/down  Move through the list
@@ -69,7 +74,7 @@ recolours the bar, windows, menus, keyboard and
 open terminals at once, and stays after reboot.
 
 [Sounds]
-Menu › System › Sounds off / Sounds on.
+Menu › System › Turn sounds off / on.
 Short clicks and chimes: start-up, menu open
 and close, keyboard show and hide, each key
 and each move in a menu. Played at 60 % of
@@ -91,7 +96,7 @@ These are terminal programs: impala (WiFi),
 bluetui (Bluetooth) and wiremix (sound).
 ?              Their own list of keys
 D-pad          Arrow keys: move in lists
-Y              Tab: next pane
+FN+L2          Tab: next pane
 Start          Enter
 Select         Esc
 L3, then type  Letters, Space, passwords
@@ -108,7 +113,7 @@ save, restore: files go to ~/games/if
 quit: ends the game, then any key
 
 [Files (yazi)]
-Menu › Apps › Files; Media opens ~/media.
+Menu › Apps › Files. Your pictures and music: ~/media
 D-pad up/down  Move; Start (Enter) opens
 Left / Right   Parent folder / into folder
 Enter on a picture or song shows or plays it;
@@ -127,14 +132,14 @@ Volume +/-     Volume
 Power          Lock / power menu
 
 [FN layer (hold FN)]
+FN+L1          Close the tab (window)
+FN+R1          New terminal
+FN+L2          Tab (Shift+Tab with Shift)
+FN+R2          Caps Lock on / off (CAPS in the bar)
 FN+A           Tabbed or split layout
-FN+B           Close the window
 FN+X           Hide in the scratchpad / show again
 FN+Y           Full screen
-FN+L1 / R1     Previous / next workspace
-FN+L2          Floating window
-FN+R2          Resize mode: d-pad resizes, A ends
-FN+D-pad       Move the window
+FN+D-pad       Move the window (tab order)
 FN+Volume +/-  Brightness
 FN+R3          Window list
 FN+L3          Keyboard, even with a BT keyboard

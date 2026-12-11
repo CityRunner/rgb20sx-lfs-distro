@@ -35,12 +35,10 @@ const char *const mode_names[] = {"PTR", "KBD", "MENU", "GAME", "LOCK"};
 #define WM_SCRATCH_HIDE KEY_F19
 #define WM_SCRATCH_SHOW KEY_F20
 #define WM_FULLSCREEN KEY_F21
-#define WM_FLOATING KEY_F22
-#define WM_RESIZE KEY_F23
+#define WM_NEW_TERM KEY_F22
+/* KEY_F23 is free */
 #define WM_WINDOWS KEY_F24
-/* Shift + ... */
-#define WMS_WS_PREV KEY_F13
-#define WMS_WS_NEXT KEY_F14
+/* Shift + ... (Shift+F13 and Shift+F14 are free) */
 #define WMS_MOVE_LEFT KEY_F15
 #define WMS_MOVE_RIGHT KEY_F16
 #define WMS_MOVE_UP KEY_F17
@@ -298,8 +296,10 @@ release_all(struct padd *p)
 static void
 write_mods(struct padd *p)
 {
-    char buf[32] = "";
-    if (p->osk_mods & OSK_SHIFT)
+    char buf[48] = "";
+    if (p->osk_mods & OSK_SLOCK)
+        strcat(buf, "SHIFT LOCK ");
+    else if (p->osk_mods & OSK_SHIFT)
         strcat(buf, "SHIFT ");
     if (p->osk_mods & OSK_CAPS)
         strcat(buf, "CAPS ");
@@ -313,6 +313,38 @@ write_mods(struct padd *p)
     } else {
         p->out.state(p->out.ctx, "mods", NULL);
     }
+}
+
+/* Shift for the d-pad's keys in pointer mode: on while the shift lock is
+ * (so the arrows select text). */
+static int
+lock_shift(const struct padd *p)
+{
+    return (p->osk_mods & OSK_SLOCK) ? KEY_LEFTSHIFT : 0;
+}
+
+static void
+shift_lock_off(struct padd *p)
+{
+    wvkbd(p, "shiftlock off");
+    p->osk_mods &= ~(OSK_SHIFT | OSK_SLOCK);
+    write_mods(p);
+}
+
+/* Latched Ctrl, Alt and Shift end (the keyboard was hidden); the shift
+ * lock and caps lock stay. Always writes the mods file (padd's start-up
+ * clears a stale one this way). */
+static void
+unlatch_all(struct padd *p)
+{
+    if (p->osk_mods & OSK_CTRL)
+        wvkbd(p, "mod ctrl");
+    if (p->osk_mods & OSK_ALT)
+        wvkbd(p, "mod alt");
+    if ((p->osk_mods & OSK_SHIFT) && !(p->osk_mods & OSK_SLOCK))
+        wvkbd(p, "mod shift");
+    p->osk_mods &= OSK_CAPS | OSK_SLOCK | ((p->osk_mods & OSK_SLOCK) ? OSK_SHIFT : 0);
+    write_mods(p);
 }
 
 /* ---- modes --------------------------------------------------------------- */
@@ -408,16 +440,16 @@ dpad_arrow(int code)
     return 0;
 }
 
-/* FN held: window commands (works in Pointer, Keyboard and Menu modes). */
+static void toggle_osk_mod(struct padd *p, const char *cmd, unsigned bit);
+
+/* FN held: window commands, Tab and Caps Lock (works in Pointer, Keyboard
+ * and Menu modes). FN+B is free. */
 static void
 fn_down(struct padd *p, int code)
 {
     switch (code) {
     case PAD_A:
         tap(p, 0, WM_LAYOUT);
-        break;
-    case PAD_B:
-        tap(p, 0, WM_KILL);
         break;
     case PAD_X:
         tap(p, 0, p->scratch_hidden ? WM_SCRATCH_SHOW : WM_SCRATCH_HIDE);
@@ -427,16 +459,22 @@ fn_down(struct padd *p, int code)
         tap(p, 0, WM_FULLSCREEN);
         break;
     case BTN_TL2:
-        tap(p, 0, WM_FLOATING);
+        /* Tab; Shift+Tab while Shift is latched or locked on the keyboard */
+        hold_key(p, code, (p->osk_mods & OSK_SHIFT) ? KEY_LEFTSHIFT : 0, KEY_TAB);
+        if ((p->osk_mods & OSK_SHIFT) && !(p->osk_mods & OSK_SLOCK)) {
+            wvkbd(p, "mod shift"); /* a latched Shift is used up */
+            p->osk_mods &= ~OSK_SHIFT;
+            write_mods(p);
+        }
         break;
     case BTN_TR2:
-        tap(p, 0, WM_RESIZE);
+        toggle_osk_mod(p, "mod caps", OSK_CAPS);
         break;
     case BTN_TL:
-        tap(p, KEY_LEFTSHIFT, WMS_WS_PREV);
+        tap(p, 0, WM_KILL);
         break;
     case BTN_TR:
-        tap(p, KEY_LEFTSHIFT, WMS_WS_NEXT);
+        tap(p, 0, WM_NEW_TERM);
         break;
     case BTN_DPAD_LEFT:
         tap(p, KEY_LEFTSHIFT, WMS_MOVE_LEFT);
@@ -484,21 +522,21 @@ ptr_down(struct padd *p, int code)
             tap(p, KEY_LEFTCTRL, KEY_L);
             return;
         case BTN_DPAD_UP:
-            hold_key(p, code, 0, KEY_PAGEUP);
+            hold_key(p, code, lock_shift(p), KEY_PAGEUP);
             return;
         case BTN_DPAD_DOWN:
-            hold_key(p, code, 0, KEY_PAGEDOWN);
+            hold_key(p, code, lock_shift(p), KEY_PAGEDOWN);
             return;
         case BTN_DPAD_LEFT:
-            hold_key(p, code, 0, KEY_HOME);
+            hold_key(p, code, lock_shift(p), KEY_HOME);
             return;
         case BTN_DPAD_RIGHT:
-            hold_key(p, code, 0, KEY_END);
+            hold_key(p, code, lock_shift(p), KEY_END);
             return;
         }
     }
     if (dpad_arrow(code)) {
-        hold_key(p, code, 0, dpad_arrow(code));
+        hold_key(p, code, lock_shift(p), dpad_arrow(code));
         return;
     }
     switch (code) {
@@ -512,7 +550,9 @@ ptr_down(struct padd *p, int code)
         hold_btn(p, code, BTN_MIDDLE);
         break;
     case PAD_Y:
-        hold_key(p, code, 0, KEY_TAB);
+        /* Tab is FN+L2; Y ends a shift lock kept from the keyboard */
+        if (p->osk_mods & OSK_SLOCK)
+            shift_lock_off(p);
         break;
     case BTN_TL:
         tap(p, 0, WM_TAB_PREV);
@@ -557,9 +597,11 @@ kbd_down(struct padd *p, int code, uint64_t now)
     switch (code) {
     case PAD_A:
         hold_wvkbd(p, code);
-        /* wvkbd drops latched Shift/Ctrl/Alt after the next key; mirror it. */
-        if (p->osk_mods & (OSK_SHIFT | OSK_CTRL | OSK_ALT)) {
-            p->osk_mods &= OSK_CAPS;
+        /* wvkbd drops latched Shift/Ctrl/Alt after the next key; mirror it.
+         * A locked Shift stays. */
+        if ((p->osk_mods & (OSK_CTRL | OSK_ALT)) ||
+            ((p->osk_mods & OSK_SHIFT) && !(p->osk_mods & OSK_SLOCK))) {
+            p->osk_mods &= OSK_CAPS | OSK_SLOCK | ((p->osk_mods & OSK_SLOCK) ? OSK_SHIFT : 0);
             write_mods(p);
         }
         break;
@@ -570,18 +612,21 @@ kbd_down(struct padd *p, int code, uint64_t now)
         hold_key(p, code, 0, KEY_SPACE);
         break;
     case PAD_Y:
-        if ((p->osk_mods & OSK_SHIFT) && p->y_last_ms &&
-            now - p->y_last_ms <= (uint64_t)p->conf.double_tap_ms) {
-            /* second tap: shift becomes caps lock */
-            toggle_osk_mod(p, "mod shift", OSK_SHIFT);
-            toggle_osk_mod(p, "mod caps", OSK_CAPS);
+        if (p->osk_mods & OSK_SLOCK) {
+            /* third tap: the lock ends */
+            shift_lock_off(p);
             p->y_last_ms = 0;
-        } else if (p->osk_mods & OSK_CAPS) {
-            toggle_osk_mod(p, "mod caps", OSK_CAPS);
+        } else if ((p->osk_mods & OSK_SHIFT) && p->y_last_ms &&
+                   now - p->y_last_ms <= (uint64_t)p->conf.double_tap_ms) {
+            /* second tap: the latched Shift becomes a shift lock (Shift
+             * stays on after each key, and for the d-pad in pointer mode) */
+            wvkbd(p, "shiftlock on");
+            p->osk_mods |= OSK_SLOCK;
+            write_mods(p);
             p->y_last_ms = 0;
         } else {
             toggle_osk_mod(p, "mod shift", OSK_SHIFT);
-            p->y_last_ms = now;
+            p->y_last_ms = (p->osk_mods & OSK_SHIFT) ? now : 0;
         }
         break;
     case BTN_TL:
@@ -900,13 +945,23 @@ map_ctl(struct padd *p, const char *cmd, uint64_t now)
         else if (p->mode == MODE_MENU)
             p->menu_return = MODE_KBD;
     } else if (!strcmp(cmd, "osk off")) {
+        /* Latched modifiers end with the keyboard; caps lock and the shift
+         * lock stay (the lock keeps working on the d-pad). */
         p->osk_shown = false;
-        p->osk_mods = 0;
-        write_mods(p);
+        unlatch_all(p);
         if (p->mode == MODE_KBD)
             set_mode(p, MODE_PTR);
         else if (p->mode == MODE_MENU && p->menu_return == MODE_KBD)
             p->menu_return = MODE_PTR;
+    } else if (!strcmp(cmd, "osk restart")) {
+        /* A new wvkbd (theme change) starts with no modifiers: give it the
+         * locks padd still shows; latched ones are dropped. */
+        p->osk_mods &= OSK_CAPS | OSK_SLOCK | ((p->osk_mods & OSK_SLOCK) ? OSK_SHIFT : 0);
+        if (p->osk_mods & OSK_CAPS)
+            wvkbd(p, "mod caps");
+        if (p->osk_mods & OSK_SLOCK)
+            wvkbd(p, "shiftlock on");
+        write_mods(p);
     } else if (!strcmp(cmd, "lock")) {
         do_lock(p);
     } else if (!strcmp(cmd, "unlock")) {

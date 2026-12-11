@@ -26,7 +26,7 @@ struct padd_conf {
     double scroll_speed;   /* wheel steps per second at full tilt */
     bool invert_lx, invert_ly, invert_rx, invert_ry; /* flip an axis's direction */
     int long_press_ms;     /* power key: shorter = lock, longer = power menu */
-    int double_tap_ms;     /* Y twice within this = caps lock (keyboard mode) */
+    int double_tap_ms;     /* Y twice within this = shift lock (keyboard mode) */
     int repeat_delay_ms;   /* d-pad held in keyboard mode: first repeat */
     int repeat_ms;         /* ... then one move every this many ms */
     char games_file[256];  /* app_id / class per line: games get game mode */
@@ -102,6 +102,7 @@ struct padd {
 #define OSK_CAPS 2u
 #define OSK_CTRL 4u
 #define OSK_ALT 8u
+#define OSK_SLOCK 16u /* Shift locked (Y twice): with OSK_SHIFT */
 
 void map_init(struct padd *p, const struct padd_conf *conf, const struct out *out);
 void map_conf_defaults(struct padd_conf *c);
@@ -116,7 +117,7 @@ void map_abs(struct padd *p, int code, int value);
 void map_tick(struct padd *p, uint64_t now_ms);
 bool map_wants_tick(const struct padd *p);
 /* One line from padd's control FIFO: "mode menu", "mode pop", "osk on",
- * "osk off", "lock". */
+ * "osk off", "osk restart", "lock", "unlock". */
 void map_ctl(struct padd *p, const char *cmd, uint64_t now_ms);
 /* sway focused a window with this app_id or X11 class (either may be NULL). */
 void map_focus(struct padd *p, const char *app_id, const char *wm_class);

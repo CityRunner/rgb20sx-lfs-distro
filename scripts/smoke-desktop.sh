@@ -52,6 +52,25 @@ else
     grep -i toast -r "$rt/rgb20sx" 2>/dev/null | sed 's/^/    /'
     cat "$rt/rgb20sx/toast" 2>/dev/null | sed 's/^/    toast: /'
 fi
+# The mode badge: sway's one workspace, which padd names after its mode and
+# colours (rgb-theme's badges file); no workspace numbers any more.
+badges="$HOME/.config/rgb20sx/theme/badges"
+icon() { sed -n "s/^$1 rename workspace to \"\(.*\)\";.*/\1/p" "$badges"; }
+bg() { sed -n "s/^$1 .*focused_workspace \(#[0-9a-f]*\) .*/\1/p" "$badges"; }
+workspaces() { swaymsg -t get_workspaces -r | jq -r '[.[].name] | join(",")'; }
+badge_bg() { swaymsg -t get_bar_config -r rgbbar | jq -r '.colors.focused_workspace_bg'; }
+sleep 1
+case $(badge_bg) in "$(bg PTR)"*) pbg=ok ;; *) pbg=$(badge_bg) ;; esac
+[ "$(workspaces)" = "$(icon PTR)" ] && [ "$pbg" = ok ] && say "mode badge: pointer icon, the only workspace" ||
+    bad "workspaces '$(workspaces)' (bar colour $pbg), want only '$(icon PTR)' ($(bg PTR))"
+rgb-osk show; sleep 1
+case $(badge_bg) in "$(bg KBD)"*) kbg=ok ;; *) kbg=$(badge_bg) ;; esac
+[ "$(workspaces)" = "$(icon KBD)" ] && [ "$kbg" = ok ] && say "mode badge: keyboard icon and colour" ||
+    bad "keyboard shown, but workspaces '$(workspaces)', bar colour $kbg"
+rgb-osk hide; sleep 1
+grep -q 'workspace number\|mode resize\|floating toggle' "$HOME/.config/sway/config" &&
+    bad "sway config still has workspace, resize or floating bindings" || say "no workspace, resize or floating bindings"
+
 # The bar's first status line must be valid i3bar JSON (icons included).
 first=$(timeout 8 "$HOME/.local/bin/rgbstatus" 2>/dev/null | sed -n 3p | sed 's/,$//')
 if printf '%s' "$first" | jq -e 'length >= 4' >/dev/null 2>&1; then
@@ -215,6 +234,12 @@ done
 rgb-sound off; [ "$(rgb-sound status)" = off ] || bad "rgb-sound off did not switch them off"
 rgb-sound key || bad "rgb-sound fails while off"
 rgb-sound on; [ "$(rgb-sound status)" = on ] && say "sounds: switch works" || bad "rgb-sound on did not switch them on"
+
+# Sound goes to the speaker, not HDMI: WirePlumber ranks HDMI last.
+grep -q 'alsa_output.\*hdmi' /etc/wireplumber/wireplumber.conf.d/60-rgb20sx.conf 2>/dev/null &&
+    say "WirePlumber: speaker before HDMI" || bad "WirePlumber rule for HDMI missing"
+command -v rtkit-daemon >/dev/null || [ -x /usr/lib/rtkit-daemon ] &&
+    say "rtkit installed" || bad "rtkit missing"
 
 # frotz plays the bundled Zork I (its opening text shows) from ~/games/if.
 if command -v script >/dev/null && command -v frotz >/dev/null; then

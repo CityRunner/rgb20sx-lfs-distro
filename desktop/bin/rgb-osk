@@ -61,6 +61,8 @@ if [ "$action" = restart ]; then
     fi
     [ -e "$state" ] && padd_ctl osk off
     start
+    # the new keyboard gets the caps lock and shift lock padd still shows
+    padd_ctl osk restart
     exit
 fi
 pid=$(running) || { start || exit 1; pid=$(running); }
