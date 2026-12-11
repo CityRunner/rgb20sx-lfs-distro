@@ -62,10 +62,29 @@ While on, Networks (impala) and Devices (bluetui)
 open their programs.
 
 [Themes]
-Menu › Display › Themes: Gruvbox, Nord, Dracula.
+Menu › System › Themes: Gruvbox, Catppuccin,
+Tokyo Night, Dracula, Game Boy, CGA, Black & White.
 The ticked one is in use. Choosing another
 recolours the bar, windows, menus, keyboard and
 open terminals at once, and stays after reboot.
+
+[Sounds]
+Menu › System › Sounds off / Sounds on.
+Short clicks and chimes: start-up, menu open
+and close, keyboard show and hide, each key
+and each move in a menu. Played at 60 % of
+the volume; the choice stays after reboot.
+In a terminal: rgb-sound off, rgb-sound on.
+
+[Terminal games]
+Menu › Games:
+Tetris (vitetris)  D-pad moves, Up turns,
+                   Down drops; p pause, q quit
+Sudoku (nudoku)    D-pad moves, type 1-9,
+                   x clears, c checks, q quit
+2048               D-pad slides the tiles,
+                   q quit, r restart
+NetHack            ? lists its keys
 
 [WiFi, Bluetooth, sound mixer]
 These are terminal programs: impala (WiFi),

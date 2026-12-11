@@ -74,7 +74,10 @@ xz -dc out/rgb20sx-arch-minimal-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync 
   and open impala and bluetui; L3 shows the on-screen keyboard for
   passwords. Controls: R3 › Help, or the control map in
   [`docs/requirements.md`](docs/requirements.md).
-- Colours: R3 › Display › Themes (Gruvbox, Nord, Dracula), or `rgb-theme NAME`.
+- Colours: R3 › System › Themes (Gruvbox, Catppuccin, Tokyo Night, Dracula,
+  Game Boy, CGA, Black & White), or `rgb-theme NAME`. Sounds: R3 › System ›
+  Sounds off / on.
+- Games: R3 › Games: NetHack, Tetris, Sudoku, 2048 and Zork I–III.
 - Pictures and music in the terminal: `rgb-media FILE` (no video), or
   Enter on the file in yazi (Menu › Apps › Media opens yazi in `~/media`;
   samples to try are in `~/media/samples`).
@@ -108,7 +111,7 @@ uploads the images with their size reports.
 | Path | What it is |
 | --- | --- |
 | `config/rgb20sx.env` | Image defaults, versions, URLs and checksums. Every script sources it; export a value to override it. |
-| `config/rgb20sx.config` | Kernel config fragment on top of `defconfig`: adds what the device needs, switches off other SoC families, PCI, ACPI, hypervisors and other hardware it lacks |
+| `config/rgb20sx.config` | Kernel config fragment on top of `defconfig`: adds what the device needs, switches off other SoC families, PCI, ACPI, hypervisors, Ethernet, NFC, other WiFi chips and other hardware it lacks |
 | `config/packages*.txt` | Arch packages: `packages.txt` in every image, `packages-dev.txt` for dev, `packages-build.txt` and `packages-mesa-build.txt` only while building |
 | `pkg/mesa-panfrost/` | PKGBUILD for Mesa with only the Mali (Panfrost) driver, no LLVM at run time |
 | `pkg/chafa-slim/` | PKGBUILD for chafa with only the PNG, JPEG, GIF and WebP loaders (no SVG, AVIF, HEIF, JPEG XL or TIFF libraries) |

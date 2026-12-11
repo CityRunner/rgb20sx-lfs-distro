@@ -1,0 +1,28 @@
+# Tokyo Night, "night" style (github.com/folke/tokyonight.nvim). A theme for
+# rgb-theme, as gruvbox.theme.
+THEME_NAME="Tokyo Night"
+
+# Terminal: Tokyo Night's own terminal palette
+BG=1a1b26 FG=c0caf5 CURSOR=c0caf5 SELECTION=33467c
+C0=15161e C1=f7768e C2=9ece6a C3=e0af68 C4=7aa2f7 C5=bb9af7 C6=7dcfff C7=a9b1d6
+C8=414868 C9=f7768e C10=9ece6a C11=e0af68 C12=7aa2f7 C13=bb9af7 C14=7dcfff C15=c0caf5
+
+# Desktop
+BAR=16161e                 # bg_dark
+RAISED=292e42              # bg_highlight
+RAISED2=3b4261
+RAISED3=545c7e             # dark3: keyboard's numpad
+DIM=8890bb                 # comment, brightened to read as text
+BRIGHT=c0caf5
+ACCENT=7dcfff ON_ACCENT=1a1b26   # cyan
+SEL=7aa2f7 ON_SEL=1a1b26         # blue
+BORDER=7aa2f7
+INFO=73daca                # green1
+WARN=ff9e64                # orange
+URGENT=a33c47 OK=9ece6a ERR=f7768e   # urgent: red1, darkened for text
+
+# Prompt segments: background and text
+P_USER=bb9af7 P_USER_FG=1a1b26
+P_DIR=3b4261  P_DIR_FG=c0caf5
+P_GIT=9ece6a  P_GIT_FG=1a1b26
+P_STAT=292e42 P_TIME=3b4261 P_TIME_FG=c0caf5 P_DUR=e0af68

@@ -219,7 +219,7 @@ test_keyboard_mode(void)
     EXPECT("d-pad moves the focus ring", "wvkbd right|");
     down(BTN_EAST);
     up(BTN_EAST);
-    EXPECT("A presses and releases the focused key", "wvkbd press|wvkbd release|");
+    EXPECT("A presses and releases the focused key, with a click", "wvkbd press|spawn rgb-sound key|wvkbd release|");
     press(BTN_SOUTH);
     EXPECT("B = Backspace", "key 14 1|key 14 0|");
     press(BTN_NORTH);
@@ -230,7 +230,7 @@ test_keyboard_mode(void)
     press(BTN_TL2);
     EXPECT("L2 latches Ctrl", "wvkbd mod ctrl|state mods CTRL|");
     press(BTN_EAST);
-    EXPECT("typing a key drops the latched Ctrl", "wvkbd press|state mods -|wvkbd release|");
+    EXPECT("typing a key drops the latched Ctrl", "wvkbd press|spawn rgb-sound key|state mods -|wvkbd release|");
     press(BTN_WEST);
     EXPECT("Y = shift", "wvkbd mod shift|state mods SHIFT|");
     now += 200;

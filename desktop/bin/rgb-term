@@ -1,0 +1,22 @@
+#!/bin/sh
+# rgb-term -- open a terminal window. All windows share one foot process
+# (sway starts "foot --server"): they open faster and use less memory.
+# footclient gets the current theme's colours as overrides, since the
+# server read its config only once, at start. Without the server (or its
+# socket), plain foot, which reads the config itself.
+# Usage: rgb-term [foot options] [command...]   (as foot; also --hold,
+#        --app-id, --title)
+. "$(dirname "$0")/rgb-lib.sh"
+sock=$XDG_RUNTIME_DIR/foot-${WAYLAND_DISPLAY:-wayland-0}.sock
+[ -S "$sock" ] && command -v footclient >/dev/null || exec foot "$@"
+theme_load
+c=colors-dark
+set -- -o "$c.background=$TH_BG" -o "$c.foreground=$TH_FG" \
+    -o "$c.cursor=$TH_BG $TH_CURSOR" \
+    -o "$c.selection-foreground=$TH_BRIGHT" -o "$c.selection-background=$TH_SELECTION" \
+    -o "$c.regular0=$TH_C0" -o "$c.regular1=$TH_C1" -o "$c.regular2=$TH_C2" -o "$c.regular3=$TH_C3" \
+    -o "$c.regular4=$TH_C4" -o "$c.regular5=$TH_C5" -o "$c.regular6=$TH_C6" -o "$c.regular7=$TH_C7" \
+    -o "$c.bright0=$TH_C8" -o "$c.bright1=$TH_C9" -o "$c.bright2=$TH_C10" -o "$c.bright3=$TH_C11" \
+    -o "$c.bright4=$TH_C12" -o "$c.bright5=$TH_C13" -o "$c.bright6=$TH_C14" -o "$c.bright7=$TH_C15" \
+    "$@"
+exec footclient "$@"

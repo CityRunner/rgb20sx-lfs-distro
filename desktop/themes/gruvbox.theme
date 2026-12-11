@@ -1,7 +1,7 @@
 # Gruvbox dark (github.com/morhetz/gruvbox). A theme for rgb-theme: plain
 # shell assignments, colours as rrggbb without "#". Every colour the desktop
 # draws comes from these names; see README.md here for where each is used.
-THEME_NAME=Gruvbox
+THEME_NAME="Gruvbox"
 
 # Terminal: background, text, cursor, selection, the 16 colours
 BG=282828 FG=ebdbb2 CURSOR=fabd2f SELECTION=504945

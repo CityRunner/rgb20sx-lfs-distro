@@ -3,4 +3,9 @@
 #
 # NetHack's map is 80 columns, exactly the terminal's width. ~/.nethackrc
 # picks the curses interface, where the d-pad's arrow keys move.
-NetHack|foot --app-id nethack nethack
+NetHack|rgb-term --app-id nethack nethack
+# Tetris (vitetris) and Sudoku (nudoku): our builds, pkg/vitetris and pkg/nudoku.
+# 2048: pkg/2048-c; arrows slide the tiles.
+Tetris|rgb-term --app-id vitetris vitetris
+Sudoku|rgb-term --app-id nudoku nudoku
+2048|rgb-term --app-id 2048 2048

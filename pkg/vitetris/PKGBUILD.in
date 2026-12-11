@@ -1,0 +1,32 @@
+# vitetris: Tetris in the terminal, by Victor Geraldsson (BSD 2-clause).
+# Filled in and built by scripts/build-rootfs.sh (build_pkg) inside the image.
+# Built without X11, joystick and network play; installed as "vitetris".
+pkgname=vitetris
+pkgver=@VITETRIS_VERSION@
+pkgrel=1
+pkgdesc="Tetris clone for the terminal"
+arch=(aarch64)
+url="https://github.com/vicgeralds/vitetris"
+license=(BSD-2-Clause)
+depends=(glibc)
+makedepends=(git)
+options=(!debug)
+source=("vitetris::git+https://github.com/vicgeralds/vitetris.git#commit=@VITETRIS_COMMIT@")
+sha256sums=('SKIP')
+
+build() {
+  cd vitetris
+  # Old C (implicit int in netplay.c, which the menu always builds): GCC 14
+  # makes these errors; keep them warnings.
+  CFLAGS+=" -Wno-error=implicit-int -Wno-error=implicit-function-declaration"
+  CFLAGS+=" -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
+  export CFLAGS
+  ./configure --prefix=/usr --without-xlib --without-joystick --without-network
+  make PROGNAME=vitetris
+}
+
+package() {
+  cd vitetris
+  make DESTDIR="$pkgdir" PROGNAME=vitetris pixmapdir= desktopdir= install
+  install -Dm644 licence.txt "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

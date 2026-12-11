@@ -1,5 +1,5 @@
 # Dracula (draculatheme.com). A theme for rgb-theme, as gruvbox.theme.
-THEME_NAME=Dracula
+THEME_NAME="Dracula"
 
 # Terminal: Dracula's own terminal palette
 BG=282a36 FG=f8f8f2 CURSOR=ff79c6 SELECTION=44475a

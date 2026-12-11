@@ -1,7 +1,18 @@
 # Themes
 
-One file per colour theme: `gruvbox.theme`, `nord.theme`, `dracula.theme`.
-Installed to `/usr/share/rgb20sx/themes`. Menu › Display › Themes switches
+One file per colour theme:
+
+| File | Theme |
+|---|---|
+| `gruvbox.theme` | Gruvbox dark (the default) |
+| `catppuccin.theme` | Catppuccin Mocha |
+| `tokyonight.theme` | Tokyo Night (night) |
+| `dracula.theme` | Dracula |
+| `gameboy.theme` | Game Boy: the four greens of the 1989 screen; every terminal colour folds onto them |
+| `cga.theme` | CGA: the IBM PC's 16 colours, black background |
+| `bw.theme` | Black & White: white and greys on black |
+
+Installed to `/usr/share/rgb20sx/themes`. Menu › System › Themes switches
 between them, and so does `rgb-theme NAME`. A theme of your own goes in
 `~/.config/rgb20sx/themes/NAME.theme`.
 
@@ -24,7 +35,7 @@ written by `rgb-theme`) change when it starts again.
 
 | Name | Used for |
 |---|---|
-| `THEME_NAME` | the name in the menu |
+| `THEME_NAME` | the name in the menu (quote it if it has spaces) |
 | `BG`, `FG` | terminal background and text |
 | `CURSOR`, `SELECTION` | terminal cursor and selected text's background |
 | `C0` … `C15` | the terminal's 16 colours (0-7 normal, 8-15 bright) |

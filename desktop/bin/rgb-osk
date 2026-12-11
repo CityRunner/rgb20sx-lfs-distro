@@ -75,8 +75,10 @@ case $action in
             toast "Bluetooth keyboard connected; FN+L3 shows the keyboard anyway"
             exit 0
         fi
+        [ -e "$state" ] || "$(dirname "$0")/rgb-sound" osk-open
         kill -USR2 $pid && : > "$state" && padd_ctl osk on ;;
     hide)
+        [ -e "$state" ] && "$(dirname "$0")/rgb-sound" osk-close
         kill -USR1 $pid && rm -f "$state" && padd_ctl osk off ;;
     *)
         echo "usage: $0 start|show|hide|toggle|restart [--force]" >&2; exit 2 ;;

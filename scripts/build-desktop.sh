@@ -126,6 +126,9 @@ build() {
     for f in "$KIT"/desktop/themes/*.theme "$KIT/desktop/themes/README.md"; do
         install -Dm644 "$f" "$STAGE/usr/share/rgb20sx/themes/${f##*/}"
     done
+    for f in "$KIT"/desktop/sounds/*.wav "$KIT/desktop/sounds/README.md"; do
+        install -Dm644 "$f" "$STAGE/usr/share/rgb20sx/sounds/${f##*/}"
+    done
     local skel="$STAGE/etc/skel"
     install -Dm644 "$KIT/desktop/sway/config" "$skel/.config/sway/config"
     install -Dm644 "$KIT/desktop/kanshi/config" "$skel/.config/kanshi/config"

@@ -1,0 +1,21 @@
+#!/bin/sh
+# rgb-sound -- play one of the UI sounds, unless sounds are off.
+# Usage: rgb-sound NAME        (startup, menu-open, menu-close, osk-open,
+#                               osk-close, key, click; see desktop/sounds)
+#        rgb-sound on|off      switch all sounds on or off (Menu › System)
+#        rgb-sound status      print on or off
+# Plays in the background and returns at once; a missing file or no audio
+# is not an error.
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/rgb20sx/sounds
+case ${1:-} in
+    on|off) mkdir -p "${conf%/*}"; echo "$1" > "$conf"; exit 0 ;;
+    status) if [ "$(cat "$conf" 2>/dev/null)" = off ]; then echo off; else echo on; fi; exit 0 ;;
+    '') echo "usage: rgb-sound NAME | on | off | status" >&2; exit 2 ;;
+esac
+[ "$(cat "$conf" 2>/dev/null)" = off ] && exit 0
+f=/usr/share/rgb20sx/sounds/$1.wav
+[ -r "$f" ] || exit 0
+# setsid: not part of the caller's session, so a closing terminal (the menu)
+# doesn't cut the sound off
+setsid -f pw-play --volume 0.6 "$f" >/dev/null 2>&1 </dev/null
+exit 0

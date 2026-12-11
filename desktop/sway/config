@@ -7,7 +7,7 @@
 # layout can remap them. A Bluetooth or USB keyboard uses the Mod4 bindings.
 
 set $mod Mod4
-set $term foot
+set $term ~/.local/bin/rgb-term
 set $menu ~/.local/bin/rgbmenu-open
 set $bin ~/.local/bin
 
@@ -130,7 +130,8 @@ bindsym $mod+Shift+r reload
 for_window [all] inhibit_idle fullscreen
 # rgbmenu: fzf menus in a floating terminal in the middle of the screen,
 # with a 2 px border in the theme's BORDER colour, on every workspace.
-for_window [app_id="^rgbmenu$"] floating enable, border pixel 2, sticky enable, resize set 600 540, move position center
+# rgbmenu sizes it to each list (menu_fit in rgb-lib.sh); this is the start.
+for_window [app_id="^rgbmenu$"] floating enable, border pixel 2, sticky enable, resize set 300 240, move position center
 
 # ---- Bar --------------------------------------------------------------------
 bar {
@@ -156,6 +157,9 @@ bar {
 # ---- Session ----------------------------------------------------------------
 # padd needs the user in group "input" and the uinput udev rule in
 # system/etc/udev/rules.d/70-rgb20sx-padd.rules.
+# One foot process for every terminal window (rgb-term opens them with
+# footclient): faster to open, less memory.
+exec foot --server
 exec padd --sway
 exec kanshi
 # Patched wvkbd with the RGB20SX layout (patches/wvkbd; make LAYOUT=rgb20sx):
@@ -163,3 +167,4 @@ exec kanshi
 # hidden and logs to $XDG_RUNTIME_DIR/rgb20sx/wvkbd.log.
 exec $bin/rgb-osk start
 exec $term
+exec $bin/rgb-sound startup
