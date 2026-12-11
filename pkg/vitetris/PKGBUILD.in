@@ -16,6 +16,11 @@ sha256sums=('SKIP')
 
 build() {
   cd vitetris
+  # Old C (implicit int in netplay.c, which the menu always builds): GCC 14
+  # makes these errors; keep them warnings.
+  CFLAGS+=" -Wno-error=implicit-int -Wno-error=implicit-function-declaration"
+  CFLAGS+=" -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
+  export CFLAGS
   ./configure --prefix=/usr --without-xlib --without-joystick --without-network
   make PROGNAME=vitetris
 }
