@@ -53,21 +53,30 @@ else
     cat "$rt/rgb20sx/toast" 2>/dev/null | sed 's/^/    toast: /'
 fi
 # The mode badge: sway's one workspace, which padd names after its mode and
-# colours (rgb-theme's badges file); no workspace numbers any more.
+# colours (rgb-theme's badges file); no workspace numbers any more. Without
+# padd here (no input devices in the chroot), the badges file's commands are
+# sent by hand: that still checks sway takes them.
 badges="$HOME/.config/rgb20sx/theme/badges"
 icon() { sed -n "s/^$1 rename workspace to \"\(.*\)\";.*/\1/p" "$badges"; }
 bg() { sed -n "s/^$1 .*focused_workspace \(#[0-9a-f]*\) .*/\1/p" "$badges"; }
 workspaces() { swaymsg -t get_workspaces -r | jq -r '[.[].name] | join(",")'; }
 badge_bg() { swaymsg -t get_bar_config -r rgbbar | jq -r '.colors.focused_workspace_bg'; }
-sleep 1
-case $(badge_bg) in "$(bg PTR)"*) pbg=ok ;; *) pbg=$(badge_bg) ;; esac
-[ "$(workspaces)" = "$(icon PTR)" ] && [ "$pbg" = ok ] && say "mode badge: pointer icon, the only workspace" ||
-    bad "workspaces '$(workspaces)' (bar colour $pbg), want only '$(icon PTR)' ($(bg PTR))"
-rgb-osk show; sleep 1
-case $(badge_bg) in "$(bg KBD)"*) kbg=ok ;; *) kbg=$(badge_bg) ;; esac
-[ "$(workspaces)" = "$(icon KBD)" ] && [ "$kbg" = ok ] && say "mode badge: keyboard icon and colour" ||
-    bad "keyboard shown, but workspaces '$(workspaces)', bar colour $kbg"
-rgb-osk hide; sleep 1
+check_badge() { # check_badge MODE
+    case $(badge_bg) in "$(bg "$1")"*) c=ok ;; *) c=$(badge_bg) ;; esac
+    [ "$(workspaces)" = "$(icon "$1")" ] && [ "$c" = ok ] && say "mode badge $1: its icon and colour, the only workspace" ||
+        bad "mode badge $1: workspaces '$(workspaces)', bar colour $c; want only '$(icon "$1")', $(bg "$1")"
+}
+if pgrep -x padd >/dev/null; then
+    sleep 1; check_badge PTR
+    rgb-osk show; sleep 1; check_badge KBD
+    rgb-osk hide; sleep 1
+else
+    for m in PTR KBD MENU GAME LOCK; do
+        out=$(swaymsg "$(sed -n "s/^$m //p" "$badges")" 2>&1) || bad "sway refused the $m badge: $out"
+        check_badge "$m"
+    done
+    swaymsg "$(sed -n 's/^PTR //p' "$badges")" >/dev/null
+fi
 grep -q 'workspace number\|mode resize\|floating toggle' "$HOME/.config/sway/config" &&
     bad "sway config still has workspace, resize or floating bindings" || say "no workspace, resize or floating bindings"
 
