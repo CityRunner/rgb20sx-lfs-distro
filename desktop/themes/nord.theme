@@ -11,6 +11,7 @@ C8=4c566a C9=bf616a C10=a3be8c C11=ebcb8b C12=81a1c1 C13=b48ead C14=8fbcbb C15=e
 BAR=242933                 # a step below nord0, as the bar sits under windows
 RAISED=3b4252              # nord1
 RAISED2=434c5e             # nord2
+RAISED3=4c566a             # nord3: keyboard's numpad
 DIM=939fb5                 # nord3, brightened to read as text
 BRIGHT=eceff4              # nord6
 ACCENT=88c0d0 ON_ACCENT=2e3440   # nord8 on nord0

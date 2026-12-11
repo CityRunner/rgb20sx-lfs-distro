@@ -24,7 +24,7 @@ There are two flavours:
 
 | Flavour | What's in it | Download |
 | --- | --- | --- |
-| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, yazi, eza, chafa, nano, htop, fastfetch, NetHack, ssh, 7-Zip | measured in CI |
+| **minimal** (default) | The desktop and what it needs: sway, foot, fzf menus, impala, bluetui, wiremix, PipeWire, yazi, eza, chafa, nano, htop, fastfetch, NetHack, frotz with Zork I–III, ssh, 7-Zip | measured in CI |
 | **dev** | Adds compilers (`base-devel`), gdb, git, vim and man pages | about 320 MB |
 
 Anything from the dev list can be added to minimal later:

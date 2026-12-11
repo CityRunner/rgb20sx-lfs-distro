@@ -21,16 +21,30 @@ Volume +/-     Volume
 Power          Short: lock. Long: power menu
 
 [On-screen keyboard (KBD)]
-D-pad          Move the yellow focus ring
+D-pad          Move the focus ring
 A              Type the focused key
 B              Backspace
 X              Space
 Y              Shift, twice for caps lock
-L1 / R1        Previous / next layer: abc, sym, Fn
+L1 / R1        Previous / next layer: abc, 123, Fn
 L2 / R2        Ctrl / Alt, held for the next key
 L3             Hide the keyboard
 Left stick     Move the pointer
 Select/Start   Esc / Enter
+
+[Keyboard layers]
+abc  digits, letters, - , . /
+     Shift (Y): ! @ # ... _ < > ?
+123  symbols, brackets, numpad:
+     ' " ` . ( )  7 8 9 0
+     ~ $ & | [ ]  4 5 6 -
+     ! # @ _ { }  1 2 3 +
+     : ; % ^ < >  \ / * =
+Fn   F1-F12, Esc, Ins, Del,
+     Home, End, PgUp, PgDn
+Bottom row: layer, Tab, Space,
+arrows. The bottom-left key goes
+to the next layer, like R1.
 
 [Menus (MENU)]
 D-pad up/down  Move through the list
@@ -63,6 +77,16 @@ Start          Enter
 Select         Esc
 L3, then type  Letters, Space, passwords
 q (keyboard)   Quit
+
+[Interactive fiction (frotz)]
+Menu › Games › Interactive fiction:
+Zork I, II and III, and story files
+(.z1-.z8, .zblorb) you put in ~/games/if.
+Type commands with the keyboard (L3),
+Start (Enter) to send them.
+look, inventory, n/s/e/w, take lamp
+save, restore: files go to ~/games/if
+quit: ends the game, then any key
 
 [Files (yazi)]
 Menu › Apps › Files; Media opens ~/media.

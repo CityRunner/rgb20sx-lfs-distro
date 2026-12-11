@@ -1,41 +1,46 @@
-From 74b345c3b168beb10b67efcfff3908bbba03e6a9 Mon Sep 17 00:00:00 2001
+From e3f14115c23bb262be410e362e62f395a6e27faa Mon Sep 17 00:00:00 2001
 From: rgb20sx <rgb20sx@localhost>
-Date: Mon, 7 Dec 2026 14:13:37 +0200
-Subject: [PATCH 2/2] Add rgb20sx layout for gamepad-driven handhelds
+Date: Fri, 11 Dec 2026 01:00:05 +0200
+Subject: [PATCH 2/3] Add rgb20sx layout for gamepad-driven handhelds
 
 A layout for the Powkiddy RGB20SX (720x720 panel, no touchscreen), used
 with --ctl and a gamepad daemon that already maps Space, Backspace,
 Shift, Ctrl, Alt, Esc, Enter and layer switching to buttons. Leaving
 those keys off keeps d-pad travel short.
 
-Three layers, each 5 rows of 11 units so the focus stays in place when
-the layer changes:
+Three layers, each 5 rows of 10 units (72 px keys) so the focus stays
+in place when the layer changes:
 
-  full      digits, US letters, punctuation, Tab, arrows
-  symbols   programmer symbols, each typed without Shift
+  full      digits, US letters, - , . /, Tab, arrows
+  symbols   ("123") symbols in groups, bracket pairs one above the
+            other, and a numpad (7890 / 456- / 123+ / \ / * =), each
+            typed without Shift
   function  F1-F12, Esc, Ins/Del, Home/End, PgUp/PgDn
+
+The numpad uses a third colour scheme, one shade lighter.
 
 Build with: make LAYOUT=rgb20sx
 ---
- config.rgb20sx.h |  55 ++++++++++++
+ config.rgb20sx.h |  69 +++++++++++++++
  keymap.rgb20sx.h |   3 +
- layout.rgb20sx.h | 213 +++++++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 271 insertions(+)
+ layout.rgb20sx.h | 216 +++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 288 insertions(+)
  create mode 100644 config.rgb20sx.h
  create mode 100644 keymap.rgb20sx.h
  create mode 100644 layout.rgb20sx.h
 
 diff --git a/config.rgb20sx.h b/config.rgb20sx.h
 new file mode 100644
-index 0000000..f92e2ef
+index 0000000..75e9ff4
 --- /dev/null
 +++ b/config.rgb20sx.h
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,69 @@
 +#ifndef config_h_INCLUDED
 +#define config_h_INCLUDED
 +
-+/* Gruvbox dark, as in the RGB20SX sway theme (desktop/sway/config): keys in
-+ * Gruvbox's dark greys, focus ring and pressed key in its yellow.
++/* Gruvbox dark, the RGB20SX desktop's first theme (rgb-osk passes the
++ * current theme's colours at start): keys in Gruvbox's dark greys, the
++ * numpad a shade lighter, focus ring and pressed key in its yellow.
 + * bgra = blue, green, red, alpha; .color is 0xAARRGGBB. */
 +#define DEFAULT_FONT "IBM Plex Mono Semi-Bold 16"
 +#define DEFAULT_ROUNDING 4
@@ -61,6 +66,19 @@ index 0000000..f92e2ef
 +  .high = {.bgra = {0x2f, 0xbd, 0xfa, transparency}},
 +  .swipe = {.bgra = {0x2f, 0xbd, 0xfa, 64}},
 +  .text = {.color = 0xffbdae93},                      /* fg3 */
++  .text_press = {.color = 0xff1d2021},
++  .text_swipe = {.color = 0xff1d2021},
++  .font = DEFAULT_FONT,
++  .rounding = DEFAULT_ROUNDING,
++},
++{
++  /* numpad, one shade lighter (--fg-num, --text-num); background, pressed
++   * and swiped colours come from scheme 0 at start (main.c) */
++  .bg = {.bgra = {0x21, 0x20, 0x1d, transparency}},
++  .fg = {.bgra = {0x54, 0x5c, 0x66, transparency}},   /* bg3    #665c54 */
++  .high = {.bgra = {0x2f, 0xbd, 0xfa, transparency}},
++  .swipe = {.bgra = {0x2f, 0xbd, 0xfa, 64}},
++  .text = {.color = 0xfffbf1c7},                      /* fg0 */
 +  .text_press = {.color = 0xff1d2021},
 +  .text_swipe = {.color = 0xff1d2021},
 +  .font = DEFAULT_FONT,
@@ -97,21 +115,25 @@ index 0000000..45cc265
 +#include "keymap.deskintl.h"
 diff --git a/layout.rgb20sx.h b/layout.rgb20sx.h
 new file mode 100644
-index 0000000..3ef2aa9
+index 0000000..10e6483
 --- /dev/null
 +++ b/layout.rgb20sx.h
-@@ -0,0 +1,213 @@
+@@ -0,0 +1,216 @@
 +/* Powkiddy RGB20SX layout: driven from the d-pad through --ctl (no touch).
 + *
 + * The gamepad already gives Space (X), Backspace (B), Shift (Y, twice for
 + * Caps), Ctrl (L2), Alt (R2), Esc (Select), Enter (Start) and layer
 + * switching (L1/R1), so those keys are left off to keep d-pad travel short.
-+ * Every layer is 5 rows of 11 units so the focus ring lands on the same
-+ * spot when the layer changes.
++ * Every layer is 5 rows of 10 units (72 px keys on the 720 px panel), so the
++ * focus ring lands on the same spot when the layer changes.
 + *
-+ *   Full      digits, US letters, punctuation, Tab, arrows
-+ *   Symbols   programmer symbols, each one press (no Shift needed)
++ *   Full      digits, US letters, - , . /, Tab, arrows
++ *   Symbols   ("123") symbols in groups, the brackets, and a numpad; each
++ *             one press, no Shift needed
 + *   Function  F1-F12, Esc, Ins/Del, Home/End, PgUp/PgDn
++ *
++ * Scheme 0: letters and symbols; 1: layer, Tab, arrows, F-keys and
++ * navigation; 2: the numpad (lighter, --fg-num/--text-num).
 + */
 +
 +/* constants */
@@ -147,15 +169,18 @@ index 0000000..3ef2aa9
 + * type what they show whatever is latched. */
 +#define SHIFTED .code_mod = Shift, .reset_mod = true
 +
-+/* Bottom row, shared shape: layer key, Tab, Space, arrows (11 units). */
++/* Bottom row, shared shape: layer key, Tab, Space, arrows (10 units). */
 +#define BOTTOM_ROW(label, target)                                      \
-+  {label, label, 1.5, Layout, 0, &layouts[target], .scheme = 1},       \
-+  {"Tab", "Tab", 1.5, Code, KEY_TAB, .scheme = 1},                     \
-+  {"␣", "␣", 4.0, Code, KEY_SPACE},                                    \
++  {label, label, 2.0, Layout, 0, &layouts[target], .scheme = 1},       \
++  {"Tab", "Tab", 2.0, Code, KEY_TAB, .scheme = 1},                     \
++  {"␣", "␣", 2.0, Code, KEY_SPACE},                                    \
 +  {"←", "←", 1.0, Code, KEY_LEFT, .scheme = 1},                        \
 +  {"↓", "↓", 1.0, Code, KEY_DOWN, .scheme = 1},                        \
 +  {"↑", "↑", 1.0, Code, KEY_UP, .scheme = 1},                          \
 +  {"→", "→", 1.0, Code, KEY_RIGHT, .scheme = 1}
++
++/* Numpad keys (scheme 2) */
++#define NUM(l, s, code, ...) {l, s, 1.0, Code, code, .scheme = 2, ##__VA_ARGS__}
 +
 +static struct key keys_full[] = {
 +  {"1", "!", 1.0, Code, KEY_1},
@@ -168,7 +193,6 @@ index 0000000..3ef2aa9
 +  {"8", "*", 1.0, Code, KEY_8},
 +  {"9", "(", 1.0, Code, KEY_9},
 +  {"0", ")", 1.0, Code, KEY_0},
-+  {"-", "_", 1.0, Code, KEY_MINUS},
 +  {"", "", 0.0, EndRow},
 +
 +  {"q", "Q", 1.0, Code, KEY_Q},
@@ -181,7 +205,6 @@ index 0000000..3ef2aa9
 +  {"i", "I", 1.0, Code, KEY_I},
 +  {"o", "O", 1.0, Code, KEY_O},
 +  {"p", "P", 1.0, Code, KEY_P},
-+  {"=", "+", 1.0, Code, KEY_EQUAL},
 +  {"", "", 0.0, EndRow},
 +
 +  {"a", "A", 1.0, Code, KEY_A},
@@ -193,8 +216,7 @@ index 0000000..3ef2aa9
 +  {"j", "J", 1.0, Code, KEY_J},
 +  {"k", "K", 1.0, Code, KEY_K},
 +  {"l", "L", 1.0, Code, KEY_L},
-+  {";", ":", 1.0, Code, KEY_SEMICOLON},
-+  {"'", "\"", 1.0, Code, KEY_APOSTROPHE},
++  {"-", "_", 1.0, Code, KEY_MINUS},
 +  {"", "", 0.0, EndRow},
 +
 +  {"z", "Z", 1.0, Code, KEY_Z},
@@ -207,64 +229,62 @@ index 0000000..3ef2aa9
 +  {",", "<", 1.0, Code, KEY_COMMA},
 +  {".", ">", 1.0, Code, KEY_DOT},
 +  {"/", "?", 1.0, Code, KEY_SLASH},
-+  {"\\", "|", 1.0, Code, KEY_BACKSLASH},
 +  {"", "", 0.0, EndRow},
 +
-+  BOTTOM_ROW("Sym", Symbols),
++  BOTTOM_ROW("123", Symbols),
 +  {"", "", 0.0, Last},
 +};
 +
++/* Symbols ("123"): four groups on the left (quotes and the dot; shell;
++ * other marks; punctuation, percent, power), the bracket pairs one above
++ * the other, then the numpad: 7890 / 456- / 123+ / \ / * =. */
 +static struct key keys_symbols[] = {
-+  {"{", "{", 1.0, Code, KEY_LEFTBRACE, SHIFTED},
-+  {"}", "}", 1.0, Code, KEY_RIGHTBRACE, SHIFTED},
-+  {"[", "{", 1.0, Code, KEY_LEFTBRACE},
-+  {"]", "}", 1.0, Code, KEY_RIGHTBRACE},
-+  {"(", "(", 1.0, Code, KEY_9, SHIFTED},
-+  {")", ")", 1.0, Code, KEY_0, SHIFTED},
-+  {"<", "<", 1.0, Code, KEY_COMMA, SHIFTED},
-+  {">", ">", 1.0, Code, KEY_DOT, SHIFTED},
-+  {"|", "|", 1.0, Code, KEY_BACKSLASH, SHIFTED},
-+  {"\\", "|", 1.0, Code, KEY_BACKSLASH},
-+  {"~", "~", 1.0, Code, KEY_GRAVE, SHIFTED},
-+  {"", "", 0.0, EndRow},
-+
-+  {"`", "~", 1.0, Code, KEY_GRAVE},
 +  {"'", "\"", 1.0, Code, KEY_APOSTROPHE},
 +  {"\"", "\"", 1.0, Code, KEY_APOSTROPHE, SHIFTED},
-+  {":", ":", 1.0, Code, KEY_SEMICOLON, SHIFTED},
-+  {";", ":", 1.0, Code, KEY_SEMICOLON},
-+  {"=", "+", 1.0, Code, KEY_EQUAL},
-+  {"+", "+", 1.0, Code, KEY_EQUAL, SHIFTED},
-+  {"-", "_", 1.0, Code, KEY_MINUS},
-+  {"*", "*", 1.0, Code, KEY_8, SHIFTED},
-+  {"/", "?", 1.0, Code, KEY_SLASH},
-+  {"_", "_", 1.0, Code, KEY_MINUS, SHIFTED},
++  {"`", "~", 1.0, Code, KEY_GRAVE},
++  {".", ">", 1.0, Code, KEY_DOT},
++  {"(", "(", 1.0, Code, KEY_9, SHIFTED},
++  {")", ")", 1.0, Code, KEY_0, SHIFTED},
++  NUM("7", "&", KEY_7),
++  NUM("8", "*", KEY_8),
++  NUM("9", "(", KEY_9),
++  NUM("0", ")", KEY_0),
++  {"", "", 0.0, EndRow},
++
++  {"~", "~", 1.0, Code, KEY_GRAVE, SHIFTED},
++  {"$", "$", 1.0, Code, KEY_4, SHIFTED},
++  {"&", "&", 1.0, Code, KEY_7, SHIFTED},
++  {"|", "|", 1.0, Code, KEY_BACKSLASH, SHIFTED},
++  {"[", "{", 1.0, Code, KEY_LEFTBRACE},
++  {"]", "}", 1.0, Code, KEY_RIGHTBRACE},
++  NUM("4", "$", KEY_4),
++  NUM("5", "%", KEY_5),
++  NUM("6", "^", KEY_6),
++  NUM("-", "_", KEY_MINUS),
 +  {"", "", 0.0, EndRow},
 +
 +  {"!", "!", 1.0, Code, KEY_1, SHIFTED},
-+  {"@", "@", 1.0, Code, KEY_2, SHIFTED},
 +  {"#", "#", 1.0, Code, KEY_3, SHIFTED},
-+  {"$", "$", 1.0, Code, KEY_4, SHIFTED},
-+  {"%", "%", 1.0, Code, KEY_5, SHIFTED},
-+  {"^", "^", 1.0, Code, KEY_6, SHIFTED},
-+  {"&", "&", 1.0, Code, KEY_7, SHIFTED},
-+  {"?", "?", 1.0, Code, KEY_SLASH, SHIFTED},
-+  {",", "<", 1.0, Code, KEY_COMMA},
-+  {".", ">", 1.0, Code, KEY_DOT},
-+  {"Del", "Del", 1.0, Code, KEY_DELETE, .scheme = 1},
++  {"@", "@", 1.0, Code, KEY_2, SHIFTED},
++  {"_", "_", 1.0, Code, KEY_MINUS, SHIFTED},
++  {"{", "{", 1.0, Code, KEY_LEFTBRACE, SHIFTED},
++  {"}", "}", 1.0, Code, KEY_RIGHTBRACE, SHIFTED},
++  NUM("1", "!", KEY_1),
++  NUM("2", "@", KEY_2),
++  NUM("3", "#", KEY_3),
++  NUM("+", "+", KEY_EQUAL, SHIFTED),
 +  {"", "", 0.0, EndRow},
 +
-+  {"1", "!", 1.0, Code, KEY_1},
-+  {"2", "@", 1.0, Code, KEY_2},
-+  {"3", "#", 1.0, Code, KEY_3},
-+  {"4", "$", 1.0, Code, KEY_4},
-+  {"5", "%", 1.0, Code, KEY_5},
-+  {"6", "^", 1.0, Code, KEY_6},
-+  {"7", "&", 1.0, Code, KEY_7},
-+  {"8", "*", 1.0, Code, KEY_8},
-+  {"9", "(", 1.0, Code, KEY_9},
-+  {"0", ")", 1.0, Code, KEY_0},
-+  {"Esc", "Esc", 1.0, Code, KEY_ESC, .scheme = 1},
++  {":", ":", 1.0, Code, KEY_SEMICOLON, SHIFTED},
++  {";", ":", 1.0, Code, KEY_SEMICOLON},
++  {"%", "%", 1.0, Code, KEY_5, SHIFTED},
++  {"^", "^", 1.0, Code, KEY_6, SHIFTED},
++  {"<", "<", 1.0, Code, KEY_COMMA, SHIFTED},
++  {">", ">", 1.0, Code, KEY_DOT, SHIFTED},
++  NUM("\\", "|", KEY_BACKSLASH),
++  NUM("/", "?", KEY_SLASH),
++  NUM("*", "*", KEY_8, SHIFTED),
++  NUM("=", "+", KEY_EQUAL),
 +  {"", "", 0.0, EndRow},
 +
 +  BOTTOM_ROW("Fn", Function),
@@ -307,13 +327,14 @@ index 0000000..3ef2aa9
 +/* Shown by wvkbd's compose-then-space gesture; lists the layers. */
 +static struct key keys_index[] = {
 +  {"Abc", "Abc", 1.0, Layout, 0, &layouts[Full], .scheme = 1},
-+  {"Sym", "Sym", 1.0, Layout, 0, &layouts[Symbols], .scheme = 1},
++  {"123", "123", 1.0, Layout, 0, &layouts[Symbols], .scheme = 1},
 +  {"Fn", "Fn", 1.0, Layout, 0, &layouts[Function], .scheme = 1},
 +  {"", "", 0.0, Last},
 +};
 +
 +#undef SHIFTED
 +#undef BOTTOM_ROW
++#undef NUM
 -- 
 2.43.0
 

@@ -10,6 +10,7 @@ C8=6272a4 C9=ff6e6e C10=69ff94 C11=ffffa5 C12=d6acff C13=ff92df C14=a4ffff C15=f
 BAR=21222c                 # darker than the background, as the bar
 RAISED=343746
 RAISED2=44475a             # current line
+RAISED3=5a5e7a             # keyboard's numpad, a step lighter
 DIM=7f8ab8                 # comment colour, brightened for text
 BRIGHT=ffffff
 ACCENT=ff79c6 ON_ACCENT=282a36   # pink

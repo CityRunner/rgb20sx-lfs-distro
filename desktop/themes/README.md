@@ -29,7 +29,7 @@ written by `rgb-theme`) change when it starts again.
 | `CURSOR`, `SELECTION` | terminal cursor and selected text's background |
 | `C0` … `C15` | the terminal's 16 colours (0-7 normal, 8-15 bright) |
 | `BAR` | bar, desktop and keyboard background |
-| `RAISED`, `RAISED2` | inactive tabs and the keyboard's special keys; the other split's tab and the letter keys |
+| `RAISED`, `RAISED2`, `RAISED3` | inactive tabs and the keyboard's special keys; the other split's tab and the letter keys; the keyboard's numpad |
 | `DIM`, `BRIGHT` | quiet text and icons; the strongest text |
 | `ACCENT`, `ON_ACCENT` | mode badge, prompt arrow, menu prompt, pressed key; text on it |
 | `SEL`, `ON_SEL` | focused tab, menu selection, current workspace; text on it |

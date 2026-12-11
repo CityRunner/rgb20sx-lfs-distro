@@ -1,0 +1,6 @@
+# Bundled interactive fiction: "Title|file" (files in /usr/share/rgb20sx/if).
+# Menu › Games › Interactive fiction lists these, then any story files
+# (.z1-.z8, .zblorb) in ~/games/if.
+Zork I: The Great Underground Empire|zork1.z3
+Zork II: The Wizard of Frobozz|zork2.z3
+Zork III: The Dungeon Master|zork3.z3

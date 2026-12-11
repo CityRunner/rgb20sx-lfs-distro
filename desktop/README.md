@@ -28,6 +28,8 @@ it into the image: system files to their places, the per-user files into
 | `shell/nanorc` | `~/.config/nano/nanorc` | nano: syntax colours, line numbers, yellow bars |
 | `fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` | Small Arch logo, short list for 80 columns |
 | `yazi/yazi.toml` | `~/.config/yazi/yazi.toml` | yazi, the file manager: column widths, Enter on a picture or song shows or plays it with `rgb-media`. Its colours, `~/.config/yazi/theme.toml`, come from `rgb-theme` |
+| `if/` | `/usr/share/rgb20sx/if/` | Interactive fiction for frotz: Zork I–III (MIT, see [`if/README.md`](if/README.md)) and the `stories` index; saves and your own story files go in `~/games/if` |
+| `bin/rgb-if` | `~/.local/bin/` | Plays a story file in frotz from `~/games/if` (Menu › Games › Interactive fiction) |
 | `samples/` | `~/media/samples/` | Pictures (JPEG, PNG, GIF, WebP) and music (FLAC, Ogg, Opus, MP3, WAV) made by `make-samples.py`, to try the media support |
 | `games/games` | `/usr/share/rgb20sx/games` | The image's Games menu (`Name\|command` per line): NetHack |
 | `games/nethackrc` | `~/.nethackrc` | NetHack: curses interface (arrow keys move), colour. The game is our build, [`pkg/nethack-curses`](../pkg/nethack-curses) |

@@ -26,12 +26,14 @@ running() {
 start() {
     rm -f "$state"
     # Colours from the theme: keys on the bar's colour, letters on RAISED2,
-    # special keys on RAISED, the pressed key (and focus ring) in ACCENT.
+    # special keys on RAISED, the numpad on RAISED3, the pressed key (and
+    # focus ring) in ACCENT.
     theme_load
     set -- --bg "$TH_BAR" --fg "$TH_RAISED2" --fg-sp "$TH_RAISED" \
         --press "$TH_ACCENT" --press-sp "$TH_ACCENT" \
         --swipe "${TH_ACCENT}40" --swipe-sp "${TH_ACCENT}40" \
         --text "$TH_FG" --text-sp "$TH_DIM" \
+        --fg-num "${TH_RAISED3:-$TH_RAISED2}" --text-num "$TH_BRIGHT" \
         --text-press "$TH_ON_ACCENT" --text-press-sp "$TH_ON_ACCENT"
     # The subshell adds wvkbd's exit status to the log (139 = crashed).
     # --no-popup: no preview of the pressed key one row up (it read as a

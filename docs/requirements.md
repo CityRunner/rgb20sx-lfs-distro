@@ -165,7 +165,7 @@ Each requirement has an ID so issues and commits can refer to it.
 **On-screen keyboard**
 
 - **OSK-1** Provided by wvkbd on layer-shell, typing through the virtual-keyboard protocol, patched with a focus cursor that `padd` moves over a control FIFO (d-pad moves, A presses).
-- **OSK-2** Layers: US English letters, programmer symbols (braces, brackets, angle brackets, pipe, backslash, tilde and backtick one press away), F1–F12 with Esc/Tab/arrows.
+- **OSK-2** Layers, 10 columns: US English letters; "123" with programmer symbols (braces, brackets, angle brackets, pipe, backslash, tilde and backtick one press away, bracket pairs side by side) and a numpad (7890 / 456- / 123+ / \ / * =); F1–F12 with Esc/Tab/arrows.
 - **OSK-3** Sticky Ctrl and Alt shown in the top bar; shift once or caps lock.
 - **OSK-4** Docks at the bottom; its exclusive zone makes sway shrink the tiled windows, and they grow back on hide.
 - **OSK-5** Hidden automatically while a Bluetooth keyboard is connected; FN+L3 overrides.

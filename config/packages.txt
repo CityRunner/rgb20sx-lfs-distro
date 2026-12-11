@@ -56,6 +56,7 @@ alsa-utils
 
 # Games: NetHack with the curses interface is our own build
 # (pkg/nethack-curses; Arch's has tty only, where the d-pad doesn't move you).
+frotz-ncurses            # interactive fiction (Z-machine); Zork I-III bundled
 
 # Memory: compressed swap in RAM
 zram-generator

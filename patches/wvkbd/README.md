@@ -1,15 +1,16 @@
 # wvkbd: d-pad navigation and the RGB20SX layout
 
-wvkbd is built for touchscreens; the RGB20SX has none. Two patches make it
+wvkbd is built for touchscreens; the RGB20SX has none. Three patches make it
 work from the gamepad:
 
 | Patch | What it does | Requirement |
 | --- | --- | --- |
 | `0001-Add-d-pad-navigation-through-a-control-FIFO-ctl.patch` | A focus ring that an outside program (padd) moves over the keys, and a way to press the focused key | OSK-1 |
-| `0002-Add-rgb20sx-layout-for-gamepad-driven-handhelds.patch` | The `rgb20sx` layout: letters, programmer symbols, F-keys, in the desktop's colours | OSK-2 |
+| `0002-Add-rgb20sx-layout-for-gamepad-driven-handhelds.patch` | The `rgb20sx` layout: letters, programmer symbols with a numpad, F-keys, in the desktop's colours | OSK-2 |
+| `0003-Add-fg-num-and-text-num-for-a-third-colour-scheme.patch` | `--fg-num` and `--text-num` colour a layout's third scheme (the numpad), so the theme reaches it | UI-5 |
 
-- **Base:** upstream wvkbd at commit `4ae7824` (Nov 2026); both apply cleanly with `git am` or `git apply`.
-- **Size:** about 320 lines of C for 0001 (`keyboard.c`, `keyboard.h`, `main.c`); 0002 only adds three layout files. No new dependencies.
+- **Base:** upstream wvkbd at commit `4ae7824` (Nov 2026); all three apply cleanly with `git am` or `git apply`.
+- **Size:** about 320 lines of C for 0001 (`keyboard.c`, `keyboard.h`, `main.c`); 0002 only adds three layout files; 0003 is 34 lines in `main.c`. No new dependencies.
 
 ## Control FIFO (patch 0001)
 
@@ -42,28 +43,37 @@ printf 'down\nright\nright\ntap\n' > "$XDG_RUNTIME_DIR/wvkbd.ctl"   # types "e"
 The gamepad already gives Space (X), Backspace (B), Shift (Y; twice for Caps
 Lock), Ctrl (L2), Alt (R2), Esc (Select), Enter (Start) and layer switching
 (L1/R1), so those keys are left off the screen to keep d-pad travel short.
-Every layer is 5 rows of 11 units, so the ring stays in place when R1
-changes the layer. The bottom-left key also goes to the next layer.
+Every layer is 5 rows of 10 units (72 px keys), so the ring stays in place
+when R1 changes the layer. The bottom-left key also goes to the next layer.
 
 ```
-Full                                  Symbols (no Shift needed)
- 1  2  3  4  5  6  7  8  9  0  -       {  }  [  ]  (  )  <  >  |  \  ~
- q  w  e  r  t  y  u  i  o  p  =       `  '  "  :  ;  =  +  -  *  /  _
- a  s  d  f  g  h  j  k  l  ;  '       !  @  #  $  %  ^  &  ?  ,  .  Del
- z  x  c  v  b  n  m  ,  .  /  \       1  2  3  4  5  6  7  8  9  0  Esc
- Sym  Tab  [   space   ]  ←  ↓  ↑  →    Fn   Tab  [   space   ]  ←  ↓  ↑  →
+Full                              Symbols, "123" (no Shift needed)
+ 1  2  3  4  5  6  7  8  9  0      '  "  `  .  (  ) | 7  8  9  0
+ q  w  e  r  t  y  u  i  o  p      ~  $  &  |  [  ] | 4  5  6  -
+ a  s  d  f  g  h  j  k  l  -      !  #  @  _  {  } | 1  2  3  +
+ z  x  c  v  b  n  m  ,  .  /      :  ;  %  ^  <  > | \  /  *  =
+ 123   Tab   space   ←  ↓  ↑  →    Fn    Tab   space   ←  ↓  ↑  →
 
 Function
  F1   F2   F3   F4   F5   F6
  F7   F8   F9   F10  F11  F12
  Esc     Ins     Home    PgUp
  Menu    Del     End     PgDn
- Abc  Tab  [   space   ]  ←  ↓  ↑  →
+ Abc   Tab   space   ←  ↓  ↑  →
 ```
 
-On Full, Shift gives the usual US characters (`!@#…`, `_+:"<>?|`).
-Colours follow the sway theme (Gruvbox dark): dark-grey keys, yellow focus ring and pressed key,
-IBM Plex Mono SemiBold 16. The keymap is the US one from upstream's `deskintl` layout.
+The bottom row is the layer key, Tab and Space at 2 units each, then the
+arrows. On Symbols, the four symbol groups (quotes and the dot; shell;
+other marks; punctuation, percent, power) come first, then the bracket
+pairs one above the other, then the numpad in a lighter shade (its own
+colour scheme, set by `--fg-num` and `--text-num`, patch 0003).
+
+On Full, Shift gives the usual US characters (`!@#…`, `_<>?`); `=`, `;`,
+`'`, `\` and the other symbols are on Symbols.
+Colours follow the desktop theme (Gruvbox by default; `rgb-osk` passes the
+current one): dark-grey keys, a lighter numpad, the accent colour for the
+focus ring and pressed key, IBM Plex Mono SemiBold 16. The keymap is the
+US one from upstream's `deskintl` layout.
 
 ## Build
 
@@ -82,7 +92,7 @@ Both run without Wayland, on a patched checkout:
 
 ```sh
 patches/wvkbd/run-nav-test.sh    /path/to/patched/wvkbd   # 21 moves on a mock layout
-patches/wvkbd/run-layout-test.sh /path/to/patched/wvkbd   # 1035 checks on the real layout
+patches/wvkbd/run-layout-test.sh /path/to/patched/wvkbd   # 1031 checks on the real layout
 ```
 
 - `run-nav-test.sh` compiles the navigation functions from `keyboard.c`
@@ -94,17 +104,17 @@ patches/wvkbd/run-layout-test.sh /path/to/patched/wvkbd   # 1035 checks on the r
   stand-ins for Pango, cairo and Wayland (`test-layout.c`). It checks:
   - every row fills the 720 px panel, and no key is narrower than 50 px;
   - every key types the character it shows, with and without a latched Shift;
-  - the OSK-2 symbols are on Symbols, and every printable ASCII character is
-    on Full or Symbols;
+  - the OSK-2 symbols and the digits are on Symbols, and every printable
+    ASCII character is on Full or Symbols;
+  - the numpad reads 7890 / 456- / 123+ / \ / * = in the right four columns,
+    in the third scheme, with the bracket pairs just left of it;
   - `layer next`/`prev` cycle Full → Symbols → Function and leave latched
     Ctrl/Shift alone;
   - d-pad moves, and where the ring lands after a layer switch.
 
 ## Status
 
-The layout and navigation logic pass those tests. The full program has
-**not** been compiled or run: no Wayland libraries were available where it
-was written. First check on real hardware (or any sway desktop): build,
-start with `--ctl`, and drive it with `echo` as above.
+The layout and navigation logic pass those tests, and the image build
+compiles the full program and starts it in a headless sway (the smoke test).
 
 Still to do: offering patch 0001 upstream.

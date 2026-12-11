@@ -9,8 +9,8 @@
  * Checks: every layer has the same row grid; every key fits on the 720 px
  * panel; every symbol key types exactly the character it shows (US keymap,
  * with and without a latched Shift); OSK-2 symbols are on the Symbols layer
- * with no Shift needed; the control FIFO's layer cycle ignores latched
- * modifiers; d-pad moves land where expected.
+ * with no Shift needed, beside a numpad; the control FIFO's layer cycle
+ * ignores latched modifiers; d-pad moves land where expected.
  */
 #include <linux/input-event-codes.h>
 #include <stdint.h>
@@ -141,7 +141,8 @@ int main(void)
     }
 
     /* ---- OSK-2: programmer symbols one press away on Symbols ---- */
-    const char *need = "{}[]()<>|\\~`'\":;=+-*/_!@#$%^&?,.";
+    /* (? and , are on Full: Shift+/ and the , key) */
+    const char *need = "{}[]()<>|\\~`'\":;=+-*/_!@#$%^&.0123456789";
     for (const char *c = need; *c; c++) {
         char s[2] = {*c, 0};
         struct key *k = find(&layouts[Symbols], s);
@@ -184,6 +185,23 @@ int main(void)
     kbd_cycle_layer(&kb, 1);
     CHECK(kb.layout == &layouts[Symbols], "out-of-range index: %s", kb.layout->name);
 
+    /* ---- the numpad: 7890 / 456- / 123+ / \ / * =, lighter scheme ---- */
+    const char *pad[4][4] = {{"7","8","9","0"}, {"4","5","6","-"}, {"1","2","3","+"}, {"\\","/","*","="}};
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 4; c++) {
+            struct key *k = find(&layouts[Symbols], pad[r][c]);
+            CHECK(k && k->scheme == 2, "numpad '%s' missing or not scheme 2", pad[r][c]);
+            CHECK(k && k->x == (unsigned)(6 + c) * 72 && k->y == (unsigned)r * layouts[Symbols].keyheight,
+                  "numpad '%s' at %u,%u", pad[r][c], k ? k->x : 0, k ? k->y : 0);
+        }
+    /* the bracket pairs sit one above the other, just left of the numpad */
+    const char *pairs[4][2] = {{"(",")"}, {"[","]"}, {"{","}"}, {"<",">"}};
+    for (int r = 0; r < 4; r++) {
+        struct key *o = find(&layouts[Symbols], pairs[r][0]), *c = find(&layouts[Symbols], pairs[r][1]);
+        CHECK(o && c && o->x == 4 * 72 && c->x == 5 * 72 && o->y == c->y,
+              "bracket pair %s%s not in columns 5-6 of one row", pairs[r][0], pairs[r][1]);
+    }
+
     /* ---- d-pad moves ---- */
     kb.layout = &layouts[Full];
     kb.layer_index = 0;
@@ -197,27 +215,34 @@ int main(void)
     expect_move(&kb, 0, 1, "s");
     expect_move(&kb, 1, 0, "d");
     expect_move(&kb, 0, 1, "c");
-    expect_move(&kb, 0, 1, "Tab");   /* c centre 163 px is inside Tab (98-196) */
-    expect_move(&kb, 1, 0, "␣"); /* space */
-    expect_move(&kb, 1, 0, "←"); /* left arrow, 458-524 px */
-    expect_move(&kb, 0, -1, ",");    /* same column */
+    expect_move(&kb, 0, 1, "Tab");   /* c centre 180 px is inside Tab (144-288) */
+    expect_move(&kb, 1, 0, "␣");     /* space, 288-432 px */
+    expect_move(&kb, 1, 0, "←");     /* left arrow, 432-504 px */
+    expect_move(&kb, 0, -1, "m");    /* same column */
     expect_move(&kb, 0, 1, "←");
-    expect_move(&kb, 0, 1, "8");     /* wraps bottom -> top, same column */
-    expect_move(&kb, 0, -1, "←"); /* wraps top -> bottom */
+    expect_move(&kb, 0, 1, "7");     /* wraps bottom -> top, same column */
+    expect_move(&kb, 0, -1, "←");    /* wraps top -> bottom */
     expect_move(&kb, -1, 0, "␣");
     expect_move(&kb, -1, 0, "Tab");
-    expect_move(&kb, -1, 0, "Sym");
-    expect_move(&kb, -1, 0, "→"); /* wraps along the row to right arrow */
-    expect_move(&kb, 0, -1, "\\");
+    expect_move(&kb, -1, 0, "123");
+    expect_move(&kb, -1, 0, "→");    /* wraps along the row to right arrow */
+    expect_move(&kb, 0, -1, "/");
     /* layer switch keeps the ring where it was */
     kb.focus = find(&layouts[Full], "e");
     kbd_cycle_layer(&kb, 1);
-    CHECK(kb.focus && !strcmp(kb.focus->label, "\""), "after R1 on 'e' focus is %s (want \")",
+    CHECK(kb.focus && !strcmp(kb.focus->label, "&"), "after R1 on 'e' focus is %s (want &)",
           kb.focus ? kb.focus->label : "-");
     kbd_cycle_layer(&kb, 1);
-    /* 'e' centre 163 px: Function's second row has 6 keys of 120 px */
+    /* 'e' centre 180 px: Function's second row has 6 keys of 120 px */
     CHECK(kb.focus && !strcmp(kb.focus->label, "F8"), "after R1 again focus is %s (want F8)",
           kb.focus ? kb.focus->label : "-");
+    /* on Symbols, from the numpad's 5 down and right */
+    kb.layout = &layouts[Symbols];
+    kb.focus = find(&layouts[Symbols], "5");
+    expect_move(&kb, 0, 1, "2");
+    expect_move(&kb, 1, 0, "3");
+    expect_move(&kb, 1, 0, "+");
+    expect_move(&kb, 0, 1, "=");
 
     printf("%s: %d checks, %d failed\n", fails ? "FAILED" : "all passed", checks, fails);
     return fails != 0;
